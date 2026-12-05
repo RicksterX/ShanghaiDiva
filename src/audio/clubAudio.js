@@ -2,7 +2,7 @@
 // Synthesizes 6 distinct spatial soundtracks based on the player's live floor/zone:
 //   1F 'lounge'   : Warm Rhodes Jazz-Lounge Chords (92 BPM)
 //   2F 'disco'    : Upbeat Gay Club Disco-House Groove (126 BPM)
-//   3F 'darkroom' : Deep Hypnotic Ambient Sub-Bass + Iridescent Bubble Chimes (100 BPM)
+//   3F 'darkroom' : Uplifting 138 BPM Trance — Rolling Bassline & Euphoric Supersaw Arp!
 //   4F 'melodic'  : Afterlife-Style Driving Melodic Techno Arp & Rolling Bass (124 BPM)
 //   5F 'hard'     : Berlin-Style Industrial Hard Techno Pounding Kick & Acid Stab (148 BPM)
 //   5F 'pop'      : Bright Open-Air Live Pop Band Chords & Catchy Vocal-Synth Lead (118 BPM)
@@ -10,7 +10,7 @@
 const ZONE_BPMS = {
   lounge: 92,
   disco: 126,
-  darkroom: 100,
+  darkroom: 138,
   melodic: 124,
   hard: 148,
   pop: 118
@@ -143,19 +143,40 @@ export class ClubAudioEngine {
         this._note(ctx, now, discoLead[(s16 / 2 + bar) % discoLead.length], 0.16, 'triangle', 0.08, 2800);
       }
     } else if (zone === 'darkroom') {
-      // 3F 迷宫暗室: Deep Atmospheric Drone Pulse + Shimmering Iridescent Bubble Chimes
-      if (s16 === 0 || s16 === 8) {
-        this._kick(ctx, now, 78, 34, 0.34, 0.32, false);
-        this.beatEnergy = 0.65;
+      // 3F 迷宫暗室: 138 BPM Uplifting / Euphoric Trance (4/4 Punchy Kick + Rolling 16th Bass + Supersaw Arp!)
+      if (s16 % 4 === 0) {
+        this._kick(ctx, now, 168, 44, 0.19, 0.44, false);
+        this.beatEnergy = 1.0;
       }
+      if (s16 % 4 === 2) this._hat(ctx, now, 0.085, 0.13, 7600); // classic offbeat Trance open hat
+      if (s16 % 2 === 1) this._hat(ctx, now, 0.032, 0.055, 8600);
+      if (s16 === 4 || s16 === 12) this._hat(ctx, now, 0.095, 0.15, 2400); // crisp Trance clap
+
+      // Classic Uplifting Trance progression: Am -> F -> C -> G
+      const tranceRoots = [110.0, 87.31, 130.81, 98.0];
+      const root = tranceRoots[bar];
+      // Rolling 16th-note Trance bassline pumping between kicks!
+      if (s16 % 4 !== 0) {
+        const bFreq = s16 % 4 === 2 ? root * 2 : root;
+        this._note(ctx, now, bFreq, 0.11, 'sawtooth', 0.14, 980 + (s16 % 4) * 320);
+      }
+
+      // Euphoric Supersaw-style Trance Pluck & Arpeggio Lead (dual slightly detuned oscillators!)
+      const arps = [
+        [440.0, 523.25, 659.25, 880.0, 659.25, 523.25, 659.25, 783.99], // Am
+        [349.23, 440.0, 523.25, 698.46, 523.25, 440.0, 523.25, 659.25], // F
+        [523.25, 659.25, 783.99, 1046.5, 783.99, 659.25, 783.99, 880.0], // C
+        [392.0, 493.88, 587.33, 783.99, 587.33, 493.88, 587.33, 659.25]  // G
+      ];
+      const leadNote = arps[bar][s16 % 8];
+      const sweepCutoff = 1900 + Math.sin(step * 0.18) * 1400;
+      this._note(ctx, now, leadNote, 0.16, 'sawtooth', 0.068, sweepCutoff);
+      this._note(ctx, now, leadNote * 1.006, 0.16, 'sawtooth', 0.058, sweepCutoff * 0.92);
+
+      // Soaring airy Trance pad chord on bar downbeat
       if (s16 === 0) {
-        this._note(ctx, now, bar % 2 === 0 ? 110 : 98, 1.8, 'sine', 0.11, 420);
-      }
-      // Ethereal bubble plucks!
-      const bubbleNotes = [659.25, 783.99, 987.77, 1174.66, 880, 1318.5];
-      if (s16 % 3 === 0) {
-        const f = bubbleNotes[(step + bar) % bubbleNotes.length];
-        this._note(ctx, now, f, 0.24, 'sine', 0.065, 3400);
+        this._note(ctx, now, root * 2, 1.35, 'triangle', 0.055, 1600);
+        this._note(ctx, now, arps[bar][2], 1.35, 'sine', 0.045, 2200);
       }
     } else if (zone === 'melodic') {
       // 4F Melodic Techno: Driving Rolling 16th Saw Bass + Emotional Afterlife Arp!

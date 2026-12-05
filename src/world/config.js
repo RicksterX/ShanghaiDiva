@@ -187,7 +187,7 @@ export function getClubGeminiZone(x, y, z) {
   const lx = x - CLUB_GEMINI.cx;
   if (floor === 1) return { floor: 1, id: 'lounge', label: 'Club Gemini · 1F 清吧 Lounge' };
   if (floor === 2) return { floor: 2, id: 'disco', label: 'Club Gemini · 2F 蹦迪舞池' };
-  if (floor === 3) return { floor: 3, id: 'darkroom', label: 'Club Gemini · 3F 迷宫暗室 (烟雾&泡泡)' };
+  if (floor === 3) return { floor: 3, id: 'darkroom', label: 'Club Gemini · 3F 迷宫暗室 · TRANCE' };
   if (floor === 4) return { floor: 4, id: 'melodic', label: 'Club Gemini · 4F Melodic Techno 专场' };
   if (lx >= 1.2) return { floor: 5, id: 'pop', label: 'Club Gemini · 5F 江景露台 流行现场' };
   return { floor: 5, id: 'hard', label: 'Club Gemini · 5F Hard Techno 专场' };

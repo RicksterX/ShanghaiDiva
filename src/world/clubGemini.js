@@ -293,6 +293,67 @@ function createDogFurTexture(baseHex = '#e2a137', accentHex = '#c98424') {
   return tex;
 }
 
+// Helper: stylized bathhouse/club patron wrapped in a small white waist towel (for 3F maze corners!)
+function createTowelFigure(skinColor = 0xe8bc96, hairColor = 0x1c181d) {
+  const fig = new THREE.Group();
+  const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.58 });
+  const towelMat = new THREE.MeshStandardMaterial({
+    color: 0xf7f5f0,
+    emissive: 0x261838,
+    emissiveIntensity: 0.3,
+    roughness: 0.85
+  });
+  const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.7 });
+
+  // Upper bare torso
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.148, 0.56, 12), skinMat);
+  torso.position.y = 1.18;
+  fig.add(torso);
+
+  // Small white waist towel wrapped neatly around hips + folded top waistband + front tucked fold
+  const towelWrap = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.205, 0.44, 14), towelMat);
+  towelWrap.position.y = 0.78;
+  const towelRim = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.03, 8, 16), towelMat);
+  towelRim.rotation.x = Math.PI / 2;
+  towelRim.position.y = 0.99;
+  const towelFlap = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.42, 0.04), towelMat);
+  towelFlap.position.set(0.05, 0.78, 0.195);
+  fig.add(towelWrap, towelRim, towelFlap);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 10), skinMat);
+  head.position.y = 1.60;
+  fig.add(head);
+
+  const hair = new THREE.Mesh(
+    new THREE.SphereGeometry(0.152, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.58),
+    hairMat
+  );
+  hair.position.set(0, 1.63, -0.01);
+  fig.add(hair);
+
+  const leftArm = new THREE.Group();
+  leftArm.position.set(-0.23, 1.40, 0);
+  const laMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.52, 8), skinMat);
+  laMesh.position.y = -0.24;
+  leftArm.add(laMesh);
+  fig.add(leftArm);
+
+  const rightArm = new THREE.Group();
+  rightArm.position.set(0.23, 1.40, 0);
+  const raMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.52, 8), skinMat);
+  raMesh.position.y = -0.24;
+  rightArm.add(raMesh);
+  fig.add(rightArm);
+
+  for (const sx of [-0.088, 0.088]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.052, 0.62, 8), skinMat);
+    leg.position.set(sx, 0.31, 0);
+    fig.add(leg);
+  }
+
+  return { group: fig, leftArm, rightArm, head };
+}
+
 // Helper: cute stylized clubber / performer humanoid figure
 function createClubFigure(shirtColor, pantsColor, skinColor = 0xe8bc96, isPerformer = false) {
   const fig = new THREE.Group();
@@ -811,7 +872,7 @@ export function buildClubGemini(scene) {
   const stepMat = new THREE.MeshStandardMaterial({ color: 0x262438, roughness: 0.5, metalness: 0.35 });
   const stairSigns = [
     { f: 0, title: '↑ 2F 蹦迪舞池', sub: 'DISCO DANCEFLOOR', x: 11.4, z: -10.9, rotY: Math.PI / 2 },
-    { f: 1, title: '↑ 3F 迷宫暗室', sub: 'SMOKE & BUBBLES MAZE', x: -12.6, z: -7.7, rotY: -Math.PI / 2 },
+    { f: 1, title: '↑ 3F 迷宫暗室 TRANCE', sub: '138 BPM · SMOKE & BUBBLES', x: -12.6, z: -7.7, rotY: -Math.PI / 2 },
     { f: 2, title: '↑ 4F MELODIC TECHNO', sub: 'AFTERLIFE AUDIOVISUAL', x: 11.4, z: -10.9, rotY: Math.PI / 2 },
     { f: 3, title: '↑ 5F HARD TECHNO', sub: '& 江景露台流行现场', x: -12.6, z: -7.7, rotY: -Math.PI / 2 }
   ];
@@ -860,6 +921,7 @@ export function buildClubGemini(scene) {
   const dancers2F = [];
   const smokeClouds3F = [];
   const bubbles3F = [];
+  const patrons3F = [];
   const lasers4F = [];
   const ravers4F = [];
   const strobes5F = [];
@@ -1148,35 +1210,115 @@ export function buildClubGemini(scene) {
       roughness: 0.85
     });
     const uvStripMat = new THREE.MeshBasicMaterial({ color: 0xb966ff });
+    const holeRimMat = new THREE.MeshStandardMaterial({
+      color: 0xff5ce6,
+      emissive: 0xd926ff,
+      emissiveIntensity: 1.35,
+      roughness: 0.3
+    });
 
-    // 5 Real Navigable 3D Maze Partition Walls (with per-floor collision ONLY on 3F!)
-    // Carefully routed with generous 2.8m-3.6m corridors so players explore & never get stuck!
-    const mazeWalls = [
-      { lx: 6.5, lz: 1.5, w: 0.55, d: 12.5 },  // East baffle wall (leaves north & south passage!)
-      { lx: 0.5, lz: 6.2, w: 0.55, d: 12.2 },  // Center-south maze divider
-      { lx: -5.8, lz: 0.6, w: 0.55, d: 12.5 }, // West-north maze divider
-      { lx: -10.8, lz: 7.4, w: 8.6, d: 0.55 }, // South-west cross-corridor wall
-      { lx: 3.4, lz: -1.5, w: 6.2, d: 0.55 }   // East-center twist baffle
-    ];
-    for (const mw of mazeWalls) {
-      addLocalWall(mw.lx, y3, mw.lz, mw.w, floorH - 0.3, mw.d, mazeWallMat, true);
+    // Helper: 3D Maze Partition Board with real extruded circular cutouts (scattered Gloryhole openings!)
+    function addPerforatedMazeWall(mw) {
+      const wallH = floorH - 0.3;
+      const isAlongZ = mw.d > mw.w;
+      const span = isAlongZ ? mw.d : mw.w;
+      const thick = isAlongZ ? mw.w : mw.d;
+
+      const shape = new THREE.Shape();
+      shape.moveTo(-span * 0.5, 0);
+      shape.lineTo(span * 0.5, 0);
+      shape.lineTo(span * 0.5, wallH);
+      shape.lineTo(-span * 0.5, wallH);
+      shape.closePath();
+
+      for (const h of mw.holes) {
+        const hp = new THREE.Path();
+        hp.absarc(h.u, h.y, h.r, 0, Math.PI * 2, true);
+        shape.holes.push(hp);
+      }
+
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false, curveSegments: 18 });
+      geo.translate(0, 0, -thick * 0.5);
+      const mesh = new THREE.Mesh(geo, mazeWallMat);
+      mesh.position.set(mw.lx, y3, mw.lz);
+      if (isAlongZ) mesh.rotation.y = Math.PI / 2;
+      mesh.receiveShadow = true;
+      root.add(mesh);
+
+      // Register solid collision for this partition board ONLY on 3F
+      registerCollider(cx + mw.lx, cz + mw.lz, mw.w * 0.5, mw.d * 0.5, wallH, GROUND_Y + y3);
+
+      // Subtle glowing UV trim rings framing each circular wall opening on both sides!
+      for (const h of mw.holes) {
+        const ringGeo = new THREE.TorusGeometry(h.r, 0.026, 8, 24);
+        for (const side of [-1, 1]) {
+          const ring = new THREE.Mesh(ringGeo, holeRimMat);
+          if (isAlongZ) {
+            ring.position.set(mw.lx + side * (thick * 0.5 + 0.015), y3 + h.y, mw.lz - h.u);
+            ring.rotation.y = Math.PI / 2;
+          } else {
+            ring.position.set(mw.lx + h.u, y3 + h.y, mw.lz + side * (thick * 0.5 + 0.015));
+          }
+          root.add(ring);
+        }
+      }
+
       // Glowing UV blacklight strip along top & floor trim of each maze corridor!
-      const strip = new THREE.Mesh(
-        new THREE.BoxGeometry(mw.w + 0.1, 0.1, mw.d + 0.1),
-        uvStripMat
-      );
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(mw.w + 0.1, 0.1, mw.d + 0.1), uvStripMat);
       strip.position.set(mw.lx, y3 + 0.16, mw.lz);
       root.add(strip);
-      const topTube = new THREE.Mesh(
-        new THREE.BoxGeometry(mw.w + 0.1, 0.12, mw.d + 0.1),
-        uvStripMat
-      );
+      const topTube = new THREE.Mesh(new THREE.BoxGeometry(mw.w + 0.1, 0.12, mw.d + 0.1), uvStripMat);
       topTube.position.set(mw.lx, y3 + floorH - 0.5, mw.lz);
       root.add(topTube);
     }
 
-    // Glowing Darkroom Sign
-    const s3Tex = createNeonSignTexture('3F · 迷宫暗室', 'MYSTERY LABYRINTH · SMOKE & BUBBLES', ['#b966ff', '#ff38b8']);
+    // 5 Real Navigable 3D Maze Partition Walls with scattered circular openings (Gloryholes)!
+    const mazeWalls = [
+      {
+        lx: 6.5, lz: 1.5, w: 0.55, d: 12.5,
+        holes: [{ u: -3.2, y: 1.18, r: 0.21 }, { u: 2.6, y: 1.24, r: 0.19 }]
+      },
+      {
+        lx: 0.5, lz: 6.2, w: 0.55, d: 12.2,
+        holes: [{ u: -2.4, y: 1.15, r: 0.22 }, { u: 3.1, y: 1.22, r: 0.20 }]
+      },
+      {
+        lx: -5.8, lz: 0.6, w: 0.55, d: 12.5,
+        holes: [{ u: -1.8, y: 1.20, r: 0.20 }, { u: 3.6, y: 1.16, r: 0.22 }]
+      },
+      {
+        lx: -10.8, lz: 7.4, w: 8.6, d: 0.55,
+        holes: [{ u: -1.6, y: 1.18, r: 0.21 }, { u: 2.0, y: 1.24, r: 0.19 }]
+      },
+      {
+        lx: 3.4, lz: -1.5, w: 6.2, d: 0.55,
+        holes: [{ u: 0.3, y: 1.20, r: 0.21 }]
+      }
+    ];
+    for (const mw of mazeWalls) {
+      addPerforatedMazeWall(mw);
+    }
+
+    // 3 Stylized Patrons wrapped in small white waist towels standing in scattered 3F maze corners!
+    const towelCorners = [
+      { x: -13.4, z: 10.6, rotY: Math.PI * 0.28, skin: 0xf0c6a2, hair: 0x1a161d },
+      { x: 3.6, z: 10.8, rotY: Math.PI * 0.88, skin: 0xc98e5e, hair: 0x241c18 },
+      { x: -3.0, z: -3.2, rotY: -Math.PI * 0.18, skin: 0xe3b289, hair: 0x181820 }
+    ];
+    towelCorners.forEach((tc, i) => {
+      const tf = createTowelFigure(tc.skin, tc.hair);
+      tf.group.position.set(tc.x, y3, tc.z);
+      tf.group.rotation.y = tc.rotY;
+      root.add(tf.group);
+      // Soft moody corner spotlight so towel-wrapped patrons stand out gently in the smoky maze!
+      const cornerGlow = new THREE.PointLight(0xd980ff, 9, 8.5, 1.5);
+      cornerGlow.position.set(tc.x, y3 + 2.4, tc.z);
+      root.add(cornerGlow);
+      patrons3F.push({ fig: tf, baseY: y3, phase: i * 1.4 });
+    });
+
+    // Glowing Darkroom Trance Sign
+    const s3Tex = createNeonSignTexture('3F · 迷宫暗室 TRANCE', '138 BPM TRANCE · SMOKE & BUBBLES', ['#b966ff', '#ff38b8', '#38e8ff']);
     const s3 = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 1.8), new THREE.MeshBasicMaterial({ map: s3Tex }));
     s3.position.set(15.2, y3 + 3.2, 2.5);
     s3.rotation.y = -Math.PI / 2;
@@ -1562,6 +1704,12 @@ export function buildClubGemini(scene) {
         b.mesh.position.y = b.baseY + b.offset;
         b.mesh.position.x = b.bx + Math.sin(time * 1.7 + b.phase) * 0.36;
         b.mesh.position.z = b.bz + Math.cos(time * 1.4 + b.phase) * 0.36;
+      }
+      for (const p3 of patrons3F) {
+        p3.fig.group.position.y = p3.baseY + Math.abs(Math.sin(time * 4.2 + p3.phase)) * 0.04;
+        p3.fig.leftArm.rotation.z = 0.08 + Math.sin(time * 1.8 + p3.phase) * 0.06;
+        p3.fig.rightArm.rotation.z = -0.08 - Math.cos(time * 1.8 + p3.phase) * 0.06;
+        p3.fig.head.rotation.y = Math.sin(time * 1.1 + p3.phase) * 0.25;
       }
 
       // 4. 4F Melodic Techno Portal Ring + Sweeping Lasers + Swaying Ravers!
