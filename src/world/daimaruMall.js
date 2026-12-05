@@ -598,7 +598,11 @@ export function buildDaimaruMall(scene) {
       for (let i = 0; i < mallLights.length; i++) {
         mallLights[i].visible = nearLights;
       }
-      if (distToMall > 115) return;
+      const showShoppers = distToMall < 115;
+      for (let i = 0; i < shoppers.length; i++) {
+        shoppers[i].fig.group.visible = showShoppers;
+      }
+      if (!showShoppers) return;
 
       centerpieceRing.rotation.y = time * 0.42;
 

@@ -134,9 +134,10 @@ export function buildAtmosphere(scene, renderer, { isMobile = false } = {}) {
 
   // 2. Dynamic Scene Lighting Rig
   const sunLight = new THREE.DirectionalLight(0xffdfbc, 1.4);
-  sunLight.castShadow = true;
-  const shadowSize = isMobile ? 1024 : 2048;
-  sunLight.shadow.mapSize.set(shadowSize, shadowSize);
+  sunLight.castShadow = !isMobile;
+  if (!isMobile) {
+    sunLight.shadow.mapSize.set(2048, 2048);
+  }
   sunLight.shadow.camera.near = 20;
   sunLight.shadow.camera.far = 1800;
   const d = 620;

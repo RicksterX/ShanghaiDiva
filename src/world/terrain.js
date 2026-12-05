@@ -10,13 +10,13 @@ import {
 } from './config.js';
 import { createUrbanGroundTexture } from './textures.js';
 
-export function buildTerrainAndRiver(scene) {
+export function buildTerrainAndRiver(scene, { isMobile = false } = {}) {
   const group = new THREE.Group();
   group.name = 'TerrainAndRiver';
 
   // 1. Sculpted Land Mesh with exact Huangpu River & Suzhou Creek channel carved below WATER_Y
   const size = WORLD_HALF * 3.8;
-  const segs = 230;
+  const segs = isMobile ? 140 : 230;
   const landGeo = new THREE.PlaneGeometry(size, size, segs, segs);
   landGeo.rotateX(-Math.PI / 2);
 
@@ -513,7 +513,8 @@ export function buildTerrainAndRiver(scene) {
     `
   });
 
-  const waterGeo = new THREE.PlaneGeometry(size, size, 160, 160);
+  const waterSegs = isMobile ? 76 : 160;
+  const waterGeo = new THREE.PlaneGeometry(size, size, waterSegs, waterSegs);
   waterGeo.rotateX(-Math.PI / 2);
   const waterMesh = new THREE.Mesh(waterGeo, waterMat);
   waterMesh.position.y = WATER_Y;

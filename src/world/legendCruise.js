@@ -614,7 +614,11 @@ export function buildLegendCruiseShip(scene) {
         quayLight.intensity = THREE.MathUtils.lerp(3, 24, nightFactor);
       }
 
-      if (distToShip > 260) return;
+      const showPassengers = distToShip <= 260;
+      for (let i = 0; i < passengers.length; i++) {
+        passengers[i].fig.group.visible = showPassengers;
+      }
+      if (!showPassengers) return;
 
       // Animate 22 tourists continuously boarding up North gangway & disembarking down South gangway!
       for (const p of passengers) {

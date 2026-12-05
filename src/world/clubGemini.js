@@ -1465,6 +1465,8 @@ export function buildClubGemini(scene) {
   const b1Swings = [];
   const b1Patrons = [];
   const b1CrimsonLights = [];
+  const b1Group = new THREE.Group();
+  root.add(b1Group);
   let mirrorBall = null;
   let mirrorSpotGroup = null;
   let melodicPortalRing = null;
@@ -2276,13 +2278,16 @@ export function buildClubGemini(scene) {
     b1WallSign.rotation.y = Math.PI;
     root.add(b1WallSign);
 
-    // Helper: Build a vertical steel chain segment made of interlocking Torus links (铁链)
-    const linkGeo = new THREE.TorusGeometry(0.075, 0.022, 6, 10);
+    // Helper: Build a lightweight industrial steel chain (1 steel cable + 4 bold anchor links = 5x fewer draw calls!)
+    const linkGeo = new THREE.TorusGeometry(0.08, 0.024, 6, 8);
     function addSteelChain(parent, cxL, topY, czL, length) {
-      const count = Math.max(3, Math.floor(length / 0.125));
-      for (let i = 0; i < count; i++) {
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, length, 6), chainSteelMat);
+      rod.position.set(cxL, topY - length * 0.5, czL);
+      parent.add(rod);
+      const rings = 4;
+      for (let i = 0; i < rings; i++) {
         const link = new THREE.Mesh(linkGeo, chainSteelMat);
-        link.position.set(cxL, topY - i * 0.125, czL);
+        link.position.set(cxL, topY - ((i + 0.5) / rings) * length, czL);
         link.rotation.y = i % 2 === 0 ? 0 : Math.PI * 0.5;
         parent.add(link);
       }
@@ -2336,7 +2341,7 @@ export function buildClubGemini(scene) {
           bed.add(ring);
         }
       }
-      root.add(bed);
+      b1Group.add(bed);
     }
 
     // ── B. 2 Suspended Black-Leather Swings (铁链皮革秋千) ──────────────────
@@ -2364,7 +2369,7 @@ export function buildClubGemini(scene) {
       backStrap.position.set(0, -2.42, -0.26);
       pivot.add(backStrap);
 
-      root.add(pivot);
+      b1Group.add(pivot);
       b1Swings.push({ pivot, phase: sw.phase, amp: 0.075 });
     }
 
@@ -2411,7 +2416,7 @@ export function buildClubGemini(scene) {
       pad.rotation.z = -0.28;
       pivot.add(pad);
 
-      root.add(pivot);
+      b1Group.add(pivot);
       b1Swings.push({ pivot, phase: hm.phase, amp: 0.05 });
     }
 
@@ -2421,7 +2426,7 @@ export function buildClubGemini(scene) {
       [7.8, -3.2, 3.1], [9.5, 7.8, 3.4], [-7.2, 10.6, 2.8]
     ];
     for (const [cxL, czL, len] of decorChains) {
-      addSteelChain(root, cxL, yB1 + floorH - 0.3, czL, len);
+      addSteelChain(b1Group, cxL, yB1 + floorH - 0.3, czL, len);
     }
 
     // Wall-mounted Leather Whip Racks (皮鞭展示架) along East & South walls
@@ -2457,7 +2462,7 @@ export function buildClubGemini(scene) {
         );
         rack.add(lash);
       }
-      root.add(rack);
+      b1Group.add(rack);
     }
     addWhipRack(7.5, halfD - 0.56, Math.PI);
     addWhipRack(-6.5, halfD - 0.56, Math.PI);
@@ -2526,7 +2531,7 @@ export function buildClubGemini(scene) {
       const pat = createLeatherPatron(sp.skin, sp.cap);
       pat.group.position.set(sp.x, yB1, sp.z);
       pat.group.rotation.y = sp.yaw;
-      root.add(pat.group);
+      b1Group.add(pat.group);
       b1Patrons.push({ fig: pat, baseY: yB1, phase: i * 0.9, isDj: Boolean(sp.isDj) });
     });
   }
@@ -2549,6 +2554,8 @@ export function buildClubGemini(scene) {
       for (let i = 0; i < clubPointLights.length; i++) {
         clubPointLights[i].visible = nearLights;
       }
+      // Completely cull B1 basement props & leather patrons whenever player is outside or on upper floors!
+      b1Group.visible = distToClub < 65 && (!playerPos || playerPos.y < GROUND_Y + 3.0);
 
       // Skip heavy flag vertex uploads & indoor crowd animations when player is far away
       if (distToClub > 105) {

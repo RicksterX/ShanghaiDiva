@@ -36,36 +36,39 @@ const renderer = new THREE.WebGLRenderer({
   antialias: !isMobile,
   powerPreference: 'high-performance'
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.25 : 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.15 : 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = isMobile ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = !isMobile;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.08;
+renderer.toneMappingExposure = isMobile ? 1.15 : 1.08;
 container.appendChild(renderer.domElement);
 
 // 2. Scene & Perspective Camera
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, isMobile ? 2800 : 4200);
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, isMobile ? 2400 : 4200);
 
-// 3. Post-Processing Pipeline (Half-Res Bloom on Mobile for 4x Faster GPU Fill-Rate!)
-const composer = new EffectComposer(renderer);
-const renderPass = new RenderPass(scene, camera);
-composer.addPass(renderPass);
+// 3. Post-Processing Pipeline (Desktop Only — Mobile renders direct to screen, skipping 13+ FBO passes for 60 FPS!)
+let composer = null;
+let bloomPass = null;
+if (!isMobile) {
+  composer = new EffectComposer(renderer);
+  const renderPass = new RenderPass(scene, camera);
+  composer.addPass(renderPass);
 
-const bloomScale = isMobile ? 0.5 : 1.0;
-const bloomPass = new UnrealBloomPass(
-  new THREE.Vector2(Math.floor(window.innerWidth * bloomScale), Math.floor(window.innerHeight * bloomScale)),
-  0.52, // strength
-  0.65, // radius
-  0.72  // threshold
-);
-composer.addPass(bloomPass);
-composer.addPass(new OutputPass());
+  bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(window.innerWidth, window.innerHeight),
+    0.52, // strength
+    0.65, // radius
+    0.72  // threshold
+  );
+  composer.addPass(bloomPass);
+  composer.addPass(new OutputPass());
+}
 
 // 4. Construct the Complete 3D Shanghai Metropolis
 const atmosphere = buildAtmosphere(scene, renderer, { isMobile });
-const terrain = buildTerrainAndRiver(scene);
+const terrain = buildTerrainAndRiver(scene, { isMobile });
 const roads = buildRoadsAndBridges(scene);
 const streetProps = buildStreetProps(scene);
 const landmarks = buildLandmarks(scene);
@@ -94,8 +97,7 @@ window.addEventListener('resize', () => {
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
-  composer.setSize(w, h);
-  if (isMobile) bloomPass.setSize(Math.floor(w * bloomScale), Math.floor(h * bloomScale));
+  if (composer) composer.setSize(w, h);
 });
 
 // 6. Main Simulation Loop
@@ -119,12 +121,14 @@ function animate() {
   // Update dynamic sky, lighting, rain & get night/rain factors
   const { nightFactor, rainFactor } = atmosphere.update(dt, elapsed, camera.position, raveState);
 
-  // Balanced HDR bloom: vivid electric nightclub colors without white washout on peak drops!
-  bloomPass.strength =
-    THREE.MathUtils.lerp(0.16, 0.56, nightFactor) +
-    rainFactor * 0.14 +
-    (raveState.active ? 0.06 + raveState.bass * 0.11 : 0);
-  bloomPass.threshold = raveState.active ? 0.72 : THREE.MathUtils.lerp(0.88, 0.68, nightFactor);
+  // Balanced HDR bloom on desktop (mobile renders directly for butter-smooth 60 FPS!)
+  if (bloomPass) {
+    bloomPass.strength =
+      THREE.MathUtils.lerp(0.16, 0.56, nightFactor) +
+      rainFactor * 0.14 +
+      (raveState.active ? 0.06 + raveState.bass * 0.11 : 0);
+    bloomPass.threshold = raveState.active ? 0.72 : THREE.MathUtils.lerp(0.88, 0.68, nightFactor);
+  }
 
   // Update world systems
   terrain.update(
@@ -187,7 +191,11 @@ function animate() {
 
   hud.update(dt, elapsed, telemetry);
 
-  composer.render();
+  if (composer) {
+    composer.render();
+  } else {
+    renderer.render(scene, camera);
+  }
 }
 
 animate();
