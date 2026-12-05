@@ -565,8 +565,8 @@ export function buildStreetProps(scene) {
     group.add(bayLines);
 
     for (let k = 0; k < cl.count; k++) {
-      // Mix of iconic Shanghai Hellobike Blue (#159eff) & Meituan Yellow (#ffcc00)!
-      const isBlue = (k + bikes.length) % 2 === 0;
+      // Mix of iconic Shanghai Hellobike Blue (#159eff) & Meituan Yellow (#ffcc00) side-by-side!
+      const isBlue = (k + Math.floor(k / 2)) % 2 === 0;
       bikes.push({
         x: cl.x + cl.dirX * (k * 0.92),
         z: cl.z + cl.dirZ * (k * 0.92),
@@ -649,7 +649,7 @@ export function buildStreetProps(scene) {
     update(nightFactor) {
       reflectMat.emissiveIntensity = 0.2 + nightFactor * 1.1;
       lampHeadMat.emissiveIntensity = 0.15 + nightFactor * 2.8;
-      lampConeMat.opacity = nightFactor * 0.085;
+      lampConeMat.opacity = nightFactor * 0.036;
       lConeInst.visible = nightFactor > 0.22;
       for (const m of metroEmissiveMats) {
         m.emissiveIntensity = THREE.MathUtils.lerp(0.35, 1.65, nightFactor);
