@@ -642,6 +642,152 @@ export function buildStreetProps(scene) {
   bkBasketInst.instanceColor.needsUpdate = true;
   group.add(bkWheelsInst, bkFrameInst, bkBasketInst, bkBarInst, bkSaddleInst);
 
+  // =========================================================================
+  // 6. SWEET PRINCESS BOBO "THE GIANT DIVA" ALBUM RELEASE OUTDOOR BILLBOARDS!
+  //    10 Monumental Double-Sided Outdoor Ad Structures w/ Bottom LED Uplights!
+  // =========================================================================
+  const boboTex = new THREE.TextureLoader().load('./bobo-album.jpg');
+  boboTex.colorSpace = THREE.SRGBColorSpace;
+  boboTex.anisotropy = 8;
+
+  const boboPosterMat = new THREE.MeshStandardMaterial({
+    map: boboTex,
+    emissiveMap: boboTex,
+    emissive: new THREE.Color(0xffffff),
+    emissiveIntensity: 0.72,
+    roughness: 0.28,
+    metalness: 0.08
+  });
+  const bbSteelMat = new THREE.MeshStandardMaterial({ color: 0x1c212c, roughness: 0.42, metalness: 0.76 });
+  const bbTrimMat = new THREE.MeshStandardMaterial({
+    color: 0xff82c8,
+    emissive: 0xff45a8,
+    emissiveIntensity: 1.4,
+    roughness: 0.25
+  });
+  const bbLedFixtureMat = new THREE.MeshStandardMaterial({
+    color: 0xfff6e8,
+    emissive: 0xffe4b8,
+    emissiveIntensity: 2.8,
+    roughness: 0.2
+  });
+  const bbUplightConeMat = new THREE.MeshBasicMaterial({
+    color: 0xffd8f0,
+    transparent: true,
+    opacity: 0.14,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const bbUplightCones = [];
+
+  // 10 Iconic Shanghai Outdoor Advertising Spots (zero road/building collisions!)
+  const billboardSpots = [
+    // 1. Nanjing East Road Core Shopping Plaza (facing South across Nanjing Rd)
+    { x: -305, z: -43, rotY: 0, w: 10.5, h: 14.0, elev: 4.8 },
+    // 2. Nanjing East Road West Commercial Strip (facing North across Nanjing Rd)
+    { x: -560, z: -77, rotY: Math.PI, w: 10.5, h: 14.0, elev: 4.8 },
+    // 3. The Bund Waterfront Promenade South (near Cruise Pier & Yan'an Rd)
+    { x: -158, z: 146, rotY: Math.PI * 0.22, w: 9.6, h: 12.8, elev: 4.2 },
+    // 4. Waibaidu Bridge & Club Gemini Approach Plaza
+    { x: -206, z: -246, rotY: Math.PI * 0.35, w: 9.6, h: 12.8, elev: 4.2 },
+    // 5. Lujiazui Mingzhu Roundabout Centerpiece Megaboard (near Oriental Pearl!)
+    { x: 285, z: -10, rotY: -Math.PI * 0.25, w: 13.5, h: 18.0, elev: 5.5 },
+    // 6. Lujiazui Century Avenue Financial Core (between IFC & Jin Mao!)
+    { x: 410, z: 54, rotY: -Math.PI * 0.65, w: 12.0, h: 16.0, elev: 5.2 },
+    // 7. Lujiazui Binjiang Waterfront Promenade (facing The Bund across Huangpu River!)
+    { x: 204, z: -115, rotY: -Math.PI * 0.5, w: 11.4, h: 15.2, elev: 4.8 },
+    // 8. Yan'an x North-South Dragon Pillar Interchange Roadside Giant Board
+    { x: -454, z: 140, rotY: Math.PI * 0.2, w: 12.0, h: 16.0, elev: 6.5 },
+    // 9. Nanpu Bridge Puxi Spiral Park Center Megaboard (towering inside the spiral loop!)
+    { x: -325, z: 460, rotY: Math.PI * 0.35, w: 15.0, h: 20.0, elev: 7.5 },
+    // 10. Shanghai Hongqiao Airport T2 Main Arrival Boulevard!
+    { x: -1056, z: 142, rotY: Math.PI * 0.35, w: 12.6, h: 16.8, elev: 5.2 }
+  ];
+
+  const uplightConeGeo = new THREE.ConeGeometry(2.15, 7.2, 10, 1, true);
+  uplightConeGeo.translate(0, 3.6, 0); // Base at bottom LED pod, fanning upward across poster!
+
+  for (const spot of billboardSpots) {
+    const bg = new THREE.Group();
+    bg.position.set(spot.x, GROUND_Y, spot.z);
+    bg.rotation.y = spot.rotY;
+
+    const midY = spot.elev + spot.h * 0.5;
+
+    // Twin heavy steel H-beam support legs anchored cleanly to ground
+    for (const sx of [-1, 1]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.68, spot.elev + 0.8, 0.78), bbSteelMat);
+      leg.position.set(sx * (spot.w * 0.32), (spot.elev + 0.8) * 0.5, 0);
+      leg.castShadow = true;
+      bg.add(leg);
+    }
+
+    // Sleek dark metallic outer billboard cabinet + glowing pink-gold top/bottom trim
+    const cabinet = new THREE.Mesh(new THREE.BoxGeometry(spot.w + 0.7, spot.h + 0.7, 0.85), bbSteelMat);
+    cabinet.position.set(0, midY, 0);
+    cabinet.castShadow = true;
+    bg.add(cabinet);
+
+    const topTrim = new THREE.Mesh(new THREE.BoxGeometry(spot.w + 0.8, 0.24, 0.96), bbTrimMat);
+    topTrim.position.set(0, spot.elev + spot.h + 0.35, 0);
+    const botTrim = new THREE.Mesh(new THREE.BoxGeometry(spot.w + 0.8, 0.24, 0.96), bbTrimMat);
+    botTrim.position.set(0, spot.elev - 0.35, 0);
+    bg.add(topTrim, botTrim);
+
+    // Double-sided crisp 3:4 Portrait Sweet Princess Bobo Album Poster!
+    const posterFront = new THREE.Mesh(new THREE.PlaneGeometry(spot.w, spot.h), boboPosterMat);
+    posterFront.position.set(0, midY, 0.45);
+    const posterBack = new THREE.Mesh(new THREE.PlaneGeometry(spot.w, spot.h), boboPosterMat);
+    posterBack.position.set(0, midY, -0.45);
+    posterBack.rotation.y = Math.PI;
+    bg.add(posterFront, posterBack);
+
+    // BOTTOM-MOUNTED LED UPLIGHT BAR & FLOODLIGHT ARRAY (底层 LED 灯向上打亮海报!) on BOTH faces!
+    const ledCount = spot.w >= 12 ? 6 : 5;
+    for (const side of [-1, 1]) {
+      // Outrigger steel light gantry bar jutting out along the bottom edge
+      const gantryZ = side * 1.65;
+      const gantryBar = new THREE.Mesh(new THREE.BoxGeometry(spot.w + 0.2, 0.14, 0.14), bbSteelMat);
+      gantryBar.position.set(0, spot.elev - 0.38, gantryZ);
+      bg.add(gantryBar);
+
+      // Continuous glowing bottom LED wash strip hugging the lower bezel
+      const washStrip = new THREE.Mesh(new THREE.BoxGeometry(spot.w - 0.2, 0.16, 0.16), bbLedFixtureMat);
+      washStrip.position.set(0, spot.elev - 0.18, side * 0.56);
+      bg.add(washStrip);
+
+      // Outrigger support struts connecting gantry bar to billboard bottom
+      for (const sx of [-0.42, 0, 0.42]) {
+        const strut = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 1.35), bbSteelMat);
+        strut.position.set(sx * spot.w, spot.elev - 0.38, side * 1.0);
+        bg.add(strut);
+      }
+
+      // Individual angled upward LED floodlight pods + soft volumetric uplight wash cones!
+      for (let k = 0; k < ledCount; k++) {
+        const lx = -spot.w * 0.42 + (k / Math.max(1, ledCount - 1)) * (spot.w * 0.84);
+        const pod = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.24, 0.34), bbSteelMat);
+        pod.position.set(lx, spot.elev - 0.24, gantryZ);
+        pod.rotation.x = side * 0.55;
+        bg.add(pod);
+
+        const lens = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.18), bbLedFixtureMat);
+        lens.position.set(lx, spot.elev - 0.14, gantryZ - side * 0.12);
+        lens.rotation.x = -Math.PI / 2 + side * 0.55;
+        bg.add(lens);
+
+        const cone = new THREE.Mesh(uplightConeGeo, bbUplightConeMat);
+        cone.position.set(lx, spot.elev - 0.1, gantryZ - side * 0.22);
+        cone.rotation.x = -side * 0.22; // Aimed cleanly upward onto the poster!
+        bg.add(cone);
+        bbUplightCones.push(cone);
+      }
+    }
+
+    group.add(bg);
+  }
+
   scene.add(group);
 
   return {
@@ -653,6 +799,15 @@ export function buildStreetProps(scene) {
       lConeInst.visible = nightFactor > 0.22;
       for (const m of metroEmissiveMats) {
         m.emissiveIntensity = THREE.MathUtils.lerp(0.35, 1.65, nightFactor);
+      }
+      // Sweet Princess Bobo outdoor billboards glow brilliantly with bottom LED uplights at dusk/night!
+      boboPosterMat.emissiveIntensity = THREE.MathUtils.lerp(0.18, 1.12, nightFactor);
+      bbTrimMat.emissiveIntensity = THREE.MathUtils.lerp(0.35, 1.85, nightFactor);
+      bbLedFixtureMat.emissiveIntensity = THREE.MathUtils.lerp(0.4, 3.2, nightFactor);
+      bbUplightConeMat.opacity = nightFactor * 0.14;
+      const showCones = nightFactor > 0.2;
+      for (let i = 0; i < bbUplightCones.length; i++) {
+        bbUplightCones[i].visible = showCones;
       }
     }
   };
