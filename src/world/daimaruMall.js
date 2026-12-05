@@ -582,12 +582,24 @@ export function buildDaimaruMall(scene) {
     });
   }
 
+  const mallLights = [atriumLight1, atriumLight2, atriumLight3, atriumLight4];
+
   scene.add(root);
 
   return {
     group: root,
-    update(dt, time, nightFactor) {
+    update(dt, time, nightFactor, playerPos = null) {
       upperFacadeMat.emissiveIntensity = THREE.MathUtils.lerp(0.15, 1.15, nightFactor);
+
+      const distToMall = playerPos
+        ? Math.hypot(playerPos.x - DAIMARU.cx, playerPos.z - DAIMARU.cz)
+        : 0;
+      const nearLights = distToMall < 88;
+      for (let i = 0; i < mallLights.length; i++) {
+        mallLights[i].visible = nearLights;
+      }
+      if (distToMall > 115) return;
+
       centerpieceRing.rotation.y = time * 0.42;
 
       for (const s of shoppers) {

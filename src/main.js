@@ -26,31 +26,36 @@ import { DaimaruAudioEngine } from './audio/daimaruAudio.js';
 import { DivaSongEngine } from './audio/divaSong.js';
 import { setupHUD } from './ui/hud.js';
 
-// 1. Renderer Setup with Filmic Tone Mapping & Shadows
+// 1. Renderer Setup with Mobile-Adaptive Quality, Filmic Tone Mapping & Shadows
+const isMobile =
+  /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (window.innerWidth <= 860 && navigator.maxTouchPoints > 0);
+
 const container = document.getElementById('canvas-container');
 const renderer = new THREE.WebGLRenderer({
-  antialias: true,
+  antialias: !isMobile,
   powerPreference: 'high-performance'
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.25 : 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = isMobile ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 container.appendChild(renderer.domElement);
 
 // 2. Scene & Perspective Camera
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, 4200);
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, isMobile ? 2800 : 4200);
 
-// 3. Post-Processing Pipeline (UnrealBloomPass for Authentic Shanghai Neon & Dusk Glow)
+// 3. Post-Processing Pipeline (Half-Res Bloom on Mobile for 4x Faster GPU Fill-Rate!)
 const composer = new EffectComposer(renderer);
 const renderPass = new RenderPass(scene, camera);
 composer.addPass(renderPass);
 
+const bloomScale = isMobile ? 0.5 : 1.0;
 const bloomPass = new UnrealBloomPass(
-  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  new THREE.Vector2(Math.floor(window.innerWidth * bloomScale), Math.floor(window.innerHeight * bloomScale)),
   0.52, // strength
   0.65, // radius
   0.72  // threshold
@@ -59,7 +64,7 @@ composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
 
 // 4. Construct the Complete 3D Shanghai Metropolis
-const atmosphere = buildAtmosphere(scene, renderer);
+const atmosphere = buildAtmosphere(scene, renderer, { isMobile });
 const terrain = buildTerrainAndRiver(scene);
 const roads = buildRoadsAndBridges(scene);
 const streetProps = buildStreetProps(scene);
@@ -90,6 +95,7 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
   composer.setSize(w, h);
+  if (isMobile) bloomPass.setSize(Math.floor(w * bloomScale), Math.floor(h * bloomScale));
 });
 
 // 6. Main Simulation Loop
@@ -156,10 +162,10 @@ function animate() {
   hongqiaoAirport.update(dt, elapsed, nightFactor, controller.position);
 
   // Update Legend of the Seas Mega Cruise Ship (night lighting & boarding/disembarking tourists!)
-  legendCruise.update(dt, elapsed, nightFactor);
+  legendCruise.update(dt, elapsed, nightFactor, controller.position);
 
   // Update Shanghai New World Daimaru Mall (6F spiral atrium, walkable 1F shoppers & elegant chamber-piano lounge music!)
-  daimaruMall.update(dt, elapsed, nightFactor);
+  daimaruMall.update(dt, elapsed, nightFactor, controller.position);
   const inDaimaru = isInsideDaimaru(controller.position.x, controller.position.y, controller.position.z);
   const distToDaimaruEntrance = Math.hypot(
     controller.position.x - DAIMARU.cx,

@@ -954,6 +954,16 @@ export function buildPedestrians(scene, soundEngine) {
     spawnCitizen({ ...p, route: 'century', t, dir, lateralOffset: lat, activity: 'cycle', index: idx++ });
   }
 
+  // Disable per-limb shadow casting on 142 pedestrians (~710 shadow draw calls saved every frame!)
+  group.traverse((obj) => {
+    if (obj.isMesh) obj.castShadow = false;
+  });
+
+  const isMobileDevice =
+    /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (window.innerWidth <= 860 && navigator.maxTouchPoints > 0);
+  const pedVisibleDist = isMobileDevice ? 165 : 260;
+
   scene.add(group);
 
   function knockDownPedestrian(ped, vehiclePos, vehicleVelX, vehicleVelZ, vehicleSpeed, mode) {
@@ -1026,6 +1036,15 @@ export function buildPedestrians(scene, soundEngine) {
         const ped = pedestrians[i];
 
         if (ped.state === 'walking') {
+          if (playerActive && pPos) {
+            const dPlayer = Math.hypot(ped.root.position.x - pPos.x, ped.root.position.z - pPos.z);
+            const inView = dPlayer < pedVisibleDist;
+            ped.root.visible = inView;
+            if (!inView) continue;
+          } else {
+            ped.root.visible = true;
+          }
+
           const routeLen = ped.route === 'pier' ? 44 : ped.route === 'lujiazui' ? 320 : 540;
           const stepT = (ped.walkSpeed * clampedDt) / routeLen;
           ped.t += stepT * ped.dir;

@@ -589,10 +589,17 @@ export function buildLegendCruiseShip(scene) {
 
   return {
     group: root,
-    update(dt, time, nightFactor) {
+    update(dt, time, nightFactor, playerPos = null) {
       // Gentle majestic ocean swell bob & subtle pitch on the moored mega-ship!
       shipGroup.position.y = WATER_Y + Math.sin(time * 0.75) * 0.14;
       shipGroup.rotation.z = Math.sin(time * 0.55) * 0.004;
+
+      const distToShip = playerPos ? Math.hypot(playerPos.x - shipX, playerPos.z - dockZ) : 0;
+      const nearShipLights = distToShip < 240;
+      shipGlow1.visible = nearShipLights;
+      shipGlow2.visible = nearShipLights;
+      shipGlow3.visible = nearShipLights;
+      quayLight.visible = nearShipLights;
 
       // Dazzling night lighting intensity scales smoothly with nightFactor!
       cabinMat.emissiveIntensity = THREE.MathUtils.lerp(0.18, 1.48, nightFactor);
@@ -600,10 +607,14 @@ export function buildLegendCruiseShip(scene) {
       goldStripMat.emissiveIntensity = THREE.MathUtils.lerp(0.35, 2.6, nightFactor);
       cyanStripMat.emissiveIntensity = THREE.MathUtils.lerp(0.35, 2.6, nightFactor);
       poolGlowMat.emissiveIntensity = THREE.MathUtils.lerp(0.35, 1.75, nightFactor);
-      shipGlow1.intensity = THREE.MathUtils.lerp(4, 42, nightFactor);
-      shipGlow2.intensity = THREE.MathUtils.lerp(4, 38, nightFactor);
-      shipGlow3.intensity = THREE.MathUtils.lerp(4, 34, nightFactor);
-      quayLight.intensity = THREE.MathUtils.lerp(3, 24, nightFactor);
+      if (nearShipLights) {
+        shipGlow1.intensity = THREE.MathUtils.lerp(4, 42, nightFactor);
+        shipGlow2.intensity = THREE.MathUtils.lerp(4, 38, nightFactor);
+        shipGlow3.intensity = THREE.MathUtils.lerp(4, 34, nightFactor);
+        quayLight.intensity = THREE.MathUtils.lerp(3, 24, nightFactor);
+      }
+
+      if (distToShip > 260) return;
 
       // Animate 22 tourists continuously boarding up North gangway & disembarking down South gangway!
       for (const p of passengers) {

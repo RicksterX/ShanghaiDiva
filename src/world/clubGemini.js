@@ -2156,11 +2156,31 @@ export function buildClubGemini(scene) {
     }
   }
 
+  // Collect all 17 interior/entrance PointLights once for zero-cost distance culling!
+  const clubPointLights = [];
+  root.traverse((obj) => {
+    if (obj.isPointLight) clubPointLights.push(obj);
+  });
+
   scene.add(root);
 
   return {
     group: root,
     update(dt, time, beatEnergy = 0.5, nightFactor = 0.85, playerPos = null) {
+      const distToClub = playerPos
+        ? Math.hypot(playerPos.x - CLUB_GEMINI.cx, playerPos.z - CLUB_GEMINI.cz)
+        : 0;
+      const nearLights = distToClub < 78;
+      for (let i = 0; i < clubPointLights.length; i++) {
+        clubPointLights[i].visible = nearLights;
+      }
+
+      // Skip heavy flag vertex uploads & indoor crowd animations when player is far away
+      if (distToClub > 105) {
+        nightQueueGroup.visible = false;
+        return;
+      }
+
       // 1. Exterior happy dog tail gentle wag + Waving Progress Pride Flags in the Huangpu breeze!
       tailPivot.rotation.z = Math.sin(time * 2.4) * 0.14;
       for (let i = 0; i < wavingFlags.length; i++) {
