@@ -160,8 +160,93 @@ export function getNorthSouthElevatedHeight(x, z, currentY = GROUND_Y) {
   return null;
 }
 
+// =========================================================================
+// CLUB GEMINI (浦西外白渡桥 · 5层独栋中华田园犬 Gay Club — 全室内可步行!)
+// =========================================================================
+export const CLUB_GEMINI = {
+  cx: -246,
+  cz: -274,
+  halfW: 16,   // x in [-262, -230]
+  halfD: 13,   // z in [-287, -261]
+  floorH: 5.2, // 5.2m generous ceiling clearance per floor
+  floors: 5
+};
+
+export function isInsideClubGemini(x, z, margin = 0) {
+  return (
+    Math.abs(x - CLUB_GEMINI.cx) <= CLUB_GEMINI.halfW + margin &&
+    Math.abs(z - CLUB_GEMINI.cz) <= CLUB_GEMINI.halfD + margin
+  );
+}
+
+export function getClubGeminiZone(x, y, z) {
+  if (!isInsideClubGemini(x, z, 1.5)) return null;
+  const relY = y - GROUND_Y;
+  if (relY < -1 || relY > CLUB_GEMINI.floorH * CLUB_GEMINI.floors + 4) return null;
+  const floor = Math.min(5, Math.max(1, Math.floor((relY + 1.8) / CLUB_GEMINI.floorH) + 1));
+  const lx = x - CLUB_GEMINI.cx;
+  if (floor === 1) return { floor: 1, id: 'lounge', label: 'Club Gemini · 1F 清吧 Lounge' };
+  if (floor === 2) return { floor: 2, id: 'disco', label: 'Club Gemini · 2F 蹦迪舞池' };
+  if (floor === 3) return { floor: 3, id: 'darkroom', label: 'Club Gemini · 3F 迷宫暗室 (烟雾&泡泡)' };
+  if (floor === 4) return { floor: 4, id: 'melodic', label: 'Club Gemini · 4F Melodic Techno 专场' };
+  if (lx >= 1.2) return { floor: 5, id: 'pop', label: 'Club Gemini · 5F 江景露台 流行现场' };
+  return { floor: 5, id: 'hard', label: 'Club Gemini · 5F Hard Techno 专场' };
+}
+
+export function getClubGeminiFloorHeight(x, z, currentY = GROUND_Y) {
+  const lx = x - CLUB_GEMINI.cx;
+  const lz = z - CLUB_GEMINI.cz;
+  if (Math.abs(lx) > CLUB_GEMINI.halfW || Math.abs(lz) > CLUB_GEMINI.halfD) return null;
+
+  const H = CLUB_GEMINI.floorH;
+  const candidates = [];
+
+  // North stairwell zone:
+  //   Ramp A (lz in [-12.4, -9.4], lx in [-10.5, +9.5]): climbs West (+9.5 -> -10.5) for 1F->2F and 3F->4F
+  //   Ramp B (lz in [-9.2, -6.2], lx in [-10.5, +9.5]): climbs East (-10.5 -> +9.5) for 2F->3F and 4F->5F
+  const inRampA = lz >= -12.4 && lz <= -9.4 && lx >= -10.5 && lx <= 9.5;
+  const inRampB = lz >= -9.2 && lz <= -6.2 && lx >= -10.5 && lx <= 9.5;
+  const inCutA = lz >= -12.4 && lz <= -9.4 && lx >= -9.8 && lx <= 9.5;
+  const inCutB = lz >= -9.2 && lz <= -6.2 && lx >= -10.5 && lx <= 8.8;
+
+  for (let f = 0; f < CLUB_GEMINI.floors; f++) {
+    // Cut openings directly over the arriving flight so player rises smoothly into the upper floor!
+    if ((f === 1 || f === 3) && inCutA) continue;
+    if ((f === 2 || f === 4) && inCutB) continue;
+    candidates.push(GROUND_Y + f * H);
+  }
+
+  if (inRampA) {
+    const tA = (9.5 - lx) / 20.0;
+    candidates.push(GROUND_Y + (0 + tA) * H);
+    candidates.push(GROUND_Y + (2 + tA) * H);
+  }
+  if (inRampB) {
+    const tB = (lx + 10.5) / 20.0;
+    candidates.push(GROUND_Y + (1 + tB) * H);
+    candidates.push(GROUND_Y + (3 + tB) * H);
+  }
+
+  // Pick the highest reachable surface within comfortable step-up tolerance (+1.8m)
+  let bestY = GROUND_Y;
+  let found = false;
+  for (let i = 0; i < candidates.length; i++) {
+    const cy = candidates[i];
+    if (cy <= currentY + 1.8) {
+      if (!found || cy > bestY) {
+        bestY = cy;
+        found = true;
+      }
+    }
+  }
+  return found ? bestY : GROUND_Y;
+}
+
 // Unified ground/bridge/road height query for ground vehicles & walking
 export function getSupportHeight(x, z, currentY = GROUND_Y) {
+  const clubY = getClubGeminiFloorHeight(x, z, currentY);
+  if (clubY !== null) return { y: clubY, surface: 'indoor' };
+
   const nanpu = getNanpuBridgeHeight(x, z);
   if (nanpu !== null) return { y: nanpu, surface: 'bridge' };
 
@@ -205,15 +290,16 @@ export function getSupportHeight(x, z, currentY = GROUND_Y) {
   return { y: GROUND_Y, surface: 'land' };
 }
 
-// Shared collision registry for buildings (2D AABBs with height)
+// Shared collision registry for buildings (2D AABBs with optional minY for multi-floor interiors!)
 export const buildingColliders = [];
 
-export function registerCollider(cx, cz, halfW, halfD, height) {
+export function registerCollider(cx, cz, halfW, halfD, height, minY = GROUND_Y) {
   buildingColliders.push({
     minX: cx - halfW,
     maxX: cx + halfW,
     minZ: cz - halfD,
     maxZ: cz + halfD,
+    minY,
     height
   });
 }
@@ -331,10 +417,22 @@ export const LANDMARKS = [
     yaw: -Math.PI * 0.68,
     preferredVehicle: 'car',
     district: '浦西 · 延安高架九龙柱立交'
+  },
+  {
+    id: 'club_gemini',
+    name: 'Club Gemini',
+    en: 'Club Gemini 5F',
+    x: -214,
+    z: -274,
+    y: GROUND_Y,
+    yaw: -Math.PI * 0.5,
+    preferredVehicle: 'walk',
+    district: '浦西 · 外白渡桥 Club Gemini'
   }
 ];
 
 export const NAMED_POIS = [
+  { name: 'Club Gemini (5F 中华田园犬)', x: -246, z: -274 },
   { name: '上海中心大厦 (632m)', x: 470, z: 212 },
   { name: '上海环球金融中心 (492m)', x: 536, z: 122 },
   { name: '金茂大厦 (420m)', x: 462, z: 84 },
@@ -357,6 +455,15 @@ export const NAMED_POIS = [
 ];
 
 export function getDistrictAndNearestPOI(x, y, z) {
+  const clubZone = getClubGeminiZone(x, y, z);
+  if (clubZone) {
+    return {
+      district: clubZone.label,
+      nearestName: 'Club Gemini (外白渡桥)',
+      nearestDist: 0
+    };
+  }
+
   let district = '上海市区';
   const { west, east } = getRiverBanks(z);
 

@@ -39,6 +39,7 @@ const RESERVED_ZONES = [
   { x: 468, z: -68, r: 72 },  // Lujiazui Central Green Park (陆家嘴中心绿地)
   { x: LUJIAZUI_RING.cx, z: LUJIAZUI_RING.cz, r: 72 },
   { x: -165, z: -278, r: 52 },
+  { x: -246, z: -274, r: 42 }, // Club Gemini (5-Story Dog Gay Club near Waibaidu Bridge!)
   { x: -355, z: 118, r: 44 }, // Bund Center Golden Lotus Tower (外滩中心)
   { x: -325, z: 460, r: 94 }, // Nanpu Bridge Puxi Spiral Approach
   { x: -490, z: 165, r: 68 }  // Yan'an x North-South Dragon Pillar Interchange

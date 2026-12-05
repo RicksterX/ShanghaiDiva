@@ -8,13 +8,16 @@ import { buildTerrainAndRiver } from './world/terrain.js';
 import { buildRoadsAndBridges } from './world/roadsAndBridges.js';
 import { buildStreetProps } from './world/streetProps.js';
 import { buildLandmarks } from './world/landmarks.js';
+import { buildClubGemini } from './world/clubGemini.js';
 import { buildCityBuildings } from './world/cityBuildings.js';
 import { buildCityTraffic } from './world/traffic.js';
 import { buildAtmosphere } from './world/atmosphere.js';
 import { buildGiantDiva } from './world/giantDiva.js';
 import { buildPedestrians } from './world/pedestrians.js';
+import { CLUB_GEMINI, getClubGeminiZone } from './world/config.js';
 import { VehicleController } from './vehicles/vehicleController.js';
 import { SoundEngine } from './audio/soundEngine.js';
+import { ClubAudioEngine } from './audio/clubAudio.js';
 import { DivaSongEngine } from './audio/divaSong.js';
 import { setupHUD } from './ui/hud.js';
 
@@ -56,12 +59,14 @@ const terrain = buildTerrainAndRiver(scene);
 const roads = buildRoadsAndBridges(scene);
 const streetProps = buildStreetProps(scene);
 const landmarks = buildLandmarks(scene);
+const clubGemini = buildClubGemini(scene);
 const buildings = buildCityBuildings(scene);
 const traffic = buildCityTraffic(scene);
 const giantDiva = buildGiantDiva(scene);
 
-// 5. Soundscape, Diva Song Synthesizer, Street Pedestrians, Multi-Vehicle Controller & HUD
+// 5. Soundscape, Club Gemini Floor Audio, Diva Song Synthesizer, Street Pedestrians, Multi-Vehicle Controller & HUD
 const soundEngine = new SoundEngine();
+const clubAudio = new ClubAudioEngine(soundEngine);
 const divaSong = new DivaSongEngine();
 const pedestrians = buildPedestrians(scene, soundEngine);
 const controller = new VehicleController(scene, camera, renderer.domElement, soundEngine);
@@ -130,6 +135,12 @@ function animate() {
 
   // Update vehicle physics, camera & HUD telemetry
   const telemetry = controller.update(dt, elapsed, nightFactor);
+
+  // Update Club Gemini 5-story animations & floor-reactive live club music!
+  const clubZone = getClubGeminiZone(controller.position.x, controller.position.y, controller.position.z);
+  const distToClub = Math.hypot(controller.position.x - CLUB_GEMINI.cx, controller.position.z - CLUB_GEMINI.cz);
+  const clubBeat = clubAudio.update(dt, clubZone?.id ?? null, distToClub, giantDiva.isActive());
+  clubGemini.update(dt, elapsed, clubBeat);
 
   // Update Shanghai street pedestrians (proximity Chinese speech & vehicle knockdown physics)
   pedestrians.update(dt, elapsed, {

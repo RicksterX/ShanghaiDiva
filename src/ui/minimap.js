@@ -148,9 +148,10 @@ export class Minimap {
     // Draw Key Landmark Dots
     for (const poi of NAMED_POIS) {
       const p = this.worldToMap(poi.x, poi.z);
-      ctx.fillStyle = poi.x > 0 ? '#38e8ff' : '#f0c27b';
+      const isGemini = poi.name.includes('Club Gemini');
+      ctx.fillStyle = isGemini ? '#ff52b8' : poi.x > 0 ? '#38e8ff' : '#f0c27b';
       ctx.beginPath();
-      ctx.arc(p.mx, p.mz, 2.5, 0, Math.PI * 2);
+      ctx.arc(p.mx, p.mz, isGemini ? 3.5 : 2.5, 0, Math.PI * 2);
       ctx.fill();
     }
 

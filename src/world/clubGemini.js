@@ -1,0 +1,1249 @@
+import * as THREE from 'three';
+import { GROUND_Y, CLUB_GEMINI, registerCollider } from './config.js';
+
+// Helper: crisp neon signage texture on canvas
+function createNeonSignTexture(title, subtitle, borderColors = ['#ff2e63', '#ffe600', '#00e5ff'], bg = '#12081c') {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 192;
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 512, 192);
+
+  // Rainbow / gradient neon border
+  const grad = ctx.createLinearGradient(0, 0, 512, 0);
+  borderColors.forEach((col, idx) => grad.addColorStop(idx / Math.max(1, borderColors.length - 1), col));
+  ctx.strokeStyle = grad;
+  ctx.lineWidth = 10;
+  ctx.strokeRect(10, 10, 492, 172);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = borderColors[0];
+  ctx.shadowBlur = 18;
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 54px -apple-system, "PingFang SC", sans-serif';
+  ctx.fillText(title, 256, 76);
+
+  if (subtitle) {
+    ctx.shadowColor = borderColors[borderColors.length - 1];
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = '#ffe8a8';
+    ctx.font = 'bold 28px -apple-system, "PingFang SC", sans-serif';
+    ctx.fillText(subtitle, 256, 138);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Helper: soft billowing smoke sprite texture for 3F Darkroom Maze
+function createSmokeTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 62);
+  g.addColorStop(0, 'rgba(210, 160, 255, 0.55)');
+  g.addColorStop(0.42, 'rgba(138, 72, 220, 0.28)');
+  g.addColorStop(0.78, 'rgba(74, 30, 145, 0.10)');
+  g.addColorStop(1, 'rgba(30, 10, 60, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Helper: Afterlife-inspired Melodic Techno panoramic LED visual texture
+function createMelodicVisualTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+
+  const bg = ctx.createLinearGradient(0, 0, 0, 256);
+  bg.addColorStop(0, '#070a1e');
+  bg.addColorStop(0.5, '#130b36');
+  bg.addColorStop(1, '#040814');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 512, 256);
+
+  // Concentric luminous cosmic portal rings
+  for (let r = 22; r <= 125; r += 16) {
+    ctx.strokeStyle = r % 32 === 6 ? 'rgba(56, 232, 255, 0.78)' : 'rgba(176, 92, 255, 0.65)';
+    ctx.lineWidth = r === 70 ? 4 : 2;
+    ctx.beginPath();
+    ctx.arc(256, 128, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  // Horizon cyber grid
+  ctx.strokeStyle = 'rgba(0, 224, 255, 0.32)';
+  ctx.lineWidth = 1.5;
+  for (let x = 0; x <= 512; x += 32) {
+    ctx.beginPath();
+    ctx.moveTo(x, 256);
+    ctx.lineTo(256 + (x - 256) * 0.28, 140);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.shadowColor = '#38e8ff';
+  ctx.shadowBlur = 14;
+  ctx.font = 'bold 34px -apple-system, sans-serif';
+  ctx.fillText('MELODIC TECHNO', 256, 42);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Helper: adorable fur-toned canvas texture for 中华田园犬 exterior walls
+function createDogFurTexture(baseHex = '#e2a137', accentHex = '#c98424') {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 256, 256);
+  // Soft warm fur architectural brush strokes
+  for (let i = 0; i < 650; i++) {
+    const x = Math.abs((Math.sin(i * 12.98) * 43758.5) % 1) * 256;
+    const y = Math.abs((Math.sin(i * 78.23) * 24634.6) % 1) * 256;
+    ctx.fillStyle = i % 2 === 0 ? accentHex : 'rgba(255, 232, 180, 0.26)';
+    ctx.fillRect(x, y, 3, 14);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 3);
+  return tex;
+}
+
+// Helper: cute stylized clubber / performer humanoid figure
+function createClubFigure(shirtColor, pantsColor, skinColor = 0xe8bc96, isPerformer = false) {
+  const fig = new THREE.Group();
+  const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.6 });
+  const shirtMat = new THREE.MeshStandardMaterial({
+    color: shirtColor,
+    emissive: isPerformer ? shirtColor : 0x000000,
+    emissiveIntensity: isPerformer ? 0.55 : 0,
+    roughness: 0.45
+  });
+  const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.65 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x1c181d, roughness: 0.7 });
+
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.15, 0.58, 10), shirtMat);
+  torso.position.y = 1.15;
+  fig.add(torso);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 10), skinMat);
+  head.position.y = 1.58;
+  fig.add(head);
+
+  const hair = new THREE.Mesh(
+    new THREE.SphereGeometry(0.152, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.58),
+    hairMat
+  );
+  hair.position.set(0, 1.61, -0.01);
+  fig.add(hair);
+
+  const leftArm = new THREE.Group();
+  leftArm.position.set(-0.23, 1.38, 0);
+  const laMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.52, 8), skinMat);
+  laMesh.position.y = -0.24;
+  leftArm.add(laMesh);
+  fig.add(leftArm);
+
+  const rightArm = new THREE.Group();
+  rightArm.position.set(0.23, 1.38, 0);
+  const raMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.52, 8), skinMat);
+  raMesh.position.y = -0.24;
+  rightArm.add(raMesh);
+  fig.add(rightArm);
+
+  for (const sx of [-0.09, 0.09]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.055, 0.86, 8), pantsMat);
+    leg.position.set(sx, 0.43, 0);
+    fig.add(leg);
+  }
+
+  return { group: fig, leftArm, rightArm, head };
+}
+
+export function buildClubGemini(scene) {
+  const root = new THREE.Group();
+  root.name = 'ClubGemini';
+  const { cx, cz, halfW, halfD, floorH, floors } = CLUB_GEMINI;
+  const totalH = floorH * floors; // 26.0m
+  root.position.set(cx, GROUND_Y, cz);
+
+  // Helper to register collider in local coordinates relative to Club Gemini origin
+  function addLocalWall(lx, ly, lz, w, h, d, mat, collide = true, castShadow = false) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(lx, ly + h * 0.5, lz);
+    m.castShadow = castShadow;
+    m.receiveShadow = true;
+    root.add(m);
+    if (collide) {
+      registerCollider(cx + lx, cz + lz, w * 0.5, d * 0.5, h, GROUND_Y + ly);
+    }
+    return m;
+  }
+
+  // Shared materials
+  const dogFurTex = createDogFurTexture('#e5a336', '#c9801e');
+  const dogYellowMat = new THREE.MeshStandardMaterial({
+    map: dogFurTex,
+    color: 0xf2b544,
+    roughness: 0.62,
+    metalness: 0.05
+  });
+  const dogWhiteMat = new THREE.MeshStandardMaterial({
+    color: 0xfff7e8,
+    roughness: 0.55,
+    metalness: 0.04
+  });
+  const dogDarkMat = new THREE.MeshStandardMaterial({
+    color: 0x16141a,
+    roughness: 0.22,
+    metalness: 0.4
+  });
+  const dogPinkMat = new THREE.MeshStandardMaterial({
+    color: 0xff9db4,
+    roughness: 0.52
+  });
+  const interiorDarkWallMat = new THREE.MeshStandardMaterial({
+    color: 0x1a1526,
+    roughness: 0.78,
+    metalness: 0.15
+  });
+  const glassRailMat = new THREE.MeshStandardMaterial({
+    color: 0x9ceeff,
+    transparent: true,
+    opacity: 0.28,
+    roughness: 0.12,
+    metalness: 0.6,
+    side: THREE.DoubleSide
+  });
+  const rainbowColors = [0xff2e63, 0xff8c1a, 0xffe600, 0x00e676, 0x00c8ff, 0x9d4edd];
+  const rainbowMats = rainbowColors.map(
+    (col) =>
+      new THREE.MeshStandardMaterial({
+        color: col,
+        emissive: col,
+        emissiveIntensity: 1.85,
+        roughness: 0.2
+      })
+  );
+
+  // =========================================================================
+  // 1. EXTERIOR 5-STORY STRUCTURE — 中华田园犬 (黄狗白面) ARCHITECTURAL SHELL!
+  // =========================================================================
+  // Front Plaza (East side facing The Bund & Waibaidu Bridge)
+  const plazaMat = new THREE.MeshStandardMaterial({ color: 0x262232, roughness: 0.72 });
+  const plaza = new THREE.Mesh(new THREE.BoxGeometry(16, 0.22, 30), plazaMat);
+  plaza.position.set(halfW + 7.5, 0.11, 0);
+  plaza.receiveShadow = true;
+  root.add(plaza);
+
+  // Red-carpet Pride welcome strip leading straight into Floor 1!
+  const carpet = new THREE.Mesh(
+    new THREE.BoxGeometry(12, 0.26, 4.6),
+    new THREE.MeshStandardMaterial({ color: 0xc81d5c, roughness: 0.8 })
+  );
+  carpet.position.set(halfW + 5.5, 0.13, 0);
+  root.add(carpet);
+
+  // Solid Exterior Shell Walls (Thick 0.8m walls so exterior is yellow dog, interior is club!)
+  // West Rear Wall (all 5 floors)
+  addLocalWall(-halfW, 0, 0, 0.9, totalH, halfD * 2 + 0.8, dogYellowMat, true, true);
+  // North Side Wall (Floors 1-4 full; Floor 5 West half full, East terrace low glass railing!)
+  addLocalWall(0, 0, -halfD, halfW * 2, floorH * 4, 0.9, dogYellowMat, true, true);
+  addLocalWall(-halfW * 0.46, floorH * 4, -halfD, halfW * 1.08, floorH, 0.9, dogYellowMat, true, true);
+  // South Side Wall (Floors 1-4 full; Floor 5 West half full, East terrace low glass railing!)
+  addLocalWall(0, 0, halfD, halfW * 2, floorH * 4, 0.9, dogYellowMat, true, true);
+  addLocalWall(-halfW * 0.46, floorH * 4, halfD, halfW * 1.08, floorH, 0.9, dogYellowMat, true, true);
+
+  // East Front Facade (Facing +X, The Bund & Waibaidu Bridge!):
+  // Floor 1 has HUGE 6.4m OPEN DOORWAY (lz in [-3.2, +3.2]) so player walks straight in!
+  addLocalWall(halfW, 0, -8.1, 0.9, floorH, 9.8, dogYellowMat, true, true);
+  addLocalWall(halfW, 0, 8.1, 0.9, floorH, 9.8, dogYellowMat, true, true);
+  // Floors 2-4 East Front Facade (full wall with panoramic dog face!)
+  addLocalWall(halfW, floorH, 0, 0.9, floorH * 3, halfD * 2, dogYellowMat, true, true);
+
+  // Roof over West Half of 5F (Hard Techno Hall: lx in [-16, +1.4]), leaving East Half OPEN SKY TERRACE!
+  const roofWest = new THREE.Mesh(new THREE.BoxGeometry(halfW + 1.8, 0.7, halfD * 2 + 1.0), dogYellowMat);
+  roofWest.position.set(-halfW * 0.46, totalH + 0.35, 0);
+  roofWest.castShadow = true;
+  root.add(roofWest);
+
+  // -------------------------------------------------------------------------
+  // ICONIC 中华田园犬 (黄狗白面) SCULPTED FACADE FEATURES ON EAST FRONT (+X)!
+  // -------------------------------------------------------------------------
+  const faceX = halfW + 0.55;
+
+  // Creamy-White Dog Face Mask (白面 — leaves 1F 6.4m entrance doorway completely open & unobstructed!)
+  const whiteUpperMask = new THREE.Mesh(new THREE.BoxGeometry(0.45, floorH * 1.9, 19.5), dogWhiteMat);
+  whiteUpperMask.position.set(faceX, floorH * 1.95, 0);
+  root.add(whiteUpperMask);
+  // White lower cheek pillars framing the open 1F entrance doorway
+  for (const sz of [-1, 1]) {
+    const lowerCheek = new THREE.Mesh(new THREE.BoxGeometry(0.45, floorH, 6.4), dogWhiteMat);
+    lowerCheek.position.set(faceX, floorH * 0.5, sz * 6.6);
+    root.add(lowerCheek);
+  }
+
+  // Rounded creamy-white cheek puffs on Left & Right of the face!
+  for (const sz of [-1, 1]) {
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(5.8, 16, 12), dogWhiteMat);
+    cheek.scale.set(0.28, 1.08, 1.05);
+    cheek.position.set(faceX + 0.3, floorH * 1.65, sz * 6.4);
+    root.add(cheek);
+  }
+  // White forehead blaze strip rising between the eyes!
+  const blaze = new THREE.Mesh(new THREE.BoxGeometry(0.55, 6.2, 3.8), dogWhiteMat);
+  blaze.position.set(faceX + 0.15, floorH * 3.1, 0);
+  root.add(blaze);
+
+  // Sculpted 3D Projecting Creamy-White Snout / Muzzle Canopy above the 1F Open Entrance!
+  const snout = new THREE.Mesh(new THREE.SphereGeometry(4.4, 18, 14), dogWhiteMat);
+  snout.scale.set(0.85, 0.62, 1.25);
+  snout.position.set(faceX + 2.2, floorH + 2.2, 0);
+  snout.castShadow = true;
+  root.add(snout);
+
+  // Cute Glossy Black Dog Nose sitting right atop the snout!
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(1.75, 16, 12), dogDarkMat);
+  nose.scale.set(0.75, 0.65, 1.15);
+  nose.position.set(faceX + 5.2, floorH + 3.1, 0);
+  root.add(nose);
+  // Subtle nose highlight glint
+  const noseGlint = new THREE.Mesh(
+    new THREE.SphereGeometry(0.35, 8, 8),
+    new THREE.MeshBasicMaterial({ color: 0xffffff })
+  );
+  noseGlint.position.set(faceX + 6.3, floorH + 3.6, -0.5);
+  root.add(noseGlint);
+
+  // Happy Smiling Dog Mouth Curves flanking the Entrance Canopy!
+  for (const sz of [-1, 1]) {
+    const smile = new THREE.Mesh(new THREE.TorusGeometry(1.65, 0.22, 8, 18, Math.PI * 0.72), dogDarkMat);
+    smile.rotation.y = Math.PI / 2;
+    smile.rotation.z = Math.PI * 1.15;
+    smile.position.set(faceX + 4.4, floorH + 1.1, sz * 1.55);
+    root.add(smile);
+  }
+  // Cute cheerful pink dog tongue peeking just above the doorway!
+  const tongue = new THREE.Mesh(new THREE.SphereGeometry(1.1, 12, 10), dogPinkMat);
+  tongue.scale.set(0.55, 1.1, 0.85);
+  tongue.position.set(faceX + 4.2, floorH - 0.1, 0);
+  root.add(tongue);
+
+  // Two Big Glossy Expressive Puppy Eyes + Catchlights + Classic 中华田园犬 Golden Eyebrow Dots!
+  const eyeCatchMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const browDotMat = new THREE.MeshStandardMaterial({ color: 0xffe5aa, roughness: 0.5 });
+  for (const sz of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(2.15, 18, 14), dogDarkMat);
+    eye.scale.set(0.45, 1.05, 1.0);
+    eye.position.set(faceX + 0.55, floorH * 2.85, sz * 5.6);
+    root.add(eye);
+
+    // Big glossy anime-style catchlight + secondary sparkle in each dog eye
+    const glint1 = new THREE.Mesh(new THREE.SphereGeometry(0.52, 10, 10), eyeCatchMat);
+    glint1.position.set(faceX + 1.38, floorH * 2.85 + 0.65, sz * 5.6 - 0.45);
+    const glint2 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), eyeCatchMat);
+    glint2.position.set(faceX + 1.38, floorH * 2.85 - 0.55, sz * 5.6 + 0.5);
+    root.add(glint1, glint2);
+
+    // Adorable golden-cream "四眼" eyebrow spot above each eye (iconic Chinese rural dog trait!)
+    const brow = new THREE.Mesh(new THREE.SphereGeometry(1.05, 12, 10), browDotMat);
+    brow.scale.set(0.35, 0.72, 1.1);
+    brow.position.set(faceX + 0.45, floorH * 3.45, sz * 5.2);
+    root.add(brow);
+  }
+
+  // Two GIANT Perky 中华田园犬 Triangular Ears Crowning the Solid 5F Roof (zero overhang over open terrace!)
+  for (const sz of [-1, 1]) {
+    const earGroup = new THREE.Group();
+    earGroup.position.set(-1.5, totalH - 0.2, sz * 8.6);
+    earGroup.rotation.x = sz * 0.22; // Perky outward tilt!
+    earGroup.rotation.z = -0.08;
+
+    const earOuter = new THREE.Mesh(new THREE.ConeGeometry(4.4, 9.6, 4), dogYellowMat);
+    earOuter.rotation.y = Math.PI / 4;
+    earOuter.scale.set(0.65, 1, 1.15);
+    earOuter.position.y = 4.6;
+    earOuter.castShadow = true;
+    earGroup.add(earOuter);
+
+    // Soft pink inner-ear triangle facing East (+X)
+    const earInner = new THREE.Mesh(new THREE.ConeGeometry(2.7, 6.4, 3), dogPinkMat);
+    earInner.rotation.y = Math.PI / 6;
+    earInner.scale.set(0.25, 1, 1.0);
+    earInner.position.set(1.55, 3.8, 0);
+    earGroup.add(earInner);
+
+    root.add(earGroup);
+  }
+
+  // Two Sculpted Dog Front Paws (Yellow legs + Creamy-White Toes!) flanking the Entrance Plaza!
+  for (const sz of [-1, 1]) {
+    const paw = new THREE.Mesh(new THREE.BoxGeometry(5.5, 2.2, 4.4), dogYellowMat);
+    paw.position.set(halfW + 2.6, 1.1, sz * 8.2);
+    paw.castShadow = true;
+    root.add(paw);
+    // 3 white rounded dog toes per paw
+    for (const tz of [-1.25, 0, 1.25]) {
+      const toe = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 8), dogWhiteMat);
+      toe.scale.set(1.25, 0.82, 0.85);
+      toe.position.set(halfW + 5.3, 0.85, sz * 8.2 + tz);
+      root.add(toe);
+    }
+    registerCollider(cx + halfW + 2.6, cz + sz * 8.2, 2.9, 2.3, 2.4, GROUND_Y);
+  }
+
+  // Curled Golden Dog Tail Sculpture on the West Rear Facade (animated gentle wag!)
+  const tailPivot = new THREE.Group();
+  tailPivot.position.set(-halfW - 0.4, 5.5, 0);
+  const tailCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(-4.2, 3.8, 0.8),
+    new THREE.Vector3(-5.8, 9.5, -0.5),
+    new THREE.Vector3(-2.6, 13.8, 0)
+  ]);
+  const tailMesh = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 20, 1.55, 10, false), dogYellowMat);
+  tailMesh.castShadow = true;
+  tailPivot.add(tailMesh);
+  const tailTip = new THREE.Mesh(new THREE.SphereGeometry(1.55, 10, 10), dogWhiteMat);
+  tailTip.position.set(-2.6, 13.8, 0);
+  tailPivot.add(tailTip);
+  root.add(tailPivot);
+
+  // Pride Rainbow Architectural Neon Cornice Bands wrapping exterior floors!
+  for (let f = 1; f <= 4; f++) {
+    const mat = rainbowMats[(f - 1) % rainbowMats.length];
+    const stripE = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.36, halfD * 2 + 1.2), mat);
+    stripE.position.set(halfW + 0.6, f * floorH, 0);
+    const stripN = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2 + 1.2, 0.36, 0.32), mat);
+    stripN.position.set(0, f * floorH, -halfD - 0.55);
+    const stripS = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2 + 1.2, 0.36, 0.32), mat);
+    stripS.position.set(0, f * floorH, halfD + 0.55);
+    root.add(stripE, stripN, stripS);
+  }
+
+  // Rainbow Glowing Entrance Archway framing the 1F Open Doorway!
+  for (let i = 0; i < rainbowMats.length; i++) {
+    const offset = i * 0.22;
+    const archTop = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.2, 6.8 + offset * 2), rainbowMats[i]);
+    archTop.position.set(halfW + 0.65, 4.45 + offset * 0.5, 0);
+    root.add(archTop);
+  }
+
+  // Giant Illuminated Neon Marquee Signs: "CLUB GEMINI ♊" (Front Entrance + Rooftop!)
+  const mainSignTex = createNeonSignTexture('CLUB GEMINI ♊', '1F清吧·2F蹦迪·3F暗室·4F/5F TECHNO·露台现场', [
+    '#ff2e63',
+    '#ff9100',
+    '#ffe600',
+    '#00e676',
+    '#00c8ff',
+    '#a855f7'
+  ]);
+  const mainSignMat = new THREE.MeshStandardMaterial({
+    map: mainSignTex,
+    emissiveMap: mainSignTex,
+    emissive: new THREE.Color(0xffffff),
+    emissiveIntensity: 1.55,
+    roughness: 0.25
+  });
+  // Entrance marquee facing East
+  const entSign = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.3, 8.8), mainSignMat);
+  entSign.position.set(halfW + 1.15, 5.2, 0);
+  root.add(entSign);
+
+  // Giant Rooftop Crown Billboard facing East & North (clearly readable from Waibaidu Bridge!)
+  const roofSign = new THREE.Mesh(new THREE.BoxGeometry(0.7, 4.4, 14.5), mainSignMat);
+  roofSign.position.set(1.5, totalH + 2.6, 0);
+  root.add(roofSign);
+
+  // =========================================================================
+  // 2. FLOOR SLABS (With Exact Open Stairwell Cutouts!) & SWITCHBACK STAIRS!
+  // =========================================================================
+  const floorSlabColors = [0x2a1f1b, 0x151126, 0x100a1c, 0x0b1022, 0x1b141a];
+  for (let f = 0; f < floors; f++) {
+    const y = f * floorH;
+    const slabMat = new THREE.MeshStandardMaterial({
+      color: floorSlabColors[f],
+      roughness: f === 0 ? 0.55 : 0.42,
+      metalness: f === 3 || f === 4 ? 0.35 : 0.15
+    });
+
+    if (f === 0) {
+      // 1F solid floor everywhere
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2 - 0.6, 0.24, halfD * 2 - 0.6), slabMat);
+      slab.position.set(0, 0.08, 0);
+      slab.receiveShadow = true;
+      root.add(slab);
+    } else {
+      // Main hall slab South of stairwell (lz in [-6.2, +12.7])
+      const mainD = halfD - 0.3 - -6.2; // 18.9m
+      const mainSlab = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2 - 0.6, 0.26, mainD), slabMat);
+      mainSlab.position.set(0, y - 0.12, -6.2 + mainD * 0.5);
+      mainSlab.receiveShadow = true;
+      root.add(mainSlab);
+
+      // West Stair Landing (lx in [-15.7, -10.3], lz in [-12.7, -6.2])
+      const westLand = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.26, 6.5), slabMat);
+      westLand.position.set(-13.0, y - 0.12, -9.45);
+      root.add(westLand);
+
+      // East Stair Landing (lx in [+9.3, +15.7], lz in [-12.7, -6.2])
+      const eastLand = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.26, 6.5), slabMat);
+      eastLand.position.set(12.5, y - 0.12, -9.45);
+      root.add(eastLand);
+
+      // Solid slab on the NON-cutout lane of the stairwell!
+      if (f === 1 || f === 3) {
+        // Cutout is Ramp A (outer north); keep inner Ramp B lane solid!
+        const stripB = new THREE.Mesh(new THREE.BoxGeometry(20.0, 0.26, 3.1), slabMat);
+        stripB.position.set(-0.5, y - 0.12, -7.7);
+        root.add(stripB);
+      } else {
+        // Cutout is Ramp B (inner north); keep outer Ramp A lane solid!
+        const stripA = new THREE.Mesh(new THREE.BoxGeometry(20.0, 0.26, 3.1), slabMat);
+        stripA.position.set(-0.5, y - 0.12, -10.9);
+        root.add(stripA);
+      }
+    }
+  }
+
+  // Build 4 Illuminated Physical Staircase Flights matching getClubGeminiFloorHeight()!
+  const stepMat = new THREE.MeshStandardMaterial({ color: 0x262438, roughness: 0.5, metalness: 0.35 });
+  const stairSigns = [
+    { f: 0, title: '↑ 2F 蹦迪舞池', sub: 'DISCO DANCEFLOOR', x: 11.4, z: -10.9, rotY: Math.PI / 2 },
+    { f: 1, title: '↑ 3F 迷宫暗室', sub: 'SMOKE & BUBBLES MAZE', x: -12.6, z: -7.7, rotY: -Math.PI / 2 },
+    { f: 2, title: '↑ 4F MELODIC TECHNO', sub: 'AFTERLIFE AUDIOVISUAL', x: 11.4, z: -10.9, rotY: Math.PI / 2 },
+    { f: 3, title: '↑ 5F HARD TECHNO', sub: '& 江景露台流行现场', x: -12.6, z: -7.7, rotY: -Math.PI / 2 }
+  ];
+
+  for (let f = 0; f < 4; f++) {
+    const isRampA = f === 0 || f === 2;
+    const laneZ = isRampA ? -10.9 : -7.7;
+    const stepsCount = 20;
+    const neonMat = rainbowMats[(f + 1) % rainbowMats.length];
+
+    for (let s = 0; s < stepsCount; s++) {
+      const t = (s + 0.5) / stepsCount;
+      const sx = isRampA ? 9.5 - t * 20.0 : -10.5 + t * 20.0;
+      const sy = (f + t) * floorH;
+      const tread = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.28, 2.85), stepMat);
+      tread.position.set(sx, sy - 0.14, laneZ);
+      root.add(tread);
+
+      // Glowing neon step nosing strip (makes climbing super clear & stylish!)
+      const nosing = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 2.8), neonMat);
+      nosing.position.set(sx + (isRampA ? 0.5 : -0.5), sy - 0.02, laneZ);
+      root.add(nosing);
+    }
+
+    // Sloped neon handrail alongside the staircase
+    const rLen = Math.hypot(20.0, floorH);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(rLen, 0.12, 0.12), neonMat);
+    rail.position.set(-0.5, (f + 0.5) * floorH + 0.95, isRampA ? -9.45 : -6.25);
+    rail.rotation.z = (isRampA ? -1 : 1) * Math.atan2(floorH, 20.0);
+    root.add(rail);
+
+    // Glowing floor direction sign at stair entrance!
+    const sg = stairSigns[f];
+    const sTex = createNeonSignTexture(sg.title, sg.sub, ['#38e8ff', '#ff52b8'], '#120b24');
+    const sMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.2, 1.15),
+      new THREE.MeshBasicMaterial({ map: sTex, side: THREE.DoubleSide })
+    );
+    sMesh.position.set(sg.x, f * floorH + 2.75, sg.z);
+    sMesh.rotation.y = sg.rotY;
+    root.add(sMesh);
+  }
+
+  // Animated collections for update()
+  const discoTiles = [];
+  const dancers2F = [];
+  const smokeClouds3F = [];
+  const bubbles3F = [];
+  const lasers4F = [];
+  const ravers4F = [];
+  const strobes5F = [];
+  const ravers5F = [];
+  const popPerformers = [];
+  const popNotes = [];
+  let mirrorBall = null;
+  let mirrorSpotGroup = null;
+  let melodicPortalRing = null;
+
+  // =========================================================================
+  // 3. FLOOR 1 (y = 0) — 清吧 CHILL COCKTAIL LOUNGE BAR!
+  // =========================================================================
+  {
+    const y0 = 0;
+    const warmLight1 = new THREE.PointLight(0xffb566, 28, 32, 1.35);
+    warmLight1.position.set(-4, y0 + 4.2, 3);
+    const warmLight2 = new THREE.PointLight(0xff9844, 24, 28, 1.35);
+    warmLight2.position.set(8, y0 + 4.2, 2);
+    root.add(warmLight1, warmLight2);
+
+    // Curved illuminated cocktail bar counter along West side
+    const barMat = new THREE.MeshStandardMaterial({ color: 0x3b2318, roughness: 0.4, metalness: 0.2 });
+    const marbleTopMat = new THREE.MeshStandardMaterial({
+      color: 0xfff0dc,
+      emissive: 0xffb35c,
+      emissiveIntensity: 0.28,
+      roughness: 0.25
+    });
+    addLocalWall(-10.5, y0, 3.2, 1.3, 1.15, 11.5, barMat, true);
+    const barTop = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.14, 11.8), marbleTopMat);
+    barTop.position.set(-10.5, y0 + 1.22, 3.2);
+    root.add(barTop);
+
+    // Glowing backlit liquor bottle wall behind the bartender!
+    const bottleShelfGlow = new THREE.Mesh(
+      new THREE.BoxGeometry(0.35, 3.4, 10.6),
+      new THREE.MeshStandardMaterial({ color: 0xffc878, emissive: 0xffa638, emissiveIntensity: 1.15 })
+    );
+    bottleShelfGlow.position.set(-14.8, y0 + 2.3, 3.2);
+    root.add(bottleShelfGlow);
+
+    const bottleColors = [0xff6b35, 0x38d9a9, 0xffd43b, 0xff4d88, 0x4dabf7];
+    for (let row = 0; row < 3; row++) {
+      for (let b = 0; b < 11; b++) {
+        const btl = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.08, 0.1, 0.44, 6),
+          new THREE.MeshStandardMaterial({
+            color: bottleColors[(row + b) % bottleColors.length],
+            emissive: bottleColors[(row + b) % bottleColors.length],
+            emissiveIntensity: 0.55,
+            roughness: 0.15
+          })
+        );
+        btl.position.set(-14.4, y0 + 1.4 + row * 0.9, -1.3 + b * 0.9);
+        root.add(btl);
+      }
+    }
+
+    // Bartender behind the counter
+    const bartender = createClubFigure(0x1f2430, 0x14161e, 0xecc29c);
+    bartender.group.position.set(-12.6, y0, 3.2);
+    bartender.group.rotation.y = Math.PI / 2;
+    root.add(bartender.group);
+
+    // 5 Cozy Lounge Cocktail Tables + Warm Glowing Table Lamps + Velvet Sofas + Lounge Patrons
+    const tablePos = [
+      { x: -3.5, z: -1.0 },
+      { x: -3.5, z: 7.2 },
+      { x: 4.0, z: -1.5 },
+      { x: 4.0, z: 7.5 },
+      { x: 9.5, z: 7.8 }
+    ];
+    const sofaMat = new THREE.MeshStandardMaterial({ color: 0x6b1d45, roughness: 0.78 });
+    const lampGlowMat = new THREE.MeshBasicMaterial({ color: 0xffdfa0 });
+
+    tablePos.forEach((tp, idx) => {
+      const tbl = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.08, 14), marbleTopMat);
+      tbl.position.set(tp.x, y0 + 0.82, tp.z);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.25, 0.82, 8), dogDarkMat);
+      leg.position.set(tp.x, y0 + 0.41, tp.z);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), lampGlowMat);
+      lamp.position.set(tp.x, y0 + 1.02, tp.z);
+      root.add(tbl, leg, lamp);
+
+      // Velvet booth sofa & warm hanging Edison pendant
+      const sofa = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.85, 0.9), sofaMat);
+      sofa.position.set(tp.x, y0 + 0.42, tp.z + 1.45);
+      root.add(sofa);
+
+      const pendant = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), lampGlowMat);
+      pendant.position.set(tp.x, y0 + 3.85, tp.z);
+      root.add(pendant);
+
+      // Chatting lounge guest
+      const guest = createClubFigure(
+        [0xe63946, 0x457b9d, 0xf4a261, 0x9b5de5, 0x2a9d8f][idx % 5],
+        0x1d1e2a,
+        idx % 2 === 0 ? 0xf1c9a5 : 0xc68b59
+      );
+      guest.group.position.set(tp.x - 1.15, y0, tp.z + 0.2);
+      guest.group.rotation.y = Math.PI * 0.4;
+      root.add(guest.group);
+    });
+
+    // 1F Lounge Bar glowing wall sign
+    const s1Tex = createNeonSignTexture('1F · 清吧 LOUNGE', 'COCKTAILS & CHILL VIBES', ['#ffb347', '#ff6b6b']);
+    const s1 = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.9), new THREE.MeshBasicMaterial({ map: s1Tex }));
+    s1.position.set(-15.2, y0 + 3.8, 3.2);
+    s1.rotation.y = Math.PI / 2;
+    root.add(s1);
+  }
+
+  // =========================================================================
+  // 4. FLOOR 2 (y = 5.2) — 蹦迪舞池 DISCO RAVE DANCEFLOOR!
+  // =========================================================================
+  {
+    const y2 = floorH;
+    const discoLight1 = new THREE.PointLight(0xff38b8, 32, 34, 1.3);
+    discoLight1.position.set(0, y2 + 4.3, 3.2);
+    const discoLight2 = new THREE.PointLight(0x38e8ff, 26, 30, 1.3);
+    discoLight2.position.set(7, y2 + 4.2, 4.0);
+    root.add(discoLight1, discoLight2);
+
+    // 48 Glowing RGB Checkerboard LED Dancefloor Tiles!
+    const tileGeo = new THREE.PlaneGeometry(2.45, 2.45);
+    tileGeo.rotateX(-Math.PI / 2);
+    for (let gx = 0; gx < 8; gx++) {
+      for (let gz = 0; gz < 6; gz++) {
+        const col = rainbowColors[(gx + gz) % rainbowColors.length];
+        const tMat = new THREE.MeshStandardMaterial({
+          color: col,
+          emissive: col,
+          emissiveIntensity: 0.9,
+          roughness: 0.25
+        });
+        const tile = new THREE.Mesh(tileGeo, tMat);
+        tile.position.set(-7.5 + gx * 2.65, y2 + 0.04, -3.2 + gz * 2.65);
+        root.add(tile);
+        discoTiles.push({ mat: tMat, phase: gx * 0.55 + gz * 0.75 });
+      }
+    }
+
+    // Giant Spinning Faceted Chrome Disco Mirrorball + Sweeping Light Cones!
+    mirrorBall = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(1.35, 2),
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: 0xffe4ff,
+        emissiveIntensity: 0.45,
+        metalness: 0.98,
+        roughness: 0.08,
+        flatShading: true
+      })
+    );
+    mirrorBall.position.set(2.0, y2 + 3.85, 3.2);
+    root.add(mirrorBall);
+
+    mirrorSpotGroup = new THREE.Group();
+    mirrorSpotGroup.position.set(2.0, y2 + 3.85, 3.2);
+    const spotConeGeo = new THREE.ConeGeometry(2.6, 5.2, 10, 1, true);
+    spotConeGeo.translate(0, -2.6, 0);
+    for (let i = 0; i < 4; i++) {
+      const sCol = rainbowColors[i % rainbowColors.length];
+      const cone = new THREE.Mesh(
+        spotConeGeo,
+        new THREE.MeshBasicMaterial({
+          color: sCol,
+          transparent: true,
+          opacity: 0.16,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        })
+      );
+      const a = (i / 4) * Math.PI * 2;
+      cone.rotation.z = 0.68;
+      cone.rotation.y = a;
+      mirrorSpotGroup.add(cone);
+    }
+    root.add(mirrorSpotGroup);
+
+    // Elevated West DJ Booth + Equalizer Sign + Live DJ
+    addLocalWall(-13.2, y2, 3.2, 2.2, 1.35, 5.6, interiorDarkWallMat, true);
+    const djSignTex = createNeonSignTexture('2F · 蹦迪舞池', 'DISCO & PRIDE ANTHEMS', ['#ff2e97', '#38e8ff']);
+    const djWall = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 2.4), new THREE.MeshBasicMaterial({ map: djSignTex }));
+    djWall.position.set(-15.2, y2 + 3.1, 3.2);
+    djWall.rotation.y = Math.PI / 2;
+    root.add(djWall);
+
+    const dj2 = createClubFigure(0xff2e97, 0x161622, 0xf2c8a2, true);
+    dj2.group.position.set(-14.4, y2 + 0.2, 3.2);
+    dj2.group.rotation.y = Math.PI / 2;
+    root.add(dj2.group);
+    dancers2F.push({ fig: dj2, phase: 0, baseY: y2 + 0.2 });
+
+    // 8 Energetic Dancing Clubgoers on the RGB Dancefloor!
+    const danceSpots = [
+      [-6.0, 0.5], [-4.5, 5.2], [-1.0, -1.2], [0.5, 4.8],
+      [3.5, 1.2], [5.8, 6.2], [8.5, 0.2], [9.2, 5.5]
+    ];
+    danceSpots.forEach(([dx, dz], i) => {
+      const fig = createClubFigure(rainbowColors[i % rainbowColors.length], 0x1a1a28, i % 3 === 0 ? 0xc68b59 : 0xf0c59e);
+      fig.group.position.set(dx, y2, dz);
+      fig.group.rotation.y = -Math.PI * 0.5 + (i % 3 - 1) * 0.5;
+      root.add(fig.group);
+      dancers2F.push({ fig, phase: i * 0.9, baseY: y2 });
+    });
+  }
+
+  // =========================================================================
+  // 5. FLOOR 3 (y = 10.4) — 迷宫状暗室 (烟雾缭绕 + 梦幻泡泡!)
+  // =========================================================================
+  {
+    const y3 = floorH * 2;
+    // Deep moody ultraviolet blacklight ambience
+    const uvLight1 = new THREE.PointLight(0x8838ff, 22, 28, 1.4);
+    uvLight1.position.set(-6, y3 + 4.1, 3.5);
+    const uvLight2 = new THREE.PointLight(0xd926a9, 20, 26, 1.4);
+    uvLight2.position.set(7, y3 + 4.1, 4.5);
+    root.add(uvLight1, uvLight2);
+
+    const mazeWallMat = new THREE.MeshStandardMaterial({
+      color: 0x150c24,
+      emissive: 0x220a3d,
+      emissiveIntensity: 0.45,
+      roughness: 0.85
+    });
+    const uvStripMat = new THREE.MeshBasicMaterial({ color: 0xb966ff });
+
+    // 5 Real Navigable 3D Maze Partition Walls (with per-floor collision ONLY on 3F!)
+    // Carefully routed with generous 2.8m-3.6m corridors so players explore & never get stuck!
+    const mazeWalls = [
+      { lx: 6.5, lz: 1.5, w: 0.55, d: 12.5 },  // East baffle wall (leaves north & south passage!)
+      { lx: 0.5, lz: 6.2, w: 0.55, d: 12.2 },  // Center-south maze divider
+      { lx: -5.8, lz: 0.6, w: 0.55, d: 12.5 }, // West-north maze divider
+      { lx: -10.8, lz: 7.4, w: 8.6, d: 0.55 }, // South-west cross-corridor wall
+      { lx: 3.4, lz: -1.5, w: 6.2, d: 0.55 }   // East-center twist baffle
+    ];
+    for (const mw of mazeWalls) {
+      addLocalWall(mw.lx, y3, mw.lz, mw.w, floorH - 0.3, mw.d, mazeWallMat, true);
+      // Glowing UV blacklight strip along top & floor trim of each maze corridor!
+      const strip = new THREE.Mesh(
+        new THREE.BoxGeometry(mw.w + 0.1, 0.1, mw.d + 0.1),
+        uvStripMat
+      );
+      strip.position.set(mw.lx, y3 + 0.16, mw.lz);
+      root.add(strip);
+      const topTube = new THREE.Mesh(
+        new THREE.BoxGeometry(mw.w + 0.1, 0.12, mw.d + 0.1),
+        uvStripMat
+      );
+      topTube.position.set(mw.lx, y3 + floorH - 0.5, mw.lz);
+      root.add(topTube);
+    }
+
+    // Glowing Darkroom Sign
+    const s3Tex = createNeonSignTexture('3F · 迷宫暗室', 'MYSTERY LABYRINTH · SMOKE & BUBBLES', ['#b966ff', '#ff38b8']);
+    const s3 = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 1.8), new THREE.MeshBasicMaterial({ map: s3Tex }));
+    s3.position.set(15.2, y3 + 3.2, 2.5);
+    s3.rotation.y = -Math.PI / 2;
+    root.add(s3);
+
+    // 烟雾缭绕: 46 Soft Translucent Swirling Volumetric Smoke Cloud Sprites!
+    const smokeTex = createSmokeTexture();
+    for (let i = 0; i < 46; i++) {
+      const sMat = new THREE.SpriteMaterial({
+        map: smokeTex,
+        color: i % 3 === 0 ? 0xd28cff : i % 3 === 1 ? 0xff70d9 : 0x7a68ff,
+        transparent: true,
+        opacity: 0.34,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      const sp = new THREE.Sprite(sMat);
+      const bx = -13.5 + ((i * 7.3) % 27);
+      const bz = -4.8 + ((i * 5.1) % 16.5);
+      const by = y3 + 0.9 + (i % 5) * 0.65;
+      const sc = 3.2 + (i % 4) * 1.1;
+      sp.scale.set(sc, sc * 0.72, 1);
+      sp.position.set(bx, by, bz);
+      root.add(sp);
+      smokeClouds3F.push({ sp, bx, by, bz, phase: i * 0.7, speed: 0.35 + (i % 4) * 0.12 });
+    }
+
+    // 有泡泡: 72 Shimmering Iridescent Floating 3D Soap Bubbles drifting upward through the Maze!
+    const bubbleGeo = new THREE.SphereGeometry(1, 14, 12);
+    const bubbleColors = [0x99f6ff, 0xffa8f8, 0xb8b8ff, 0x80ffea, 0xffd6ff];
+    const bubbleMats = bubbleColors.map(
+      (col) =>
+        new THREE.MeshStandardMaterial({
+          color: col,
+          emissive: col,
+          emissiveIntensity: 0.62,
+          transparent: true,
+          opacity: 0.52,
+          roughness: 0.05,
+          metalness: 0.85
+        })
+    );
+    for (let i = 0; i < 72; i++) {
+      const r = 0.14 + (i % 5) * 0.065;
+      const bMesh = new THREE.Mesh(bubbleGeo, bubbleMats[i % bubbleMats.length]);
+      bMesh.scale.setScalar(r);
+      const bx = -14.0 + ((i * 3.7) % 28.0);
+      const bz = -5.2 + ((i * 2.9) % 17.2);
+      const startOff = (i / 72) * (floorH - 0.8);
+      bMesh.position.set(bx, y3 + 0.4 + startOff, bz);
+      root.add(bMesh);
+      bubbles3F.push({
+        mesh: bMesh,
+        bx,
+        bz,
+        baseY: y3 + 0.35,
+        spanH: floorH - 0.75,
+        offset: startOff,
+        riseSpeed: 0.48 + (i % 5) * 0.14,
+        phase: i * 1.1
+      });
+    }
+  }
+
+  // =========================================================================
+  // 6. FLOOR 4 (y = 15.6) — MELODIC TECHNO 专场 (Afterlife Audiovisual Hall!)
+  // =========================================================================
+  {
+    const y4 = floorH * 3;
+    const melLight1 = new THREE.PointLight(0x2ce8ff, 30, 34, 1.3);
+    melLight1.position.set(-6, y4 + 4.2, 3.2);
+    const melLight2 = new THREE.PointLight(0x9b4dff, 26, 30, 1.3);
+    melLight2.position.set(6, y4 + 4.2, 3.2);
+    root.add(melLight1, melLight2);
+
+    // Massive Floor-to-Ceiling Panoramic Melodic Techno LED Visual Wall on West Side!
+    const melTex = createMelodicVisualTexture();
+    const melWall = new THREE.Mesh(
+      new THREE.PlaneGeometry(17.5, 4.6),
+      new THREE.MeshBasicMaterial({ map: melTex })
+    );
+    melWall.position.set(-15.35, y4 + 2.55, 3.2);
+    melWall.rotation.y = Math.PI / 2;
+    root.add(melWall);
+
+    // Hypnotic Rotating Glowing 3D Cosmic Portal Ring floating in front of the DJ!
+    melodicPortalRing = new THREE.Group();
+    melodicPortalRing.position.set(-13.8, y4 + 2.7, 3.2);
+    const ring1 = new THREE.Mesh(
+      new THREE.TorusGeometry(1.9, 0.08, 10, 36),
+      new THREE.MeshBasicMaterial({ color: 0x38e8ff })
+    );
+    ring1.rotation.y = Math.PI / 2;
+    const ring2 = new THREE.Mesh(
+      new THREE.TorusGeometry(1.35, 0.06, 10, 32),
+      new THREE.MeshBasicMaterial({ color: 0xb85cff })
+    );
+    ring2.rotation.y = Math.PI / 2;
+    melodicPortalRing.add(ring1, ring2);
+    root.add(melodicPortalRing);
+
+    // Minimalist Monolith Melodic Techno DJ Console
+    addLocalWall(-12.2, y4, 3.2, 1.5, 1.25, 4.6, dogDarkMat, true);
+    const dj4 = createClubFigure(0x111522, 0x0c0e16, 0xedc3a0, true);
+    dj4.group.position.set(-13.3, y4 + 0.1, 3.2);
+    dj4.group.rotation.y = Math.PI / 2;
+    root.add(dj4.group);
+    ravers4F.push({ fig: dj4, phase: 0, baseY: y4 + 0.1 });
+
+    // 6 Sweeping Volumetric Cyan & Violet Laser Fan Beams!
+    const laserGeo = new THREE.ConeGeometry(0.42, 22, 8, 1, true);
+    laserGeo.rotateZ(-Math.PI / 2);
+    laserGeo.translate(11, 0, 0);
+    for (let i = 0; i < 6; i++) {
+      const lCol = i % 2 === 0 ? 0x26e8ff : 0xb24dff;
+      const lMesh = new THREE.Mesh(
+        laserGeo,
+        new THREE.MeshBasicMaterial({
+          color: lCol,
+          transparent: true,
+          opacity: 0.18,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        })
+      );
+      lMesh.position.set(-14.6, y4 + 4.3, -2.5 + i * 2.3);
+      root.add(lMesh);
+      lasers4F.push({ mesh: lMesh, baseZ: -2.5 + i * 2.3, phase: i * 0.85 });
+    }
+
+    // 8 Swaying Melodic Techno Ravers
+    const spots4 = [
+      [-6.5, 0.5], [-5.2, 5.8], [-1.8, 2.2], [0.8, 6.8],
+      [3.5, -0.4], [5.8, 4.4], [9.2, 1.8], [10.4, 7.2]
+    ];
+    spots4.forEach(([rx, rz], i) => {
+      const fig = createClubFigure(i % 2 === 0 ? 0x161926 : 0x281c40, 0x10121a, i % 3 === 0 ? 0xd09868 : 0xf2caa8);
+      fig.group.position.set(rx, y4, rz);
+      fig.group.rotation.y = -Math.PI * 0.5;
+      root.add(fig.group);
+      ravers4F.push({ fig, phase: i * 0.72, baseY: y4 });
+    });
+  }
+
+  // =========================================================================
+  // 7. FLOOR 5 (y = 20.8) — WEST: HARD TECHNO 专场 | EAST: 江景露台 + 流行音乐现场!
+  // =========================================================================
+  {
+    const y5 = floorH * 4;
+
+    // Divider wall between West Hard Techno Bunker & East Open-Air Terrace (with wide 6.8m open archway!)
+    addLocalWall(1.4, y5, -5.2, 0.65, floorH, 2.8, interiorDarkWallMat, true);
+    addLocalWall(1.4, y5, 9.6, 0.65, floorH, 6.4, interiorDarkWallMat, true);
+    const archHeader = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.1, 10.6), interiorDarkWallMat);
+    archHeader.position.set(1.4, y5 + floorH - 0.55, 1.4);
+    root.add(archHeader);
+
+    // --- 7A. WEST HALF: INDUSTRIAL HARD TECHNO WAREHOUSE BUNKER (148 BPM!) ---
+    const hardRedLight = new THREE.PointLight(0xff142e, 34, 24, 1.3);
+    hardRedLight.position.set(-7.5, y5 + 4.2, 3.2);
+    root.add(hardRedLight);
+
+    const hSignTex = createNeonSignTexture('5F · HARD TECHNO', '148 BPM INDUSTRIAL WAREHOUSE', ['#ff142e', '#ffffff'], '#120306');
+    const hSign = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 2.4), new THREE.MeshBasicMaterial({ map: hSignTex }));
+    hSign.position.set(-15.3, y5 + 3.2, 3.2);
+    hSign.rotation.y = Math.PI / 2;
+    root.add(hSign);
+
+    // Industrial Steel Cage DJ Rig + Strobing Red/White Vertical Light Bars!
+    addLocalWall(-12.5, y5, 3.2, 1.6, 1.3, 4.4, dogDarkMat, true);
+    for (let i = 0; i < 8; i++) {
+      const stMat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xff142e : 0xffffff });
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 4.1, 0.18), stMat);
+      bar.position.set(-14.6 + (i % 4) * 4.5, y5 + 2.2, i < 4 ? -4.2 : 11.2);
+      root.add(bar);
+      strobes5F.push({ mat: stMat, isRed: i % 2 === 0, idx: i });
+    }
+
+    const dj5 = createClubFigure(0x141418, 0x0c0c10, 0xedc3a0, true);
+    dj5.group.position.set(-13.8, y5 + 0.1, 3.2);
+    dj5.group.rotation.y = Math.PI / 2;
+    root.add(dj5.group);
+    ravers5F.push({ fig: dj5, phase: 0, baseY: y5 + 0.1 });
+
+    const hardSpots = [
+      [-9.2, 0.2], [-8.4, 6.0], [-5.2, 1.8], [-4.5, 7.6], [-1.8, 3.5]
+    ];
+    hardSpots.forEach(([rx, rz], i) => {
+      const fig = createClubFigure(0x18151c, 0x0d0d12, i % 2 === 0 ? 0xeab992 : 0xc68b59);
+      fig.group.position.set(rx, y5, rz);
+      fig.group.rotation.y = -Math.PI * 0.5;
+      root.add(fig.group);
+      ravers5F.push({ fig, phase: i * 1.2, baseY: y5 });
+    });
+
+    // --- 7B. EAST HALF: OPEN-AIR RIVERVIEW SKY TERRACE + LIVE POP MUSIC STAGE! ---
+    // Transparent Glass Safety Railings around East Open-Air Terrace Perimeter (unobstructed view of Waibaidu Bridge & Lujiazui!)
+    addLocalWall(halfW, y5, 0, 0.25, 1.25, halfD * 2, glassRailMat, true);
+    addLocalWall(8.7, y5, -halfD, 14.6, 1.25, 0.25, glassRailMat, true);
+    addLocalWall(8.7, y5, halfD, 14.6, 1.25, 0.25, glassRailMat, true);
+
+    // Warm Golden Terrace Overhead String Lights (Festoon bulbs!)
+    const terraceLight = new THREE.PointLight(0xffcf78, 30, 28, 1.25);
+    terraceLight.position.set(9.0, y5 + 4.6, 2.5);
+    root.add(terraceLight);
+
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x262832, metalness: 0.7, roughness: 0.3 });
+    for (const [px, pz] of [[2.2, -12.2], [15.4, -12.2], [2.2, 12.2], [15.4, 12.2]]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 4.4, 8), poleMat);
+      pole.position.set(px, y5 + 2.2, pz);
+      root.add(pole);
+    }
+    const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffe49e });
+    for (let s = 0; s < 3; s++) {
+      const sz = -8.0 + s * 8.5;
+      for (let b = 0; b <= 8; b++) {
+        const t = b / 8;
+        const bx = 2.4 + t * 12.8;
+        const sag = Math.sin(t * Math.PI) * 0.55;
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), bulbMat);
+        bulb.position.set(bx, y5 + 4.2 - sag, sz);
+        root.add(bulb);
+      }
+    }
+
+    // LIVE POP MUSIC PERFORMANCE STAGE on South-East Sky Terrace!
+    const stageMat = new THREE.MeshStandardMaterial({
+      color: 0x281838,
+      emissive: 0x45124a,
+      emissiveIntensity: 0.45,
+      roughness: 0.4
+    });
+    const stageDeck = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.55, 5.4), stageMat);
+    stageDeck.position.set(9.2, y5 + 0.275, 8.8);
+    root.add(stageDeck);
+
+    // Glowing Pink & Gold Pop Stage Backdrop
+    const popTex = createNeonSignTexture('LIVE POP 🎤', 'GEMINI SKY TERRACE 流行现场', ['#ff52b8', '#ffd257', '#38e8ff'], '#210a2e');
+    const popBack = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 2.6), new THREE.MeshBasicMaterial({ map: popTex, side: THREE.DoubleSide }));
+    popBack.position.set(9.2, y5 + 2.35, 11.4);
+    popBack.rotation.y = Math.PI;
+    root.add(popBack);
+
+    // Warm Pink/Gold Stage Spotlights
+    const popSpot = new THREE.PointLight(0xff74c6, 26, 18, 1.3);
+    popSpot.position.set(9.2, y5 + 3.6, 6.2);
+    root.add(popSpot);
+
+    // 1) Animated Live Pop Lead Singer + Glowing Mic Stand!
+    const singer = createClubFigure(0xff4da6, 0xffffff, 0xf6d0b1, true);
+    singer.group.position.set(9.2, y5 + 0.55, 8.0);
+    singer.group.rotation.y = Math.PI; // Facing terrace audience & Waibaidu Bridge!
+    root.add(singer.group);
+    popPerformers.push({ fig: singer, role: 'singer', baseY: y5 + 0.55, phase: 0 });
+
+    const micPole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 1.45, 6), poleMat);
+    micPole.position.set(9.2, y5 + 1.28, 7.45);
+    const micHead = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffdf78 }));
+    micHead.position.set(9.2, y5 + 2.02, 7.45);
+    root.add(micPole, micHead);
+
+    // 2) Live Electric Guitarist!
+    const guitarist = createClubFigure(0x38e8ff, 0x1e2438, 0xe8bc96, true);
+    guitarist.group.position.set(6.5, y5 + 0.55, 8.8);
+    guitarist.group.rotation.y = Math.PI * 0.85;
+    const guitar = new THREE.Mesh(
+      new THREE.BoxGeometry(0.85, 0.3, 0.09),
+      new THREE.MeshStandardMaterial({ color: 0xff4568, emissive: 0xaa1030, emissiveIntensity: 0.45 })
+    );
+    guitar.position.set(0.08, 1.05, 0.22);
+    guitar.rotation.z = -0.3;
+    guitarist.group.add(guitar);
+    root.add(guitarist.group);
+    popPerformers.push({ fig: guitarist, role: 'guitar', baseY: y5 + 0.55, phase: 1.5 });
+
+    // 3) Live Keyboardist + Illuminated Synth Stand!
+    const keybPlayer = createClubFigure(0xffc93c, 0x1d1b2c, 0xd49c6e, true);
+    keybPlayer.group.position.set(11.9, y5 + 0.55, 8.8);
+    keybPlayer.group.rotation.y = -Math.PI * 0.85;
+    root.add(keybPlayer.group);
+    popPerformers.push({ fig: keybPlayer, role: 'keys', baseY: y5 + 0.55, phase: 2.8 });
+
+    const synthBoard = new THREE.Mesh(
+      new THREE.BoxGeometry(1.5, 0.12, 0.45),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x52e8ff, emissiveIntensity: 0.7 })
+    );
+    synthBoard.position.set(11.6, y5 + 1.55, 8.1);
+    root.add(synthBoard);
+
+    // Cheering Terrace Audience & Cocktail High-Tables!
+    const audienceSpots = [
+      [5.5, 3.2], [8.2, 2.5], [10.8, 3.0], [13.2, 2.2], [7.2, -1.2], [11.8, -1.8]
+    ];
+    audienceSpots.forEach(([ax, az], i) => {
+      const fan = createClubFigure(rainbowColors[i % rainbowColors.length], 0x222536, i % 2 === 0 ? 0xf2caa8 : 0xd29768);
+      fan.group.position.set(ax, y5, az);
+      fan.group.rotation.y = 0; // Facing South toward the Pop Stage!
+      root.add(fan.group);
+      popPerformers.push({ fig: fan, role: 'fan', baseY: y5, phase: i * 0.85 });
+    });
+
+    // Floating Musical Sparkle Orbs rising over the Live Pop Stage!
+    const noteGeo = new THREE.OctahedronGeometry(0.16, 0);
+    for (let i = 0; i < 16; i++) {
+      const nMat = new THREE.MeshBasicMaterial({
+        color: i % 2 === 0 ? 0xffdf70 : 0xff66cc,
+        transparent: true,
+        opacity: 0.85
+      });
+      const nm = new THREE.Mesh(noteGeo, nMat);
+      const bx = 5.8 + (i / 16) * 6.8;
+      const bz = 7.4 + (i % 3) * 1.1;
+      nm.position.set(bx, y5 + 1.8 + (i % 4) * 0.7, bz);
+      root.add(nm);
+      popNotes.push({ mesh: nm, bx, bz, baseY: y5 + 1.4, phase: i * 0.65 });
+    }
+  }
+
+  scene.add(root);
+
+  return {
+    group: root,
+    update(dt, time, beatEnergy = 0.5) {
+      // 1. Exterior happy dog tail gentle wag!
+      tailPivot.rotation.z = Math.sin(time * 2.4) * 0.14;
+
+      // 2. 2F Disco RGB Floor Tiles + Spinning Mirrorball + Dancers!
+      for (let i = 0; i < discoTiles.length; i++) {
+        const dtile = discoTiles[i];
+        const pulse = 0.55 + 0.45 * Math.sin(time * 4.8 + dtile.phase);
+        dtile.mat.emissiveIntensity = 0.45 + pulse * 0.9 + beatEnergy * 0.55;
+      }
+      if (mirrorBall) mirrorBall.rotation.y = time * 0.85;
+      if (mirrorSpotGroup) mirrorSpotGroup.rotation.y = -time * 0.65;
+      for (const d of dancers2F) {
+        const bounce = Math.abs(Math.sin(time * 6.6 + d.phase)) * (0.14 + beatEnergy * 0.12);
+        d.fig.group.position.y = d.baseY + bounce;
+        d.fig.leftArm.rotation.x = -2.2 + Math.sin(time * 6.6 + d.phase) * 0.55;
+        d.fig.rightArm.rotation.x = -2.2 - Math.sin(time * 6.6 + d.phase) * 0.55;
+      }
+
+      // 3. 3F Darkroom Maze: Swirling Smoke & Rising Iridescent Bubbles!
+      for (const s of smokeClouds3F) {
+        s.sp.position.x = s.bx + Math.sin(time * s.speed + s.phase) * 1.15;
+        s.sp.position.z = s.bz + Math.cos(time * s.speed * 0.8 + s.phase) * 1.15;
+        s.sp.position.y = s.by + Math.sin(time * 0.6 + s.phase) * 0.28;
+        s.sp.material.opacity = 0.24 + 0.14 * Math.sin(time * 0.9 + s.phase);
+      }
+      for (const b of bubbles3F) {
+        b.offset = (b.offset + dt * b.riseSpeed) % b.spanH;
+        b.mesh.position.y = b.baseY + b.offset;
+        b.mesh.position.x = b.bx + Math.sin(time * 1.7 + b.phase) * 0.36;
+        b.mesh.position.z = b.bz + Math.cos(time * 1.4 + b.phase) * 0.36;
+      }
+
+      // 4. 4F Melodic Techno Portal Ring + Sweeping Lasers + Swaying Ravers!
+      if (melodicPortalRing) {
+        melodicPortalRing.rotation.x = time * 0.45;
+        const sc = 1.0 + beatEnergy * 0.12;
+        melodicPortalRing.scale.setScalar(sc);
+      }
+      for (const l of lasers4F) {
+        l.mesh.rotation.y = Math.sin(time * 1.3 + l.phase) * 0.36;
+        l.mesh.rotation.z = -0.14 + Math.cos(time * 0.95 + l.phase) * 0.16;
+      }
+      for (const r of ravers4F) {
+        r.fig.group.position.y = r.baseY + Math.abs(Math.sin(time * 6.2 + r.phase)) * 0.1;
+        r.fig.leftArm.rotation.x = -1.7 + Math.sin(time * 3.1 + r.phase) * 0.45;
+        r.fig.rightArm.rotation.x = -1.7 + Math.cos(time * 3.1 + r.phase) * 0.45;
+      }
+
+      // 5. 5F Hard Techno Strobes & Fist-Pumping Ravers!
+      const strobeFlash = Math.sin(time * 24) > 0.25;
+      for (const st of strobes5F) {
+        st.mat.color.setHex(
+          st.isRed
+            ? strobeFlash ? 0xff1438 : 0x520410
+            : !strobeFlash ? 0xffffff : 0x262632
+        );
+      }
+      for (const r of ravers5F) {
+        r.fig.group.position.y = r.baseY + Math.abs(Math.sin(time * 9.5 + r.phase)) * 0.16;
+        r.fig.rightArm.rotation.x = -2.6 + Math.sin(time * 9.5 + r.phase) * 0.65;
+        r.fig.leftArm.rotation.x = -1.2 + Math.cos(time * 9.5 + r.phase) * 0.4;
+      }
+
+      // 6. 5F Open-Air Sky Terrace Live Pop Band & Floating Musical Sparkles!
+      for (const p of popPerformers) {
+        if (p.role === 'singer') {
+          p.fig.group.position.y = p.baseY + Math.abs(Math.sin(time * 5.2)) * 0.1;
+          p.fig.rightArm.rotation.x = -1.35 + Math.sin(time * 3.8) * 0.25;
+          p.fig.leftArm.rotation.x = -2.0 + Math.sin(time * 4.5) * 0.55;
+        } else if (p.role === 'guitar') {
+          p.fig.group.rotation.z = Math.sin(time * 4.2 + p.phase) * 0.08;
+          p.fig.rightArm.rotation.x = -1.1 + Math.sin(time * 8.4) * 0.35;
+        } else if (p.role === 'keys') {
+          p.fig.leftArm.rotation.x = -1.1 + Math.sin(time * 7.2) * 0.25;
+          p.fig.rightArm.rotation.x = -1.1 - Math.sin(time * 7.2) * 0.25;
+        } else {
+          // Cheering audience waving hands in the air!
+          p.fig.group.position.y = p.baseY + Math.abs(Math.sin(time * 5.6 + p.phase)) * 0.1;
+          p.fig.leftArm.rotation.x = -2.4 + Math.sin(time * 5.6 + p.phase) * 0.45;
+          p.fig.rightArm.rotation.x = -2.4 + Math.sin(time * 5.6 + p.phase + 0.4) * 0.45;
+        }
+      }
+      for (const n of popNotes) {
+        const cyc = (time * 0.85 + n.phase) % 3.2;
+        n.mesh.position.y = n.baseY + cyc;
+        n.mesh.position.x = n.bx + Math.sin(time * 2.2 + n.phase) * 0.28;
+        n.mesh.rotation.y = time * 2.5 + n.phase;
+        n.mesh.material.opacity = Math.sin((cyc / 3.2) * Math.PI) * 0.9;
+      }
+    }
+  };
+}

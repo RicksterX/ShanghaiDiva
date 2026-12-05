@@ -1,0 +1,261 @@
+// Floor-Reactive Procedural Web Audio Club Music Engine for Club Gemini
+// Synthesizes 6 distinct spatial soundtracks based on the player's live floor/zone:
+//   1F 'lounge'   : Warm Rhodes Jazz-Lounge Chords (92 BPM)
+//   2F 'disco'    : Upbeat Gay Club Disco-House Groove (126 BPM)
+//   3F 'darkroom' : Deep Hypnotic Ambient Sub-Bass + Iridescent Bubble Chimes (100 BPM)
+//   4F 'melodic'  : Afterlife-Style Driving Melodic Techno Arp & Rolling Bass (124 BPM)
+//   5F 'hard'     : Berlin-Style Industrial Hard Techno Pounding Kick & Acid Stab (148 BPM)
+//   5F 'pop'      : Bright Open-Air Live Pop Band Chords & Catchy Vocal-Synth Lead (118 BPM)
+
+const ZONE_BPMS = {
+  lounge: 92,
+  disco: 126,
+  darkroom: 100,
+  melodic: 124,
+  hard: 148,
+  pop: 118
+};
+
+export class ClubAudioEngine {
+  constructor(soundEngine) {
+    this.soundEngine = soundEngine;
+    this.masterGain = null;
+    this.noiseBuf = null;
+    this.currentZone = null;
+    this.stepAccum = 0;
+    this.stepIndex = 0;
+    this.beatEnergy = 0;
+  }
+
+  _ensureNodes() {
+    const ctx = this.soundEngine?.ctx;
+    if (!ctx) return null;
+    if (!this.masterGain) {
+      this.masterGain = ctx.createGain();
+      this.masterGain.gain.value = 0;
+      this.masterGain.connect(ctx.destination);
+
+      const len = ctx.sampleRate;
+      this.noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = this.noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return ctx;
+  }
+
+  _kick(ctx, time, punch = 150, endFreq = 42, dur = 0.22, gainVal = 0.45, hard = false) {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = hard ? 'sawtooth' : 'sine';
+    osc.frequency.setValueAtTime(punch, time);
+    osc.frequency.exponentialRampToValueAtTime(endFreq, time + (hard ? 0.09 : 0.06));
+    g.gain.setValueAtTime(gainVal, time);
+    g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    if (hard) {
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(620, time);
+      lp.frequency.exponentialRampToValueAtTime(140, time + dur);
+      osc.connect(lp);
+      lp.connect(g);
+    } else {
+      osc.connect(g);
+    }
+    g.connect(this.masterGain);
+    osc.start(time);
+    osc.stop(time + dur + 0.02);
+  }
+
+  _hat(ctx, time, dur = 0.055, gainVal = 0.12, hpFreq = 6500) {
+    if (!this.noiseBuf) return;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuf;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = hpFreq;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(gainVal, time);
+    g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(this.masterGain);
+    src.start(time);
+    src.stop(time + dur + 0.01);
+  }
+
+  _note(ctx, time, freq, dur, type = 'triangle', gainVal = 0.14, cutoff = 1800) {
+    const osc = ctx.createOscillator();
+    const lp = ctx.createBiquadFilter();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, time);
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(cutoff, time);
+    lp.frequency.exponentialRampToValueAtTime(Math.max(180, cutoff * 0.28), time + dur);
+    g.gain.setValueAtTime(0.001, time);
+    g.gain.linearRampToValueAtTime(gainVal, time + 0.014);
+    g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    osc.connect(lp);
+    lp.connect(g);
+    g.connect(this.masterGain);
+    osc.start(time);
+    osc.stop(time + dur + 0.02);
+  }
+
+  _triggerStep(zone, step) {
+    const ctx = this._ensureNodes();
+    if (!ctx || ctx.state !== 'running') return;
+    const now = ctx.currentTime + 0.01;
+    const s16 = step % 16;
+    const bar = Math.floor(step / 16) % 4;
+
+    if (zone === 'lounge') {
+      // 1F 清吧: Smooth Warm Jazz-Lounge Rhodes Chords & Brushed Shaker
+      const chords = [
+        [220.0, 261.63, 329.63, 392.0], // Am7
+        [174.61, 220.0, 261.63, 329.63], // Fmaj7
+        [196.0, 246.94, 293.66, 349.23], // G7
+        [164.81, 196.0, 246.94, 293.66]  // Em7
+      ];
+      if (s16 === 0 || s16 === 10) {
+        const ch = chords[bar];
+        for (const f of ch) this._note(ctx, now, f, 0.85, 'sine', 0.055, 1100);
+        this.beatEnergy = 0.55;
+      }
+      if (s16 === 0 || s16 === 8) this._kick(ctx, now, 95, 45, 0.16, 0.16, false);
+      if (s16 % 4 === 2) this._hat(ctx, now, 0.04, 0.04, 7200);
+    } else if (zone === 'disco') {
+      // 2F 蹦迪舞池: Upbeat Disco-House Four-on-the-Floor + Funky Octave Bass + Synth Stab
+      if (s16 % 4 === 0) {
+        this._kick(ctx, now, 155, 46, 0.2, 0.42, false);
+        this.beatEnergy = 1.0;
+      }
+      if (s16 % 4 === 2) this._hat(ctx, now, 0.07, 0.11, 6800);
+      if (s16 === 4 || s16 === 12) this._hat(ctx, now, 0.11, 0.18, 2200); // clap
+      const bassRoots = [110, 130.81, 146.83, 123.47];
+      const root = bassRoots[bar];
+      const bassFreq = s16 % 2 === 0 ? root : root * 2;
+      if (s16 % 2 === 1 || s16 % 4 === 0) {
+        this._note(ctx, now, bassFreq, 0.14, 'sawtooth', 0.13, 950);
+      }
+      const discoLead = [440, 523.25, 587.33, 659.25, 587.33, 523.25, 440, 392];
+      if (s16 % 2 === 0) {
+        this._note(ctx, now, discoLead[(s16 / 2 + bar) % discoLead.length], 0.16, 'triangle', 0.08, 2800);
+      }
+    } else if (zone === 'darkroom') {
+      // 3F 迷宫暗室: Deep Atmospheric Drone Pulse + Shimmering Iridescent Bubble Chimes
+      if (s16 === 0 || s16 === 8) {
+        this._kick(ctx, now, 78, 34, 0.34, 0.32, false);
+        this.beatEnergy = 0.65;
+      }
+      if (s16 === 0) {
+        this._note(ctx, now, bar % 2 === 0 ? 110 : 98, 1.8, 'sine', 0.11, 420);
+      }
+      // Ethereal bubble plucks!
+      const bubbleNotes = [659.25, 783.99, 987.77, 1174.66, 880, 1318.5];
+      if (s16 % 3 === 0) {
+        const f = bubbleNotes[(step + bar) % bubbleNotes.length];
+        this._note(ctx, now, f, 0.24, 'sine', 0.065, 3400);
+      }
+    } else if (zone === 'melodic') {
+      // 4F Melodic Techno: Driving Rolling 16th Saw Bass + Emotional Afterlife Arp!
+      if (s16 % 4 === 0) {
+        this._kick(ctx, now, 165, 42, 0.22, 0.44, false);
+        this.beatEnergy = 1.0;
+      }
+      if (s16 % 4 === 2) this._hat(ctx, now, 0.08, 0.12, 7400);
+      // Rolling 16th-note minor bassline (D minor -> Bb -> C -> A)
+      const roots = [73.42, 58.27, 65.41, 55.0];
+      const r = roots[bar];
+      if (s16 % 4 !== 0) {
+        this._note(ctx, now, r * 2, 0.11, 'sawtooth', 0.14, 720 + (s16 % 4) * 260);
+      }
+      // Hypnotic Melodic Techno lead arpeggio
+      const arp = [293.66, 349.23, 440.0, 523.25, 440.0, 349.23, 329.63, 440.0];
+      const f = arp[(s16 + bar * 2) % arp.length];
+      this._note(ctx, now, f, 0.18, 'sawtooth', 0.085, 1650 + Math.sin(step * 0.25) * 900);
+    } else if (zone === 'hard') {
+      // 5F Hard Techno: 148 BPM Industrial Pounding Distorted Kick + Metallic Hats & Rave Acid Stab!
+      if (s16 % 4 === 0) {
+        this._kick(ctx, now, 195, 38, 0.23, 0.56, true);
+        this.beatEnergy = 1.0;
+      }
+      if (s16 % 2 === 1) this._hat(ctx, now, 0.045, 0.15, 5200);
+      if (s16 === 2 || s16 === 6 || s16 === 10 || s16 === 14) {
+        this._hat(ctx, now, 0.09, 0.17, 3600);
+      }
+      // Aggressive resonant rave stab
+      const stabPattern = [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1];
+      if (stabPattern[s16]) {
+        const f = bar % 2 === 0 ? 110 : 116.54; // dark Phrygian tension!
+        this._note(ctx, now, f * 2, 0.095, 'sawtooth', 0.14, 2400);
+      }
+    } else if (zone === 'pop') {
+      // 5F 露台现场流行音乐表演: Bright Upbeat Live Pop Chords + Catchy Vocal-Synth Melody!
+      if (s16 === 0 || s16 === 6 || s16 === 8) {
+        this._kick(ctx, now, 138, 48, 0.17, 0.32, false);
+        this.beatEnergy = 0.85;
+      }
+      if (s16 === 4 || s16 === 12) this._hat(ctx, now, 0.12, 0.16, 1900); // crisp pop snare
+      if (s16 % 2 === 0) this._hat(ctx, now, 0.035, 0.06, 7800);
+      // Iconic Pop I - V - vi - IV progression (C - G - Am - F)
+      const popChords = [
+        [261.63, 329.63, 392.0],
+        [196.0, 246.94, 293.66],
+        [220.0, 261.63, 329.63],
+        [174.61, 220.0, 261.63]
+      ];
+      if (s16 === 0 || s16 === 6 || s16 === 12) {
+        for (const f of popChords[bar]) this._note(ctx, now, f, 0.34, 'triangle', 0.06, 2400);
+      }
+      // Catchy live Pop melody lead
+      const popMel = [
+        523.25, 0, 587.33, 659.25, 0, 783.99, 659.25, 0,
+        587.33, 0, 523.25, 440.0, 0, 523.25, 587.33, 0
+      ];
+      if (popMel[s16] > 0) {
+        this._note(ctx, now, popMel[s16], 0.24, 'sine', 0.11, 3600);
+      }
+    }
+  }
+
+  update(dt, zoneId, distToClub, suppressForDiva = false) {
+    this.beatEnergy = Math.max(0, this.beatEnergy - dt * 3.4);
+
+    const ctx = this._ensureNodes();
+    if (!ctx || !this.soundEngine?.enabled) return this.beatEnergy;
+
+    // Smooth spatial volume: loud inside Club Gemini, muffled club thump just outside on the plaza, silent far away!
+    let targetGain = 0;
+    if (!suppressForDiva) {
+      if (zoneId) {
+        targetGain = 0.55;
+      } else if (distToClub < 48) {
+        targetGain = Math.max(0, (1 - distToClub / 48) * 0.18);
+      }
+    }
+
+    this.masterGain.gain.setTargetAtTime(targetGain, ctx.currentTime, 0.16);
+
+    const activeZone = zoneId || (distToClub < 48 ? 'disco' : null);
+    if (!activeZone || targetGain < 0.005) {
+      this.currentZone = null;
+      return this.beatEnergy;
+    }
+
+    if (this.currentZone !== activeZone) {
+      this.currentZone = activeZone;
+      this.stepAccum = 0;
+    }
+
+    const bpm = ZONE_BPMS[activeZone] || 124;
+    const stepDur = 60 / bpm / 4; // 16th note interval
+    this.stepAccum += dt;
+    if (this.stepAccum >= stepDur) {
+      this.stepAccum %= stepDur;
+      this._triggerStep(activeZone, this.stepIndex++);
+    }
+
+    return this.beatEnergy;
+  }
+}

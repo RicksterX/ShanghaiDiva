@@ -3,6 +3,8 @@ import {
   WORLD_HALF,
   GROUND_Y,
   WATER_Y,
+  CLUB_GEMINI,
+  isInsideClubGemini,
   getRiverBanks,
   isOverWater,
   getSupportHeight,
@@ -422,7 +424,9 @@ export class VehicleController {
   _resolveBuildingCollisions(radius) {
     for (let i = 0; i < buildingColliders.length; i++) {
       const b = buildingColliders[i];
-      if (this.position.y > GROUND_Y + b.height + 2) continue;
+      const baseY = b.minY ?? GROUND_Y;
+      if (this.position.y >= baseY + b.height - 0.15) continue;
+      if (this.position.y + 1.65 <= baseY) continue;
 
       const minX = b.minX - radius;
       const maxX = b.maxX + radius;
@@ -661,7 +665,9 @@ export class VehicleController {
         }
       }
 
-      this._resolveBuildingCollisions(this.mode === 'car' ? 2.3 : 1.0);
+      // Keep ground collisions tighter when walking indoors so doorways & 3F darkroom maze feel spacious!
+      const colRadius = this.mode === 'car' ? 2.3 : isInsideClubGemini(this.position.x, this.position.z, 2) ? 0.48 : 1.0;
+      this._resolveBuildingCollisions(colRadius);
     }
 
     // Keep inside world bounds
@@ -736,11 +742,23 @@ export class VehicleController {
       orbitYaw = time * 0.32 + this.camYawOffset;
     }
 
-    const dist = meta.camDist * this.camDistScale;
-    const height = meta.camHeight * this.camDistScale;
+    const indoors = this.mode === 'walk' && isInsideClubGemini(this.position.x, this.position.z, 0.5);
+    const dist = (indoors ? 3.1 : meta.camDist) * this.camDistScale;
+    const height = (indoors ? 1.85 : meta.camHeight) * this.camDistScale;
+    let camY = Math.max(WATER_Y + 1.4, this.position.y + height + Math.sin(this.camPitch) * dist * (indoors ? 0.32 : 0.85));
+    if (indoors) {
+      // Prevent 3rd-person camera from clipping through floor ceilings indoors (except open-air 5F terrace!)
+      const relY = this.position.y - GROUND_Y;
+      const floorIdx = Math.min(4, Math.max(0, Math.floor((relY + 1.0) / CLUB_GEMINI.floorH)));
+      const onOpenTerrace = floorIdx === 4 && this.position.x - CLUB_GEMINI.cx >= 1.0;
+      if (!onOpenTerrace) {
+        const ceilingY = GROUND_Y + (floorIdx + 1) * CLUB_GEMINI.floorH - 0.55;
+        camY = Math.min(camY, ceilingY);
+      }
+    }
     const desiredPos = new THREE.Vector3(
       this.position.x - Math.sin(orbitYaw) * Math.cos(this.camPitch) * dist,
-      Math.max(WATER_Y + 1.4, this.position.y + height + Math.sin(this.camPitch) * dist * 0.85),
+      camY,
       this.position.z - Math.cos(orbitYaw) * Math.cos(this.camPitch) * dist
     );
 
