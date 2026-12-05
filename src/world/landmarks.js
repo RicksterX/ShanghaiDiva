@@ -1192,27 +1192,28 @@ export function buildLandmarks(scene) {
       return pg;
     }
 
-    // Continuous Shoulder-to-Shoulder Bund Heritage Panorama (North -> South, matching Photo #1!)
+    // Individual Bund Heritage Blocks separated by real Shanghai East-West cross-streets!
+    // Every pair of palaces has a 18m-42m paved street corridor (Beijing Rd, Dianchi Rd, Nanjing Rd,
+    // Jiujiang Rd, Hankou Rd, Fuzhou Rd, Yan'an Rd, Jinling Rd) running straight into Puxi!
     const bundBuildings = [
-      // North Bund Heritage Mansions
-      { z: -222, w: 38, d: 44, h: 32, style: 'classical', flag: false },
-      { z: -176, w: 38, d: 46, h: 36, style: 'domeSmall', flag: true },
-      { z: -128, w: 38, d: 48, h: 38, style: 'classical', flag: false },
-      // Bank of China Shanghai (中国银行大楼 — Tall Art Deco Tower w/ Chinese Green-Gold Roof!)
-      { z: -84, w: 38, d: 38, h: 66, style: 'boc', flag: false },
-      // Peace Hotel / Sassoon House (和平饭店北楼 — Iconic Bright Emerald Green Copper Pyramid!)
-      { z: -42, w: 40, d: 42, h: 52, style: 'peace', flag: true },
-      // Palace Hotel / Peace South & Jardine Matheson / AIA Palaces
-      { z: 0, w: 38, d: 40, h: 34, style: 'turrets', flag: false },
-      // Customs House (江海关大楼 — Iconic Illuminated Big Ching Clock Tower!)
-      { z: 44, w: 40, d: 44, h: 46, style: 'customs', flag: true },
-      // HSBC / SPD Bank Building (浦发银行大楼 — Iconic Golden Illuminated Neoclassical Dome!)
-      { z: 96, w: 42, d: 56, h: 40, style: 'hsbc', flag: true },
-      // South Bund Palaces (Waldorf Astoria / Bund No. 2 / Bund No. 1)
-      { z: 148, w: 38, d: 46, h: 34, style: 'classical', flag: false },
-      { z: 196, w: 38, d: 48, h: 38, style: 'domeSmall', flag: true },
-      { z: 244, w: 38, d: 46, h: 34, style: 'turrets', flag: false },
-      { z: 292, w: 38, d: 46, h: 36, style: 'classical', flag: false }
+      // North of Beijing Rd E (z = -210)
+      { z: -242, w: 36, d: 32, h: 32, style: 'classical', flag: false },
+      // Between Beijing Rd E (-210) & Dianchi Rd (-146)
+      { z: -176, w: 36, d: 32, h: 36, style: 'domeSmall', flag: true },
+      // Bank of China Shanghai (中国银行大楼) — Between Dianchi Rd (-146) & Nanjing Rd E (-60)
+      { z: -114, w: 36, d: 32, h: 66, style: 'boc', flag: false },
+      // Peace Hotel / Sassoon House (和平饭店北楼) — Iconic South corner of Nanjing Rd E (-60) & Jiujiang Rd (-2)
+      { z: -30, w: 38, d: 34, h: 52, style: 'peace', flag: true },
+      // Palace Hotel / AIA Mansion (汇中饭店) — Between Jiujiang Rd (-2) & Hankou Rd (+46)
+      { z: 23, w: 36, d: 28, h: 34, style: 'turrets', flag: false },
+      // Customs House (江海关大楼 — Big Ching Clock Tower) — Between Hankou Rd (+46) & Fuzhou Rd (+98)
+      { z: 72, w: 38, d: 32, h: 46, style: 'customs', flag: true },
+      // HSBC / SPD Bank Building (浦发银行大楼 — Golden Dome) — Between Fuzhou Rd (+98) & Yan'an Rd (+165)
+      { z: 126, w: 40, d: 36, h: 40, style: 'hsbc', flag: true },
+      // South Bund Palaces (Waldorf Astoria / Bund No. 2 / Bund No. 1) separated by Jinling & Xinyongan Rds!
+      { z: 204, w: 36, d: 32, h: 34, style: 'classical', flag: false },
+      { z: 262, w: 36, d: 32, h: 38, style: 'domeSmall', flag: true },
+      { z: 320, w: 36, d: 32, h: 36, style: 'turrets', flag: false }
     ];
 
     const clockMat = trackNightMat(

@@ -112,10 +112,15 @@ export function buildRoadsAndBridges(scene) {
   addStraightRoad(-320, -295, -320, 620, 18);
   addStraightRoad(-490, -295, -490, 620, 18);
   addStraightRoad(-680, -295, -680, 620, 18);
-  // Additional Puxi East-West cross streets
-  addStraightRoad(-210, -210, -920, -210, 15);
-  addStraightRoad(-210, 40, -920, 40, 15);
-  addStraightRoad(-210, 320, -920, 320, 16);
+  // Additional Puxi East-West cross streets (running cleanly between every Bund Heritage building!)
+  addStraightRoad(-172, -210, -920, -210, 15); // Beijing Rd E (北京东路)
+  addStraightRoad(-172, 46, -920, 46, 14);     // Hankou Rd (汉口路)
+  addStraightRoad(-165, 320, -920, 320, 16);
+  // Historic Bund side streets slicing cleanly between individual Bund Heritage palaces into Puxi!
+  for (const bz of [-146, -2, 98, 232, 290]) {
+    const bxStart = getRiverBanks(bz).west - 32;
+    addStraightRoad(bxStart, bz, -320, bz, 12.5, GROUND_Y + 0.085);
+  }
   addStraightRoad(-240, 460, -920, 460, 24); // Nanpu Bridge Puxi approach
 
   // 2. Major Pudong / Lujiazui Boulevards

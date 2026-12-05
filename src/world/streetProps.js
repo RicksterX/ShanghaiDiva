@@ -689,9 +689,7 @@ export function buildStreetProps(scene) {
     { x: -560, z: -77, rotY: Math.PI, w: 10.5, h: 14.0, elev: 4.8 },
     // 3. The Bund Waterfront Promenade South (near Cruise Pier & Yan'an Rd)
     { x: -158, z: 146, rotY: Math.PI * 0.22, w: 9.6, h: 12.8, elev: 4.2 },
-    // 4. Waibaidu Bridge & Club Gemini Approach Plaza
-    { x: -206, z: -246, rotY: Math.PI * 0.35, w: 9.6, h: 12.8, elev: 4.2 },
-    // 5. Lujiazui Mingzhu Roundabout Centerpiece Megaboard (near Oriental Pearl!)
+    // 4. Lujiazui Mingzhu Roundabout Centerpiece Megaboard (near Oriental Pearl!)
     { x: 285, z: -10, rotY: -Math.PI * 0.25, w: 13.5, h: 18.0, elev: 5.5 },
     // 6. Lujiazui Century Avenue Financial Core (between IFC & Jin Mao!)
     { x: 410, z: 54, rotY: -Math.PI * 0.65, w: 12.0, h: 16.0, elev: 5.2 },

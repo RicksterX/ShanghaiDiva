@@ -183,6 +183,48 @@ export const CLUB_GEMINI = {
   floors: 5
 };
 
+// Shanghai New World Daimaru Department Store (上海新世界大丸百货 — 6F Mega Mall on Nanjing Rd E!)
+export const DAIMARU = {
+  cx: -405,
+  cz: -104,
+  halfW: 32,  // x in [-437, -373] (64m wide!)
+  halfD: 25,  // z in [-129, -79]  (50m deep, fronting directly onto Nanjing East Road!)
+  floor1H: 7.2,
+  totalH: 34.0
+};
+
+export function isInsideDaimaru(x, z, margin = 0) {
+  return (
+    Math.abs(x - DAIMARU.cx) <= DAIMARU.halfW + margin &&
+    Math.abs(z - DAIMARU.cz) <= DAIMARU.halfD + margin
+  );
+}
+
+export function getDaimaruZone(x, y, z) {
+  if (!isInsideDaimaru(x, z, 1.0) || y > GROUND_Y + 8.5) return null;
+  const lx = x - DAIMARU.cx;
+  const lz = z - DAIMARU.cz;
+  if (lz < -11) return { id: 'dining', label: '大丸百货 · 1F 精品餐饮 & 甜品区' };
+  if (lx < -12) return { id: 'fashion', label: '大丸百货 · 1F 精品服饰大道' };
+  if (lx > 12) return { id: 'streetwear', label: '大丸百货 · 1F 潮流品牌专区' };
+  if (Math.hypot(lx, lz + 2) < 9.5) return { id: 'atrium', label: '大丸百货 · 6F 螺旋电梯挑高中庭' };
+  return { id: 'beauty', label: '大丸百货 · 1F 美妆护肤区' };
+}
+
+// W Shanghai - The Bund (上海外滩W酒店 — North Bund Landmark w/ Landable Rooftop Helipad!)
+export const W_HOTEL = {
+  cx: -135,
+  cz: -468,
+  towerH: 148.0,
+  helipadY: GROUND_Y + 148.0,
+  helipadRadius: 19.5
+};
+
+export function isOnWHotelHelipad(x, y, z) {
+  const d = Math.hypot(x - W_HOTEL.cx, z - W_HOTEL.cz);
+  return d <= W_HOTEL.helipadRadius && y >= W_HOTEL.helipadY - 2.5 && y <= W_HOTEL.helipadY + 8.0;
+}
+
 export function isInsideClubGemini(x, z, margin = 0) {
   return (
     Math.abs(x - CLUB_GEMINI.cx) <= CLUB_GEMINI.halfW + margin &&
@@ -256,6 +298,14 @@ export function getClubGeminiFloorHeight(x, z, currentY = GROUND_Y) {
 
 // Unified ground/bridge/road height query for ground vehicles & walking
 export function getSupportHeight(x, z, currentY = GROUND_Y) {
+  // W Shanghai - The Bund Rooftop Helipad (landable by helicopter & walkable!)
+  if (
+    Math.hypot(x - W_HOTEL.cx, z - W_HOTEL.cz) <= W_HOTEL.helipadRadius &&
+    currentY >= W_HOTEL.helipadY - 4.5
+  ) {
+    return { y: W_HOTEL.helipadY, surface: 'helipad' };
+  }
+
   const clubY = getClubGeminiFloorHeight(x, z, currentY);
   if (clubY !== null) return { y: clubY, surface: 'indoor' };
 
@@ -272,6 +322,21 @@ export function getSupportHeight(x, z, currentY = GROUND_Y) {
 
   const waibaidu = getWaibaiduBridgeHeight(x, z);
   if (waibaidu !== null) return { y: waibaidu, surface: 'bridge' };
+
+  // Suzhou Creek Walkable Wooden Waterfront Boardwalks (苏州河两岸亲水平台!)
+  if (x >= -920 && x <= -194) {
+    const creekZ = SUZHOU_CREEK_Z + Math.sin(x * 0.008) * 14;
+    const dCreek = Math.abs(z - creekZ);
+    if (dCreek >= SUZHOU_CREEK_HALF_W - 2.6 && dCreek <= SUZHOU_CREEK_HALF_W + 3.2) {
+      return { y: GROUND_Y - 0.52, surface: 'pier' };
+    }
+  }
+
+  // Legend of the Seas Mega Cruise Boarding Quay (walkable waterfront quay at z = 275!)
+  if (Math.abs(z - 275) <= 38) {
+    const west = getRiverBanks(z).west;
+    if (x >= west - 2 && x <= west + 13) return { y: GROUND_Y + 0.38, surface: 'pier' };
+  }
 
   // Bund Pier & Lujiazui Pier floating tourist wharves (walkable!)
   if (Math.abs(z - BUND_PIER.z) <= BUND_PIER.halfLength) {
@@ -451,10 +516,46 @@ export const LANDMARKS = [
     yaw: -Math.PI * 0.48,
     preferredVehicle: 'walk',
     district: '浦西 · 上海虹桥国际机场 T2'
+  },
+  {
+    id: 'legend_cruise',
+    name: '海洋传奇号邮轮',
+    en: 'Legend of the Seas',
+    x: -104,
+    z: 248,
+    y: GROUND_Y + 0.38,
+    yaw: Math.PI * 0.32,
+    preferredVehicle: 'walk',
+    district: '浦西 · 海洋传奇号邮轮登船处'
+  },
+  {
+    id: 'daimaru',
+    name: '大丸百货 (南京路)',
+    en: 'Daimaru Dept Store',
+    x: -405,
+    z: -71,
+    y: GROUND_Y,
+    yaw: Math.PI,
+    preferredVehicle: 'walk',
+    district: '浦西 · 新世界大丸百货'
+  },
+  {
+    id: 'w_hotel',
+    name: '上海W酒店停机坪',
+    en: 'W Shanghai Helipad',
+    x: -135,
+    z: -468,
+    y: GROUND_Y + 148.2,
+    yaw: Math.PI * 0.28,
+    preferredVehicle: 'heli',
+    district: '北外滩 · 上海W酒店顶楼停机坪'
   }
 ];
 
 export const NAMED_POIS = [
+  { name: '上海外滩W酒店 (北外滩)', x: -135, z: -468 },
+  { name: '新世界大丸百货 (南京东路)', x: -405, z: -104 },
+  { name: '海洋传奇号万吨邮轮 (Legend of the Seas)', x: -82, z: 275 },
   { name: '上海虹桥国际机场 T2 (SHA)', x: -1150, z: 220 },
   { name: 'Club Gemini (JR Lifestyle)', x: -246, z: -274 },
   { name: '上海中心大厦 (632m)', x: 470, z: 212 },
@@ -466,9 +567,9 @@ export const NAMED_POIS = [
   { name: '正大广场 & 浦东香格里拉', x: 234, z: 44 },
   { name: '震旦大厦 & 花旗集团大厦', x: 245, z: 160 },
   { name: '陆家嘴中心绿地', x: 468, z: -68 },
-  { name: '和平饭店 · 沙逊大厦', x: -206, z: -42 },
-  { name: '江海关大楼 · 大钟楼', x: -206, z: 44 },
-  { name: '浦发银行大楼 (原汇丰)', x: -206, z: 96 },
+  { name: '和平饭店 · 沙逊大厦', x: -206, z: -30 },
+  { name: '江海关大楼 · 大钟楼', x: -206, z: 72 },
+  { name: '浦发银行大楼 (原汇丰)', x: -206, z: 126 },
   { name: '外滩中心 (金莲花皇冠)', x: -355, z: 118 },
   { name: '外滩观光游船码头', x: -120, z: 115 },
   { name: '外白渡桥 & 英雄纪念塔', x: -168, z: -335 },
@@ -484,6 +585,23 @@ export function getDistrictAndNearestPOI(x, y, z) {
     return {
       district: clubZone.label,
       nearestName: 'JR Lifestyle · Jacky Yu & Ricky Xin',
+      nearestDist: 0
+    };
+  }
+
+  const daimaruZone = getDaimaruZone(x, y, z);
+  if (daimaruZone) {
+    return {
+      district: daimaruZone.label,
+      nearestName: '新世界大丸百货 (南京东路)',
+      nearestDist: 0
+    };
+  }
+
+  if (isOnWHotelHelipad(x, y, z)) {
+    return {
+      district: '北外滩 · 上海W酒店顶楼停机坪 🚁',
+      nearestName: '上海外滩W酒店 (W Shanghai)',
       nearestDist: 0
     };
   }

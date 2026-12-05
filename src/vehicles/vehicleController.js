@@ -4,7 +4,9 @@ import {
   GROUND_Y,
   WATER_Y,
   CLUB_GEMINI,
+  DAIMARU,
   isInsideClubGemini,
+  isInsideDaimaru,
   getRiverBanks,
   isOverWater,
   getSupportHeight,
@@ -573,12 +575,22 @@ export class VehicleController {
       this.position.addScaledVector(this.velocity, clampedDt);
 
       const sup = getSupportHeight(this.position.x, this.position.z, this.position.y);
-      const floorY = Math.max(WATER_Y + 2.0, sup.y + 0.2);
+      const floorY = sup.surface === 'helipad' ? sup.y + 0.12 : Math.max(WATER_Y + 2.0, sup.y + 0.2);
       this.position.y = THREE.MathUtils.clamp(this.position.y, floorY, 520);
 
+      // Clean touchdown & stable parking on rooftop helipads (e.g. W Shanghai Helipad!)
+      const parkedOnHelipad = sup.surface === 'helipad' && this.position.y <= floorY + 0.18 && !ascend;
+      if (parkedOnHelipad) {
+        if (this.velocity.y < 0) this.velocity.y = 0;
+        if (fwdIn === 0) {
+          this.velocity.x *= Math.pow(0.04, clampedDt);
+          this.velocity.z *= Math.pow(0.04, clampedDt);
+        }
+      }
+
       this.speed = Math.hypot(this.velocity.x, this.velocity.z);
-      heliPitch = fwdIn * (boost ? 0.24 : 0.16);
-      heliRoll = -turnIn * 0.28;
+      heliPitch = parkedOnHelipad ? 0 : fwdIn * (boost ? 0.24 : 0.16);
+      heliRoll = parkedOnHelipad ? 0 : -turnIn * 0.28;
 
       this._resolveBuildingCollisions(5.5);
     } else if (this.mode === 'boat') {
@@ -665,8 +677,13 @@ export class VehicleController {
         }
       }
 
-      // Keep ground collisions tighter when walking indoors so doorways & 3F darkroom maze feel spacious!
-      const colRadius = this.mode === 'car' ? 2.3 : isInsideClubGemini(this.position.x, this.position.z, 2) ? 0.48 : 1.0;
+      // Keep ground collisions tighter when walking indoors so doorways & mall aisles feel spacious!
+      const colRadius =
+        this.mode === 'car'
+          ? 2.3
+          : isInsideClubGemini(this.position.x, this.position.z, 2) || isInsideDaimaru(this.position.x, this.position.z, 2)
+            ? 0.48
+            : 1.0;
       this._resolveBuildingCollisions(colRadius);
     }
 
@@ -742,11 +759,13 @@ export class VehicleController {
       orbitYaw = time * 0.32 + this.camYawOffset;
     }
 
-    const indoors = this.mode === 'walk' && isInsideClubGemini(this.position.x, this.position.z, 0.5);
-    const dist = (indoors ? 3.1 : meta.camDist) * this.camDistScale;
-    const height = (indoors ? 1.85 : meta.camHeight) * this.camDistScale;
-    let camY = Math.max(WATER_Y + 1.4, this.position.y + height + Math.sin(this.camPitch) * dist * (indoors ? 0.32 : 0.85));
-    if (indoors) {
+    const inClub = this.mode === 'walk' && isInsideClubGemini(this.position.x, this.position.z, 0.5);
+    const inMall = this.mode === 'walk' && isInsideDaimaru(this.position.x, this.position.z, 0.5);
+    const indoors = inClub || inMall;
+    const dist = (inClub ? 3.1 : inMall ? 3.8 : meta.camDist) * this.camDistScale;
+    const height = (inClub ? 1.85 : inMall ? 2.15 : meta.camHeight) * this.camDistScale;
+    let camY = Math.max(WATER_Y + 1.4, this.position.y + height + Math.sin(this.camPitch) * dist * (indoors ? 0.36 : 0.85));
+    if (inClub) {
       // Prevent 3rd-person camera from clipping through floor ceilings indoors (except open-air 5F terrace!)
       const relY = this.position.y - GROUND_Y;
       const floorIdx = Math.min(4, Math.max(0, Math.floor((relY + 1.0) / CLUB_GEMINI.floorH)));
@@ -757,6 +776,12 @@ export class VehicleController {
       if (!onOpenTerrace) {
         const ceilingY = GROUND_Y + (floorIdx + 1) * CLUB_GEMINI.floorH - 0.55;
         camY = Math.min(camY, ceilingY);
+      }
+    } else if (inMall) {
+      // Allow tall upward viewing inside the 6F central spiral atrium, clamp under 1F soffit in wings!
+      const inAtrium = Math.hypot(this.position.x - DAIMARU.cx, this.position.z - (DAIMARU.cz - 2)) < 11;
+      if (!inAtrium) {
+        camY = Math.min(camY, GROUND_Y + DAIMARU.floor1H - 0.7);
       }
     }
     const desiredPos = new THREE.Vector3(

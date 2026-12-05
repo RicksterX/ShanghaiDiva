@@ -10,15 +10,19 @@ import { buildStreetProps } from './world/streetProps.js';
 import { buildLandmarks } from './world/landmarks.js';
 import { buildClubGemini } from './world/clubGemini.js';
 import { buildHongqiaoAirport } from './world/hongqiaoAirport.js';
+import { buildLegendCruiseShip } from './world/legendCruise.js';
+import { buildDaimaruMall } from './world/daimaruMall.js';
+import { buildWHotel } from './world/wHotel.js';
 import { buildCityBuildings } from './world/cityBuildings.js';
 import { buildCityTraffic } from './world/traffic.js';
 import { buildAtmosphere } from './world/atmosphere.js';
 import { buildGiantDiva } from './world/giantDiva.js';
 import { buildPedestrians } from './world/pedestrians.js';
-import { CLUB_GEMINI, getClubGeminiZone } from './world/config.js';
+import { CLUB_GEMINI, getClubGeminiZone, DAIMARU, isInsideDaimaru } from './world/config.js';
 import { VehicleController } from './vehicles/vehicleController.js';
 import { SoundEngine } from './audio/soundEngine.js';
 import { ClubAudioEngine } from './audio/clubAudio.js';
+import { DaimaruAudioEngine } from './audio/daimaruAudio.js';
 import { DivaSongEngine } from './audio/divaSong.js';
 import { setupHUD } from './ui/hud.js';
 
@@ -61,6 +65,9 @@ const roads = buildRoadsAndBridges(scene);
 const streetProps = buildStreetProps(scene);
 const landmarks = buildLandmarks(scene);
 const clubGemini = buildClubGemini(scene);
+const legendCruise = buildLegendCruiseShip(scene);
+const daimaruMall = buildDaimaruMall(scene);
+const wHotel = buildWHotel(scene);
 const buildings = buildCityBuildings(scene);
 const traffic = buildCityTraffic(scene);
 const giantDiva = buildGiantDiva(scene);
@@ -69,6 +76,7 @@ const giantDiva = buildGiantDiva(scene);
 const soundEngine = new SoundEngine();
 const hongqiaoAirport = buildHongqiaoAirport(scene, soundEngine);
 const clubAudio = new ClubAudioEngine(soundEngine);
+const daimaruAudio = new DaimaruAudioEngine(soundEngine);
 const divaSong = new DivaSongEngine();
 const pedestrians = buildPedestrians(scene, soundEngine);
 const controller = new VehicleController(scene, camera, renderer.domElement, soundEngine);
@@ -146,6 +154,21 @@ function animate() {
 
   // Update Shanghai Hongqiao International Airport (live airliner takeoffs, landings & ATC radar!)
   hongqiaoAirport.update(dt, elapsed, nightFactor, controller.position);
+
+  // Update Legend of the Seas Mega Cruise Ship (night lighting & boarding/disembarking tourists!)
+  legendCruise.update(dt, elapsed, nightFactor);
+
+  // Update Shanghai New World Daimaru Mall (6F spiral atrium, walkable 1F shoppers & elegant chamber-piano lounge music!)
+  daimaruMall.update(dt, elapsed, nightFactor);
+  const inDaimaru = isInsideDaimaru(controller.position.x, controller.position.y, controller.position.z);
+  const distToDaimaruEntrance = Math.hypot(
+    controller.position.x - DAIMARU.cx,
+    controller.position.z - (DAIMARU.cz + DAIMARU.halfD)
+  );
+  daimaruAudio.update(dt, inDaimaru, distToDaimaruEntrance, giantDiva.isActive());
+
+  // Update W Shanghai - The Bund (North Bund landmark, rooftop helipad lights & windsock!)
+  wHotel.update(dt, elapsed, nightFactor);
 
   // Update Shanghai street pedestrians (proximity Chinese speech & vehicle knockdown physics)
   pedestrians.update(dt, elapsed, {

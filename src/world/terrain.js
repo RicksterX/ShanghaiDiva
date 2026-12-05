@@ -183,6 +183,191 @@ export function buildTerrainAndRiver(scene) {
   huangpuPark.receiveShadow = true;
   group.add(huangpuPark);
 
+  // =========================================================================
+  // 3B. SUZHOU CREEK LUSH WATERFRONT BOARDWALKS & GREENWAY (苏州河亲水平台 & 郁郁葱葱绿植!)
+  // =========================================================================
+  {
+    const creekXMin = -920;
+    const creekXMax = -194;
+    const creekSteps = 84;
+
+    const timberDeckMat = new THREE.MeshStandardMaterial({ color: 0x7d5738, roughness: 0.78, metalness: 0.06 });
+    const lushLawnMat = new THREE.MeshStandardMaterial({ color: 0x2c6835, roughness: 0.92, metalness: 0.02 });
+    const bronzeRailMat = new THREE.MeshStandardMaterial({ color: 0x352c26, roughness: 0.45, metalness: 0.65 });
+
+    for (const side of [-1, 1]) {
+      const deckPos = [];
+      const deckIdx = [];
+      const lawnPos = [];
+      const lawnIdx = [];
+      const railPos = [];
+      const railIdx = [];
+      const ledPos = [];
+      const ledIdx = [];
+
+      for (let i = 0; i <= creekSteps; i++) {
+        const x = creekXMin + (i / creekSteps) * (creekXMax - creekXMin);
+        const cz = SUZHOU_CREEK_Z + Math.sin(x * 0.008) * 14;
+        const zWaterEdge = cz + side * (SUZHOU_CREEK_HALF_W - 2.4);
+        const zDeckOuter = cz + side * (SUZHOU_CREEK_HALF_W + 3.0);
+        const zLawnOuter = cz + side * (SUZHOU_CREEK_HALF_W + 14.5);
+
+        // Lower Wooden Waterfront Boardwalk right near the water surface (y = GROUND_Y - 0.55)
+        deckPos.push(x, GROUND_Y - 0.52, zWaterEdge, x, GROUND_Y - 0.52, zDeckOuter);
+        // Upper Lush Green Park Lawn hugging both banks
+        lawnPos.push(x, GROUND_Y + 0.14, zDeckOuter, x, GROUND_Y + 0.14, zLawnOuter);
+        // Waterfront safety handrail & warm LED under-rail strip
+        railPos.push(x, GROUND_Y - 0.52, zWaterEdge, x, GROUND_Y + 0.48, zWaterEdge);
+        ledPos.push(x, GROUND_Y + 0.36, zWaterEdge, x, GROUND_Y + 0.46, zWaterEdge);
+
+        if (i < creekSteps) {
+          const b = i * 2;
+          deckIdx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+          lawnIdx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+          railIdx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+          ledIdx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+        }
+      }
+
+      const mkStrip = (pArr, iArr, mat) => {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pArr, 3));
+        g.setIndex(iArr);
+        g.computeVertexNormals();
+        const m = new THREE.Mesh(g, mat);
+        m.material.side = THREE.DoubleSide;
+        m.receiveShadow = true;
+        return m;
+      };
+
+      group.add(mkStrip(deckPos, deckIdx, timberDeckMat));
+      group.add(mkStrip(lawnPos, lawnIdx, lushLawnMat));
+      group.add(mkStrip(railPos, railIdx, bronzeRailMat));
+      group.add(mkStrip(ledPos, ledIdx, edgeGlowMat));
+    }
+
+    // Lush Multi-Layered Greenery along BOTH Suzhou Creek Banks:
+    // 116 Weeping Willows & French Plane Trees + 260 Flowering Shrubs & Bushes + Dock Pilings!
+    const treePts = [];
+    const shrubPts = [];
+    const pilingPts = [];
+    const benchPts = [];
+
+    for (let x = creekXMin + 8; x <= creekXMax - 6; x += 12.5) {
+      const cz = SUZHOU_CREEK_Z + Math.sin(x * 0.008) * 14;
+      for (const side of [-1, 1]) {
+        // Wooden dock piling supporting the boardwalk over water
+        pilingPts.push({ x, z: cz + side * (SUZHOU_CREEK_HALF_W - 2.1) });
+
+        // Lush willow / plane tree leaning gently over the boardwalk
+        const jitterX = Math.sin(x * 0.37 + side) * 2.6;
+        const treeOff = SUZHOU_CREEK_HALF_W + 4.8 + Math.abs(Math.cos(x * 0.19 + side)) * 5.2;
+        treePts.push({
+          x: x + jitterX,
+          z: cz + side * treeOff,
+          scale: 0.88 + Math.abs(Math.sin(x * 0.23 + side)) * 0.52,
+          hueRoll: Math.abs(Math.sin(x * 0.71 + side * 2))
+        });
+
+        // Dense layered riverside shrubs & ornamental flower bushes
+        for (let s = 0; s < 2; s++) {
+          const sx = x + (s === 0 ? -3.2 : 3.4) + Math.sin(x + s) * 1.4;
+          const sz = cz + side * (SUZHOU_CREEK_HALF_W + 3.5 + s * 3.8 + Math.abs(Math.sin(x * 0.4 + s)) * 2.4);
+          shrubPts.push({
+            x: sx,
+            z: sz,
+            scale: 0.72 + Math.abs(Math.cos(x * 0.5 + s)) * 0.65,
+            isFlower: (Math.floor(Math.abs(x)) + s) % 5 === 0
+          });
+        }
+
+        // Cozy timber waterside bench every ~50m
+        if (Math.abs(Math.round(x)) % 50 < 12) {
+          benchPts.push({ x, z: cz + side * (SUZHOU_CREEK_HALF_W + 1.6), side });
+        }
+      }
+    }
+
+    const dummy = new THREE.Object3D();
+    const cCol = new THREE.Color();
+
+    // Instanced Timber Dock Pilings
+    const pilingGeo = new THREE.CylinderGeometry(0.18, 0.2, 2.2, 6);
+    const pilingInst = new THREE.InstancedMesh(pilingGeo, bronzeRailMat, pilingPts.length);
+    pilingPts.forEach((p, i) => {
+      dummy.position.set(p.x, GROUND_Y - 1.55, p.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      pilingInst.setMatrixAt(i, dummy.matrix);
+    });
+    group.add(pilingInst);
+
+    // Instanced Lush Trees (Trunks + 3 Layered Organic Foliage Crowns per Tree!)
+    const trunkGeo = new THREE.CylinderGeometry(0.24, 0.42, 4.4, 7);
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4b3828, roughness: 0.9 });
+    const crownGeo = new THREE.DodecahedronGeometry(2.65, 1);
+    const crownMat = new THREE.MeshStandardMaterial({ roughness: 0.84, metalness: 0.02 });
+
+    const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, treePts.length);
+    const crownInst = new THREE.InstancedMesh(crownGeo, crownMat, treePts.length * 3);
+    const lushGreens = [0x266b32, 0x34823c, 0x1f5928, 0x459446, 0x2d783a];
+
+    treePts.forEach((t, i) => {
+      dummy.position.set(t.x, GROUND_Y + 2.1 * t.scale, t.z);
+      dummy.rotation.set(0, t.hueRoll * Math.PI, 0);
+      dummy.scale.set(t.scale, t.scale, t.scale);
+      dummy.updateMatrix();
+      trunkInst.setMatrixAt(i, dummy.matrix);
+
+      // 3 overlapping lush canopy clusters for full, weeping-willow / plane-tree richness!
+      const offsets = [
+        [0, 4.9, 0, 1.12, 0.92, 1.12],
+        [-1.35, 3.85, 0.9, 0.88, 1.05, 0.88],
+        [1.3, 3.95, -0.85, 0.85, 1.02, 0.85]
+      ];
+      offsets.forEach(([ox, oy, oz, sx, sy, sz], k) => {
+        dummy.position.set(t.x + ox * t.scale, GROUND_Y + oy * t.scale, t.z + oz * t.scale);
+        dummy.scale.set(sx * t.scale, sy * t.scale, sz * t.scale);
+        dummy.updateMatrix();
+        crownInst.setMatrixAt(i * 3 + k, dummy.matrix);
+        cCol.setHex(lushGreens[(i + k) % lushGreens.length]);
+        crownInst.setColorAt(i * 3 + k, cCol);
+      });
+    });
+    crownInst.instanceColor.needsUpdate = true;
+    group.add(trunkInst, crownInst);
+
+    // Instanced Lush Riverside Shrubs & Flowering Garden Bushes!
+    const shrubGeo = new THREE.DodecahedronGeometry(1.15, 1);
+    const shrubMat = new THREE.MeshStandardMaterial({ roughness: 0.86 });
+    const shrubInst = new THREE.InstancedMesh(shrubGeo, shrubMat, shrubPts.length);
+    const flowerPalette = [0xff7eb6, 0xffd166, 0xc77dff, 0xff9f68];
+    shrubPts.forEach((sh, i) => {
+      dummy.position.set(sh.x, GROUND_Y + 0.55 * sh.scale, sh.z);
+      dummy.rotation.set(0, i * 0.9, 0);
+      dummy.scale.set(sh.scale * 1.25, sh.scale * 0.72, sh.scale * 1.15);
+      dummy.updateMatrix();
+      shrubInst.setMatrixAt(i, dummy.matrix);
+      cCol.setHex(sh.isFlower ? flowerPalette[i % flowerPalette.length] : lushGreens[i % lushGreens.length]);
+      shrubInst.setColorAt(i, cCol);
+    });
+    shrubInst.instanceColor.needsUpdate = true;
+    group.add(shrubInst);
+
+    // Instanced Cozy Timber Waterfront Benches along the Suzhou Creek Promenade!
+    const benchGeo = new THREE.BoxGeometry(2.6, 0.48, 0.72);
+    const benchInst = new THREE.InstancedMesh(benchGeo, timberDeckMat, benchPts.length);
+    benchPts.forEach((b, i) => {
+      dummy.position.set(b.x, GROUND_Y - 0.22, b.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      benchInst.setMatrixAt(i, dummy.matrix);
+    });
+    group.add(benchInst);
+  }
+
   // 4. Custom GLSL Realistic Huangpu River Water Surface
   const waterUniforms = {
     uTime: { value: 0 },

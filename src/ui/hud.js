@@ -29,7 +29,6 @@ export function setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaS
   const divaBtnLabel = document.getElementById('diva-btn-label');
   const divaTracksWrap = document.getElementById('diva-tracks-wrap');
   const divaTracksGrid = document.getElementById('diva-tracks-grid');
-  const divaAudioInput = document.getElementById('diva-audio-input');
   const divaGotoBtn = document.getElementById('diva-goto-btn');
   const quickDivaBtn = document.getElementById('quick-diva-btn');
   const menuToggleBtn = document.getElementById('menu-toggle-btn');
@@ -270,17 +269,6 @@ export function setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaS
       showToast('巨星 Diva 已谢幕离场');
     }
   }
-
-  // Allow user to load any local real human-vocal MP3/WAV song for the current Diva style!
-  divaAudioInput.addEventListener('change', (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    soundEngine.init();
-    const meta = divaSong.getTrackMeta();
-    const fname = divaSong.setCustomTrackFile(meta.id, file);
-    showToast(`🎵 已为「${meta.name}」载入真人歌曲：${fname}`);
-    e.target.value = '';
-  });
 
   divaBtn.addEventListener('click', toggleGiantDiva);
   quickDivaBtn.addEventListener('click', toggleGiantDiva);

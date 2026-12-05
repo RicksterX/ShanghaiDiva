@@ -1150,3 +1150,189 @@ export function createBusShelterAdTexture() {
 
   return toTexture(c, 1, 1, true);
 }
+
+
+// =========================================================================
+// SHANGHAI GROUND-FLOOR RETAIL STOREFRONT TEXTURE (摩天大楼底层临街底商!)
+// 1024x512 crisp street-level cafés, boutiques, 24H convenience, bistros & 2F mezzanine!
+// =========================================================================
+export function createRetailStorefrontTexture() {
+  const w = 1024;
+  const h = 512;
+
+  const colC = document.createElement('canvas');
+  colC.width = w;
+  colC.height = h;
+  const ctx = colC.getContext('2d');
+
+  const emC = document.createElement('canvas');
+  emC.width = w;
+  emC.height = h;
+  const eCtx = emC.getContext('2d');
+
+  // Honed dark-granite & warm limestone podium base
+  ctx.fillStyle = '#3c3e45';
+  ctx.fillRect(0, 0, w, h);
+  eCtx.fillStyle = '#000000';
+  eCtx.fillRect(0, 0, w, h);
+
+  // Upper 2F Retail Mezzanine stone cladding (y = 0..190)
+  ctx.fillStyle = '#5a5752';
+  ctx.fillRect(0, 0, w, 190);
+  ctx.strokeStyle = 'rgba(25,25,30,0.35)';
+  ctx.lineWidth = 2;
+  for (let y = 32; y < 190; y += 38) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+    ctx.stroke();
+  }
+
+  // 4 Distinct Shanghai Street-Level Retail Storefront Bays (256px each!)
+  const shops = [
+    {
+      name: 'COFFEE · 精品咖啡',
+      signBg: '#193b2d',
+      signText: '#f4d58d',
+      winTop: '#3d2817',
+      winBot: '#ffb86c',
+      emWin: '#e89b48',
+      accent: '#28a86b'
+    },
+    {
+      name: 'ATELIER · 时尚买手',
+      signBg: '#14151c',
+      signText: '#fff2d6',
+      winTop: '#2c2f3c',
+      winBot: '#ffe8cc',
+      emWin: '#f5d2a4',
+      accent: '#e2b86b'
+    },
+    {
+      name: '24H 便利 · BAKERY',
+      signBg: '#0c3a5c',
+      signText: '#7bf0ff',
+      winTop: '#1d394d',
+      winBot: '#d9f4ff',
+      emWin: '#9be4ff',
+      accent: '#22d3ee'
+    },
+    {
+      name: 'BISTRO · 小酒馆',
+      signBg: '#4a1426',
+      signText: '#ffd28a',
+      winTop: '#2b101c',
+      winBot: '#ff9666',
+      emWin: '#e87444',
+      accent: '#ff5288'
+    }
+  ];
+
+  shops.forEach((sh, i) => {
+    const x0 = i * 256;
+
+    // 2F Mezzanine illuminated gallery/dining windows above each shop
+    for (let k = 0; k < 2; k++) {
+      const wx = x0 + 22 + k * 112;
+      const wy = 44;
+      const ww = 96;
+      const wh = 108;
+      const g2 = ctx.createLinearGradient(wx, wy, wx, wy + wh);
+      g2.addColorStop(0, '#2a3548');
+      g2.addColorStop(1, '#c9a678');
+      ctx.fillStyle = g2;
+      ctx.fillRect(wx, wy, ww, wh);
+      ctx.strokeStyle = '#20242c';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(wx, wy, ww, wh);
+
+      eCtx.fillStyle = k === 0 ? '#9e7648' : '#735838';
+      eCtx.fillRect(wx + 4, wy + 4, ww - 8, wh - 8);
+    }
+
+    // Architectural stone cornice divider between 2F and 1F shopfront
+    ctx.fillStyle = '#262932';
+    ctx.fillRect(x0, 188, 256, 16);
+
+    // 1F Illuminated Bilingual Shopfront Fascia Signboard (y = 204..264)
+    ctx.fillStyle = sh.signBg;
+    ctx.fillRect(x0 + 10, 206, 236, 56);
+    ctx.fillStyle = sh.accent;
+    ctx.fillRect(x0 + 10, 258, 236, 4);
+
+    ctx.fillStyle = sh.signText;
+    ctx.font = 'bold 21px -apple-system, "PingFang SC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(sh.name, x0 + 128, 233);
+
+    eCtx.fillStyle = sh.signBg;
+    eCtx.fillRect(x0 + 12, 208, 232, 50);
+    eCtx.fillStyle = sh.accent;
+    eCtx.fillRect(x0 + 10, 258, 236, 4);
+    eCtx.fillStyle = sh.signText;
+    eCtx.font = 'bold 21px -apple-system, "PingFang SC", sans-serif';
+    eCtx.textAlign = 'center';
+    eCtx.textBaseline = 'middle';
+    eCtx.fillText(sh.name, x0 + 128, 233);
+
+    // 1F Floor-to-Ceiling Warm Illuminated Glass Storefront Window (y = 270..492)
+    const winX = x0 + 14;
+    const winY = 272;
+    const winW = 228;
+    const winH = 216;
+    const wg = ctx.createLinearGradient(winX, winY, winX, winY + winH);
+    wg.addColorStop(0, sh.winTop);
+    wg.addColorStop(0.55, sh.winBot);
+    wg.addColorStop(1, '#5c3c28');
+    ctx.fillStyle = wg;
+    ctx.fillRect(winX, winY, winW, winH);
+
+    const eg = eCtx.createLinearGradient(winX, winY, winX, winY + winH);
+    eg.addColorStop(0, '#5a3a22');
+    eg.addColorStop(0.45, sh.emWin);
+    eg.addColorStop(1, '#4a2e1a');
+    eCtx.fillStyle = eg;
+    eCtx.fillRect(winX + 4, winY + 4, winW - 8, winH - 8);
+
+    // Hanging warm pendant lamps inside shop window
+    for (const px of [winX + 48, winX + 114, winX + 180]) {
+      ctx.fillStyle = '#fff8dc';
+      ctx.beginPath();
+      ctx.arc(px, winY + 34, 8, 0, Math.PI * 2);
+      ctx.fill();
+      eCtx.fillStyle = '#fff4c8';
+      eCtx.beginPath();
+      eCtx.arc(px, winY + 34, 9, 0, Math.PI * 2);
+      eCtx.fill();
+    }
+
+    // Crisp dark anodized aluminum storefront mullions & double glass entrance door
+    ctx.strokeStyle = '#181a22';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(winX, winY, winW, winH);
+    eCtx.strokeStyle = '#000000';
+    eCtx.lineWidth = 7;
+    eCtx.strokeRect(winX, winY, winW, winH);
+    for (const mx of [winX + 76, winX + 152]) {
+      ctx.beginPath();
+      ctx.moveTo(mx, winY);
+      ctx.lineTo(mx, winY + winH);
+      ctx.stroke();
+      eCtx.beginPath();
+      eCtx.moveTo(mx, winY);
+      eCtx.lineTo(mx, winY + winH);
+      eCtx.stroke();
+    }
+    // Granite sidewalk base plinth
+    ctx.fillStyle = '#25272e';
+    ctx.fillRect(x0, 488, 256, 24);
+    eCtx.fillStyle = '#000000';
+    eCtx.fillRect(x0, 488, 256, 24);
+  });
+
+  return {
+    map: toTexture(colC, 1, 1, true),
+    emissiveMap: toTexture(emC, 1, 1, true)
+  };
+}

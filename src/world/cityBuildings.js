@@ -10,7 +10,7 @@ import {
   LUJIAZUI_RING,
   registerCollider
 } from './config.js';
-import { createSkyscraperTextures, createNeonSignTexture } from './textures.js';
+import { createSkyscraperTextures, createNeonSignTexture, createRetailStorefrontTexture } from './textures.js';
 
 function mulberry32(seed) {
   let a = seed;
@@ -40,6 +40,8 @@ const RESERVED_ZONES = [
   { x: LUJIAZUI_RING.cx, z: LUJIAZUI_RING.cz, r: 72 },
   { x: -165, z: -278, r: 52 },
   { x: -246, z: -274, r: 42 }, // Club Gemini (5-Story Dog Gay Club near Waibaidu Bridge!)
+  { x: -405, z: -104, r: 52 }, // Shanghai New World Daimaru Department Store (大丸百货!)
+  { x: -135, z: -468, r: 78 }, // W Shanghai - The Bund & North Bund Park (上海外滩W酒店!)
   { x: -355, z: 118, r: 44 }, // Bund Center Golden Lotus Tower (外滩中心)
   { x: -325, z: 460, r: 94 }, // Nanpu Bridge Puxi Spiral Approach
   { x: -490, z: 165, r: 68 }  // Yan'an x North-South Dragon Pillar Interchange
@@ -153,6 +155,7 @@ export function buildCityBuildings(scene) {
   const rand = mulberry32(2026);
   const NUM_STYLES = 5;
   const facadeGeos = Array.from({ length: NUM_STYLES }, () => []);
+  const retailPodiumGeos = []; // Dedicated street-level Shanghai retail storefronts (底商)!
   const lightTrimGeos = [];  // Brushed aluminum / concrete fins, parapets, penthouses
   const darkTrimGeos = [];   // Dark steel mechanical crowns, roof decks, HVAC units
   const crownGlows = [];     // Rooftop neon accent strips
@@ -198,13 +201,15 @@ export function buildCityBuildings(scene) {
       const hasSetback = totalH > 62 && archRoll >= 0.22 && archRoll < 0.76;
       const hasCornerFins = totalH > 55 && !isRoundOrOct;
 
-      // 1. Ground-floor Architectural Podium Base (real street-level massing!)
-      const podiumH = Math.min(12, Math.max(6, totalH * 0.12));
+      // 1. Ground-floor Street-Level Retail Storefront Podium (真实上海临街底商 + 立体门头雨棚!)
+      const podiumH = Math.min(11.5, Math.max(7.2, totalH * 0.12));
       const podW = baseW + 2.8;
       const podD = baseD + 2.8;
-      bucket.push(makeMeterUVBox(podW, podiumH, podD, x, GROUND_Y + podiumH * 0.5, z, 24, 36, uvOff));
-      // Crisp podium cornice ledge
-      trimBucket.push(makeTrimBox(podW + 0.8, 1.1, podD + 0.8, x, GROUND_Y + podiumH + 0.35, z));
+      // Scale vertical UVs to exact podiumH so 1F shop windows & signboards sit squarely at sidewalk level!
+      retailPodiumGeos.push(makeMeterUVBox(podW, podiumH, podD, x, GROUND_Y + podiumH * 0.5, z, 24, podiumH, uvOff));
+      // Projecting 3D storefront entrance awning / canopy ledge at y = 4.55m + upper podium cornice!
+      darkTrimGeos.push(makeTrimBox(podW + 1.5, 0.45, podD + 1.5, x, GROUND_Y + 4.55, z));
+      trimBucket.push(makeTrimBox(podW + 0.9, 1.1, podD + 0.9, x, GROUND_Y + podiumH + 0.35, z));
 
       let topY = GROUND_Y + totalH;
       let topW = baseW;
@@ -348,6 +353,24 @@ export function buildCityBuildings(scene) {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     group.add(mesh);
+  }
+
+  // Merged Ground-Floor Street-Level Retail Storefronts Mesh (摩天大楼底商!)
+  const retailTex = createRetailStorefrontTexture();
+  const retailMat = new THREE.MeshStandardMaterial({
+    map: retailTex.map,
+    emissiveMap: retailTex.emissiveMap,
+    emissive: new THREE.Color(0xffe8c8),
+    emissiveIntensity: 0.95,
+    roughness: 0.36,
+    metalness: 0.24
+  });
+  if (retailPodiumGeos.length > 0) {
+    const mergedRetail = mergeGeometries(retailPodiumGeos, false);
+    const mRetail = new THREE.Mesh(mergedRetail, retailMat);
+    mRetail.castShadow = true;
+    mRetail.receiveShadow = true;
+    group.add(mRetail);
   }
 
   // Merged 3D Structural Aluminum / Concrete Trim Mesh
@@ -494,6 +517,7 @@ export function buildCityBuildings(scene) {
       for (const m of neonMats) {
         m.emissiveIntensity = raveOn ? 2.6 + bass * 1.4 : THREE.MathUtils.lerp(0.45, 2.2, nightFactor);
       }
+      retailMat.emissiveIntensity = THREE.MathUtils.lerp(0.18, 1.35, nightFactor);
       crownInst.visible = raveOn || nightFactor > 0.2;
     }
   };
