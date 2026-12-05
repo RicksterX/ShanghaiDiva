@@ -37,10 +37,11 @@ export function buildLandmarks(scene) {
 
   // =========================================================================
   // 1. SHANGHAI TOWER (上海中心大厦) — True 120° Helical Twisted Geometry!
+  //    Real Map: Southernmost & tallest of the Lujiazui Big Three (right side of skyline!)
   // =========================================================================
   {
-    const tx = 430;
-    const tz = 95;
+    const tx = 470;
+    const tz = 212;
     const totalH = 385;
     const rings = 44;
     const segs = 36;
@@ -147,10 +148,11 @@ export function buildLandmarks(scene) {
 
   // =========================================================================
   // 2. SHANGHAI WORLD FINANCIAL CENTER (上海环球金融中心 — "开瓶器" w/ TRUE HOLE!)
+  //    Real Map: East-Southeast of Jin Mao, North-East of Shanghai Tower!
   // =========================================================================
   {
-    const tx = 485;
-    const tz = -15;
+    const tx = 536;
+    const tz = 122;
     const swfcGroup = new THREE.Group();
     swfcGroup.position.set(tx, GROUND_Y, tz);
 
@@ -264,10 +266,11 @@ export function buildLandmarks(scene) {
 
   // =========================================================================
   // 3. JIN MAO TOWER (金茂大厦) — 13-Tier Neo-Pagoda Setback Masterpiece
+  //    Real Map: South-East of IFC Twins, West-Northwest of SWFC, North of Shanghai Tower!
   // =========================================================================
   {
-    const tx = 390;
-    const tz = -55;
+    const tx = 462;
+    const tz = 84;
     const jmGroup = new THREE.Group();
     jmGroup.position.set(tx, GROUND_Y, tz);
 
@@ -345,10 +348,11 @@ export function buildLandmarks(scene) {
 
   // =========================================================================
   // 4. ORIENTAL PEARL TV TOWER (东方明珠广播电视塔) — Photorealistic Rebuild!
+  //    Real Map: North-West of Mingzhu Roundabout (left hero of Lujiazui skyline!)
   // =========================================================================
   {
-    const tx = 255;
-    const tz = -115;
+    const tx = 262;
+    const tz = -118;
     const opGroup = new THREE.Group();
     opGroup.position.set(tx, GROUND_Y, tz);
 
@@ -671,11 +675,11 @@ export function buildLandmarks(scene) {
       return mesh;
     }
 
-    // Citigroup Tower (花旗集团大厦) right on Lujiazui waterfront facing The Bund!
-    const citiX = 205;
-    const citiZ = 34;
+    // Citigroup Tower (花旗集团大厦) — South Lujiazui waterfront facing The Bund (far right of skyline!)
+    const citiX = 248;
+    const citiZ = 198;
     const citiH = 132;
-    makeHeroTowerBox(36, citiH, 48, baseGlassMat, citiX, citiZ);
+    makeHeroTowerBox(34, citiH, 42, baseGlassMat, citiX, citiZ);
 
     // Giant "I ♥ SH" Media LED Facade facing West (-X) across the Huangpu River!
     const citiLedMat = trackNightMat(
@@ -689,34 +693,51 @@ export function buildLandmarks(scene) {
       0.35,
       2.1
     );
-    const citiScreen = new THREE.Mesh(new THREE.PlaneGeometry(44, 78), citiLedMat);
-    citiScreen.position.set(citiX - 18.6, GROUND_Y + 78, citiZ);
+    const citiScreen = new THREE.Mesh(new THREE.PlaneGeometry(38, 74), citiLedMat);
+    citiScreen.position.set(citiX - 17.6, GROUND_Y + 76, citiZ);
     citiScreen.rotation.y = -Math.PI / 2;
     group.add(citiScreen);
-    registerCollider(citiX, citiZ, 19, 25, citiH);
+    registerCollider(citiX, citiZ, 18, 22, citiH);
 
-    // Aurora Plaza (震旦大厦) — Golden waterfront icon north of Citigroup
-    const aurX = 198;
-    const aurZ = -48;
-    const aurH = 128;
+    // Aurora Plaza (震旦大厦) — Iconic dazzling BRIGHT GOLDEN waterfront tower directly in front of Shanghai Tower!
+    const aurX = 242;
+    const aurZ = 124;
+    const aurH = 138;
     const aurMat = trackNightMat(
       new THREE.MeshStandardMaterial({
-        color: 0xd4a45a,
+        color: 0xf4c842,
         map: glassTex2.map,
         emissiveMap: glassTex2.emissiveMap,
-        emissive: new THREE.Color(0xffbd4f),
-        emissiveIntensity: 1.0,
+        emissive: new THREE.Color(0xffc938),
+        emissiveIntensity: 1.15,
         roughnessMap: glassTex2.roughnessMap,
         bumpMap: glassTex2.bumpMap,
-        bumpScale: 0.45,
-        roughness: 0.3,
-        metalness: 0.78,
-        envMapIntensity: 1.5
+        bumpScale: 0.42,
+        roughness: 0.22,
+        metalness: 0.86,
+        envMapIntensity: 1.8
       }),
-      0.08,
-      1.2
+      0.24,
+      1.35
     );
-    makeHeroTowerBox(34, aurH, 42, aurMat, aurX, aurZ);
+    const aurTrimMat = new THREE.MeshStandardMaterial({
+      color: 0xffd966,
+      roughness: 0.24,
+      metalness: 0.88,
+      envMapIntensity: 1.7
+    });
+    makeHeroTowerBox(32, aurH, 34, aurMat, aurX, aurZ);
+    // Iconic rounded golden glass front bow & top golden crown band (matches skyline photo!)
+    const aurBow = new THREE.Mesh(
+      new THREE.CylinderGeometry(16.2, 16.2, aurH - 2, 20, 1, false, Math.PI * 0.5, Math.PI),
+      aurMat
+    );
+    aurBow.position.set(aurX - 11, GROUND_Y + (aurH - 2) * 0.5, aurZ);
+    aurBow.castShadow = true;
+    group.add(aurBow);
+    const aurCrown = new THREE.Mesh(new THREE.CylinderGeometry(16.6, 16.6, 5.5, 20), aurTrimMat);
+    aurCrown.position.set(aurX - 6, GROUND_Y + aurH + 1.5, aurZ);
+    group.add(aurCrown);
 
     const aurLedMat = trackNightMat(
       new THREE.MeshStandardMaterial({
@@ -725,16 +746,16 @@ export function buildLandmarks(scene) {
         emissive: new THREE.Color(0xffd78c),
         emissiveIntensity: 1.7
       }),
-      0.3,
+      0.22,
       1.95
     );
-    const aurScreen = new THREE.Mesh(new THREE.PlaneGeometry(38, 66), aurLedMat);
-    aurScreen.position.set(aurX - 17.6, GROUND_Y + 72, aurZ);
+    const aurScreen = new THREE.Mesh(new THREE.PlaneGeometry(24, 54), aurLedMat);
+    aurScreen.position.set(aurX - 27.4, GROUND_Y + 66, aurZ);
     aurScreen.rotation.y = -Math.PI / 2;
     group.add(aurScreen);
-    registerCollider(aurX, aurZ, 18, 22, aurH);
+    registerCollider(aurX, aurZ, 22, 18, aurH);
 
-    // IFC Twin Towers (国金中心双子塔) — diamond crystal tops
+    // IFC Twin Towers (上海国金中心双子塔) — Center of skyline directly behind Super Brand Mall & north-west of Jin Mao!
     const ifcCrownMat = trackNightMat(
       new THREE.MeshStandardMaterial({
         color: 0x9cecff,
@@ -748,17 +769,223 @@ export function buildLandmarks(scene) {
       1.9
     );
     const ifcSpecs = [
-      { x: 318, z: 58, h: 178 },
-      { x: 356, z: 22, h: 168 }
+      { x: 342, z: 24, h: 178 },
+      { x: 372, z: 58, h: 168 }
     ];
     for (const s of ifcSpecs) {
-      makeHeroTowerBox(30, s.h, 30, baseGlassMat, s.x, s.z);
-      // Diamond cut bevel crown
-      const crown = new THREE.Mesh(new THREE.CylinderGeometry(10, 21, 18, 4), ifcCrownMat);
+      makeHeroTowerBox(28, s.h, 28, baseGlassMat, s.x, s.z);
+      // Iconic angled slanted diamond crystal tops (matches skyline photo!)
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(11, 20, 18, 4), ifcCrownMat);
       crown.rotation.y = Math.PI / 4;
       crown.position.set(s.x, GROUND_Y + s.h + 10.5, s.z);
       group.add(crown);
-      registerCollider(s.x, s.z, 16, 16, s.h + 18);
+      registerCollider(s.x, s.z, 15, 15, s.h + 18);
+    }
+
+    // =========================================================================
+    // 5B. REAL-SKYLINE FRONTLINE LANDMARKS (From User's Map & Lujiazui Photo!)
+    //     1) 上海国际会议中心 (Twin Turquoise Glass Globes — Far Left Waterfront!)
+    //     2) 正大广场 (Super Brand Mall — Colorful Curved Center Mall!)
+    //     3) 浦东香格里拉大酒店 (Terracotta Pitched-Roof Hotel — Center-Right!)
+    // =========================================================================
+
+    // 1) Shanghai International Conference Center (上海国际会议中心) at (186, -158)
+    {
+      const iccX = 186;
+      const iccZ = -158;
+      const iccGroup = new THREE.Group();
+      iccGroup.position.set(iccX, GROUND_Y, iccZ);
+
+      const iccBaseMat = new THREE.MeshStandardMaterial({ color: 0xd8dde4, roughness: 0.55, metalness: 0.18 });
+      const iccGlobeMat = trackNightMat(
+        new THREE.MeshStandardMaterial({
+          color: 0x268da6,
+          emissive: new THREE.Color(0x1db8d8),
+          emissiveIntensity: 0.9,
+          roughness: 0.18,
+          metalness: 0.72,
+          envMapIntensity: 1.7
+        }),
+        0.14,
+        1.15
+      );
+      const iccRibMat = new THREE.MeshStandardMaterial({
+        color: 0xcfd9e2,
+        roughness: 0.35,
+        metalness: 0.75,
+        wireframe: true
+      });
+      const iccContinentMat = new THREE.MeshStandardMaterial({
+        color: 0xc2483e,
+        emissive: 0x992822,
+        emissiveIntensity: 0.35,
+        roughness: 0.4
+      });
+
+      // Sleek white-stone exhibition podium linking the twin globes
+      const podium = new THREE.Mesh(new THREE.BoxGeometry(36, 13, 44), iccBaseMat);
+      podium.position.set(2, 6.5, 0);
+      podium.castShadow = true;
+      iccGroup.add(podium);
+
+      // Large West Waterfront Turquoise Globe (d ~ 33m) + geodesic wireframe + red sculptural continent patches!
+      const bigGlobe = new THREE.Mesh(new THREE.SphereGeometry(16.5, 24, 18), iccGlobeMat);
+      bigGlobe.position.set(-4, 21.5, -5);
+      bigGlobe.castShadow = true;
+      iccGroup.add(bigGlobe);
+
+      const bigCage = new THREE.Mesh(new THREE.SphereGeometry(16.75, 16, 12), iccRibMat);
+      bigCage.position.copy(bigGlobe.position);
+      iccGroup.add(bigCage);
+
+      // Subtle iconic red/coral world-map sculptural reliefs on the globe (visible in photo!)
+      for (const a of [-0.5, 0.35, 2.5]) {
+        const patch = new THREE.Mesh(new THREE.SphereGeometry(16.82, 8, 6, a, 0.55, 0.75, 0.55), iccContinentMat);
+        patch.position.copy(bigGlobe.position);
+        iccGroup.add(patch);
+      }
+
+      // Secondary East Turquoise Globe (d ~ 25m)
+      const smallGlobe = new THREE.Mesh(new THREE.SphereGeometry(12.2, 20, 14), iccGlobeMat);
+      smallGlobe.position.set(11, 18.5, 12);
+      smallGlobe.castShadow = true;
+      iccGroup.add(smallGlobe);
+
+      const smallCage = new THREE.Mesh(new THREE.SphereGeometry(12.42, 14, 10), iccRibMat);
+      smallCage.position.copy(smallGlobe.position);
+      iccGroup.add(smallCage);
+
+      group.add(iccGroup);
+      registerCollider(iccX, iccZ, 22, 24, 38);
+    }
+
+    // 2) Super Brand Mall (正大广场) — Center waterfront colorful curved terraced mall right in front of IFC!
+    {
+      const sbmX = 232;
+      const sbmZ = 14;
+      const sbmGroup = new THREE.Group();
+      sbmGroup.position.set(sbmX, GROUND_Y, sbmZ);
+
+      const sbmBodyMat = trackNightMat(
+        new THREE.MeshStandardMaterial({
+          color: 0xc97046,
+          emissive: new THREE.Color(0xd96b38),
+          emissiveIntensity: 0.75,
+          roughness: 0.45,
+          metalness: 0.25
+        }),
+        0.08,
+        0.95
+      );
+      const sbmGoldCrownMat = trackNightMat(
+        new THREE.MeshStandardMaterial({
+          color: 0xf2c94c,
+          emissive: new THREE.Color(0xffbe2e),
+          emissiveIntensity: 1.0,
+          roughness: 0.32,
+          metalness: 0.45
+        }),
+        0.16,
+        1.25
+      );
+      const sbmBlueGlassMat = trackNightMat(
+        new THREE.MeshStandardMaterial({
+          color: 0x3b86b8,
+          emissive: new THREE.Color(0x3298db),
+          emissiveIntensity: 0.85,
+          roughness: 0.22,
+          metalness: 0.72
+        }),
+        0.1,
+        1.1
+      );
+
+      // Main broad retail block + curved west drum facade facing Huangpu River
+      const mainBlock = new THREE.Mesh(new THREE.BoxGeometry(30, 36, 46), sbmBodyMat);
+      mainBlock.position.set(2, 18, 0);
+      mainBlock.castShadow = true;
+      sbmGroup.add(mainBlock);
+
+      const curvedDrum = new THREE.Mesh(new THREE.CylinderGeometry(20, 20, 38, 22), sbmBodyMat);
+      curvedDrum.position.set(-5, 19, -4);
+      curvedDrum.castShadow = true;
+      sbmGroup.add(curvedDrum);
+
+      // Horizontal colorful architectural bands & glass atrium stripes (signature Super Brand Mall silhouette!)
+      for (const bandY of [10, 18, 26, 33]) {
+        const band = new THREE.Mesh(
+          new THREE.CylinderGeometry(20.45, 20.45, 2.2, 22),
+          bandY === 33 ? sbmGoldCrownMat : bandY === 18 ? sbmBlueGlassMat : sbmGoldCrownMat
+        );
+        band.position.set(-5, bandY, -4);
+        sbmGroup.add(band);
+      }
+      // Iconic sunny-yellow upper roof rim & north blue-glass commercial wing
+      const roofRim = new THREE.Mesh(new THREE.CylinderGeometry(20.9, 20.9, 3.6, 22), sbmGoldCrownMat);
+      roofRim.position.set(-5, 38.5, -4);
+      sbmGroup.add(roofRim);
+
+      const northWing = new THREE.Mesh(new THREE.BoxGeometry(24, 30, 18), sbmBlueGlassMat);
+      northWing.position.set(-2, 15, -24);
+      sbmGroup.add(northWing);
+
+      group.add(sbmGroup);
+      registerCollider(sbmX, sbmZ, 24, 30, 40);
+    }
+
+    // 3) Pudong Shangri-La Hotel (浦东香格里拉大酒店) — Warm terracotta hotel w/ orange pitched roof!
+    {
+      const shX = 234;
+      const shZ = 74;
+      const shGroup = new THREE.Group();
+      shGroup.position.set(shX, GROUND_Y, shZ);
+
+      const terracottaMat = trackNightMat(
+        new THREE.MeshStandardMaterial({
+          color: 0xc28a70,
+          map: bundTex.map,
+          emissiveMap: bundTex.emissiveMap,
+          emissive: new THREE.Color(0xffb470),
+          emissiveIntensity: 0.95,
+          roughness: 0.58,
+          metalness: 0.14
+        }),
+        0.06,
+        1.15
+      );
+      const orangeRoofMat = trackNightMat(
+        new THREE.MeshStandardMaterial({
+          color: 0xd96832,
+          emissive: new THREE.Color(0xc95520),
+          emissiveIntensity: 0.65,
+          roughness: 0.45,
+          metalness: 0.25
+        }),
+        0.08,
+        0.85
+      );
+
+      // River Wing (famous warm pink-terracotta block with stepped sloped orange roof in the photo!)
+      const riverWingH = 74;
+      const riverWing = new THREE.Mesh(new THREE.BoxGeometry(26, riverWingH, 32), terracottaMat);
+      riverWing.position.set(-4, riverWingH * 0.5, 0);
+      riverWing.castShadow = true;
+      shGroup.add(riverWing);
+
+      const roofSlope = new THREE.Mesh(new THREE.CylinderGeometry(12, 20.5, 11, 4), orangeRoofMat);
+      roofSlope.rotation.y = Math.PI / 4;
+      roofSlope.position.set(-4, riverWingH + 5.5, 0);
+      shGroup.add(roofSlope);
+
+      // Grand Tower (sleek curved blue-green glass wing right behind/south of River Wing!)
+      const grandTowerH = 114;
+      const grandTower = new THREE.Mesh(new THREE.CylinderGeometry(14, 15, grandTowerH, 16), baseGlassMat);
+      grandTower.position.set(12, grandTowerH * 0.5, 8);
+      grandTower.castShadow = true;
+      shGroup.add(grandTower);
+
+      group.add(shGroup);
+      registerCollider(shX, shZ, 22, 22, grandTowerH);
     }
   }
 
@@ -1139,7 +1366,7 @@ export function buildLandmarks(scene) {
     // Towering right behind HSBC & Customs House with its unmistakable glowing Golden Lotus Crown!
     {
       const bcX = -355;
-      const bcZ = 82;
+      const bcZ = 118;
       const bcH = 166;
       const bcMat = trackNightMat(
         new THREE.MeshStandardMaterial({

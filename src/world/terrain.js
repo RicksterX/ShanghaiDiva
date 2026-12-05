@@ -153,10 +153,10 @@ export function buildTerrainAndRiver(scene) {
     metalness: 0.02
   });
 
-  // Lujiazui Central Green (陆家嘴中心绿地)
-  const centralPark = new THREE.Mesh(new THREE.CylinderGeometry(58, 62, 0.35, 32), parkMat);
-  centralPark.position.set(355, GROUND_Y + 0.08, -145);
-  centralPark.scale.set(1.25, 1, 0.9);
+  // Lujiazui Central Green (陆家嘴中心绿地 — east of Mingzhu Roundabout, north of Century Ave!)
+  const centralPark = new THREE.Mesh(new THREE.CylinderGeometry(54, 58, 0.35, 32), parkMat);
+  centralPark.position.set(468, GROUND_Y + 0.08, -68);
+  centralPark.scale.set(1.22, 1, 0.92);
   centralPark.receiveShadow = true;
   group.add(centralPark);
 
@@ -166,8 +166,8 @@ export function buildTerrainAndRiver(scene) {
     roughness: 0.15,
     metalness: 0.6
   });
-  const pond = new THREE.Mesh(new THREE.CylinderGeometry(20, 20, 0.42, 24), pondMat);
-  pond.position.set(355, GROUND_Y + 0.09, -145);
+  const pond = new THREE.Mesh(new THREE.CylinderGeometry(19, 19, 0.42, 24), pondMat);
+  pond.position.set(468, GROUND_Y + 0.09, -68);
   pond.scale.set(1.3, 1, 0.75);
   group.add(pond);
 

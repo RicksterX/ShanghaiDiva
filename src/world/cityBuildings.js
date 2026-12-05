@@ -23,20 +23,23 @@ function mulberry32(seed) {
   };
 }
 
-// Keep procedural buildings clear of hero landmarks, parks, and avenues
+// Keep procedural buildings clear of hero landmarks, parks, and avenues (True Shanghai Map Layout!)
 const RESERVED_ZONES = [
-  { x: 430, z: 95, r: 60 },
-  { x: 485, z: -15, r: 54 },
-  { x: 390, z: -55, r: 48 },
-  { x: 255, z: -115, r: 62 },
-  { x: 205, z: 34, r: 42 },
-  { x: 198, z: -48, r: 40 },
-  { x: 318, z: 58, r: 38 },
-  { x: 356, z: 22, r: 38 },
-  { x: 355, z: -145, r: 74 },
+  { x: 470, z: 212, r: 62 },  // Shanghai Tower (632m)
+  { x: 536, z: 122, r: 54 },  // SWFC Bottle Opener (492m)
+  { x: 462, z: 84, r: 46 },   // Jin Mao Tower (420m)
+  { x: 262, z: -118, r: 62 }, // Oriental Pearl TV Tower
+  { x: 186, z: -158, r: 44 }, // Shanghai International Conference Center (Twin Globes)
+  { x: 232, z: 14, r: 42 },   // Super Brand Mall (正大广场)
+  { x: 234, z: 74, r: 38 },   // Pudong Shangri-La Hotel (浦东香格里拉)
+  { x: 242, z: 124, r: 38 },  // Aurora Plaza (震旦大厦 — Gold Waterfront Icon)
+  { x: 248, z: 198, r: 42 },  // Citigroup Tower (花旗集团大厦 — I ♥ SH)
+  { x: 342, z: 24, r: 36 },   // IFC North Tower
+  { x: 372, z: 58, r: 36 },   // IFC South Tower
+  { x: 468, z: -68, r: 72 },  // Lujiazui Central Green Park (陆家嘴中心绿地)
   { x: LUJIAZUI_RING.cx, z: LUJIAZUI_RING.cz, r: 72 },
   { x: -165, z: -278, r: 52 },
-  { x: -355, z: 82, r: 44 },  // Bund Center Golden Lotus Tower
+  { x: -355, z: 118, r: 44 }, // Bund Center Golden Lotus Tower (外滩中心)
   { x: -325, z: 460, r: 94 }, // Nanpu Bridge Puxi Spiral Approach
   { x: -490, z: 165, r: 68 }  // Yan'an x North-South Dragon Pillar Interchange
 ];
@@ -168,9 +171,13 @@ export function buildCityBuildings(scene) {
 
       let totalH;
       if (isPudong) {
-        const distCBD = Math.hypot(x - 420, z - 10);
-        const factor = Math.exp(-Math.pow(distCBD / 420, 2));
-        totalH = 38 + factor * 148 + rand() * (52 + factor * 62);
+        const distCBD = Math.hypot(x - 460, z - 85);
+        const factor = Math.exp(-Math.pow(distCBD / 430, 2));
+        totalH = 38 + factor * 138 + rand() * (48 + factor * 56);
+        // Keep Lujiazui immediate waterfront skyline corridor lower so hero icons shine clearly!
+        if (x < 320 && z > -210 && z < 260) {
+          totalH = Math.min(totalH, 86 + rand() * 34);
+        }
       } else {
         const distNanjing = Math.hypot(x + 360, z + 30);
         const factor = Math.exp(-Math.pow(distNanjing / 460, 2));

@@ -103,7 +103,30 @@ export class Minimap {
     ctx.lineTo(b2.mx, b2.mz);
     ctx.stroke();
 
-    // Draw Nanjing Road & Yan'an Road lines
+    // Draw Lujiazui Central Green Park & Mingzhu Roundabout (matches real map!)
+    const parkP = this.worldToMap(468, -68);
+    ctx.fillStyle = 'rgba(42, 138, 86, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(parkP.mx, parkP.mz, 8.5, 6.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Draw Century Avenue diagonal spine from Mingzhu Roundabout SE
+    const ringP = this.worldToMap(285, -35);
+    const centEnd = this.worldToMap(820, 205);
+    ctx.strokeStyle = 'rgba(56, 232, 255, 0.36)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(ringP.mx, ringP.mz);
+    ctx.lineTo(centEnd.mx, centEnd.mz);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(56, 232, 255, 0.6)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(ringP.mx, ringP.mz, 5.2, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Draw Nanjing Road & Yan'an Elevated lines
     ctx.strokeStyle = 'rgba(255, 110, 170, 0.45)';
     ctx.lineWidth = 2;
     const nj1 = this.worldToMap(-185, -60);
@@ -111,6 +134,15 @@ export class Minimap {
     ctx.beginPath();
     ctx.moveTo(nj1.mx, nj1.mz);
     ctx.lineTo(nj2.mx, nj2.mz);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(240, 194, 123, 0.42)';
+    ctx.lineWidth = 2;
+    const ya1 = this.worldToMap(-185, 165);
+    const ya2 = this.worldToMap(-800, 165);
+    ctx.beginPath();
+    ctx.moveTo(ya1.mx, ya1.mz);
+    ctx.lineTo(ya2.mx, ya2.mz);
     ctx.stroke();
 
     // Draw Key Landmark Dots

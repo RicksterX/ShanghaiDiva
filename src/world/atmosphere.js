@@ -175,9 +175,9 @@ export function buildAtmosphere(scene, renderer) {
     blending: THREE.AdditiveBlending
   });
   const beams = [
-    { x: 255, z: -115, y: 190, phase: 0 },
-    { x: 430, z: 95, y: 370, phase: 1.8 },
-    { x: 318, z: 58, y: 182, phase: 3.4 }
+    { x: 262, z: -118, y: 190, phase: 0 },
+    { x: 470, z: 212, y: 370, phase: 1.8 },
+    { x: 356, z: 40, y: 182, phase: 3.4 }
   ].map((b) => {
     const m = new THREE.Mesh(beamGeo, beamMat);
     m.position.set(b.x, b.y, b.z);
@@ -192,14 +192,14 @@ export function buildAtmosphere(scene, renderer) {
   const laserGeo = new THREE.ConeGeometry(12, 560, 12, 1, true);
   laserGeo.translate(0, 280, 0);
   const laserSpecs = [
-    { x: 255, z: -115, y: 120, hueOff: 0.0 },
-    { x: 430, z: 95, y: 180, hueOff: 0.14 },
-    { x: 485, z: -15, y: 180, hueOff: 0.28 },
-    { x: 390, z: -55, y: 160, hueOff: 0.42 },
-    { x: 205, z: 34, y: 130, hueOff: 0.56 },
+    { x: 262, z: -118, y: 120, hueOff: 0.0 },
+    { x: 470, z: 212, y: 180, hueOff: 0.14 },
+    { x: 536, z: 122, y: 180, hueOff: 0.28 },
+    { x: 462, z: 84, y: 160, hueOff: 0.42 },
+    { x: 248, z: 198, y: 130, hueOff: 0.56 },
     { x: -206, z: -42, y: 65, hueOff: 0.7 },
     { x: -206, z: 96, y: 65, hueOff: 0.84 },
-    { x: -355, z: 82, y: 165, hueOff: 0.92 }
+    { x: -355, z: 118, y: 165, hueOff: 0.92 }
   ];
   const raveLasers = laserSpecs.map((ls, idx) => {
     const lMat = new THREE.MeshBasicMaterial({

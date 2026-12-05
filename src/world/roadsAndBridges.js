@@ -955,10 +955,10 @@ export function buildRoadsAndBridges(scene) {
   // Trees inside Lujiazui Central Park & Mingzhu Roundabout
   for (let i = 0; i < 36; i++) {
     const a = (i / 36) * Math.PI * 2;
-    const r = 34 + (i % 3) * 10;
+    const r = 32 + (i % 3) * 10;
     treePositions.push({
-      x: 355 + Math.cos(a) * r * 1.15,
-      z: -145 + Math.sin(a) * r * 0.85
+      x: 468 + Math.cos(a) * r * 1.15,
+      z: -68 + Math.sin(a) * r * 0.85
     });
   }
   for (let i = 0; i < 14; i++) {
