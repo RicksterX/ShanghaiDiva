@@ -217,6 +217,16 @@ export class DivaSongEngine {
     this.noiseBuf = null;
     this.timerId = null;
 
+    // Real Human-Vocal Audio Track Support (auto-loads /songs/<trackId>.mp3 OR user-uploaded local MP3/WAV!)
+    this.audioEl = null;
+    this.mediaSource = null;
+    this.mediaGain = null;
+    this.analyser = null;
+    this.fftData = null;
+    this.usingRealAudio = false;
+    this.customAudioUrls = {}; // { opera: blobUrl, disco: blobUrl, ... }
+    this.builtinProbeCache = {}; // caches whether /songs/<id>.mp3 exists on server
+
     this.currentBeat = 0;
     this.nextBeatTime = 0;
     this.beatClock = 0;
@@ -229,6 +239,24 @@ export class DivaSongEngine {
     return DIVA_TRACKS.find((t) => t.id === this.trackId) || DIVA_TRACKS[0];
   }
 
+  // Allow user to load any real vocal MP3 / WAV / M4A file for the active style!
+  setCustomTrackFile(trackId, file) {
+    if (!file) return null;
+    if (this.customAudioUrls[trackId]) {
+      URL.revokeObjectURL(this.customAudioUrls[trackId]);
+    }
+    const url = URL.createObjectURL(file);
+    this.customAudioUrls[trackId] = url;
+    if (this.isPlaying && this.trackId === trackId) {
+      this._activateAudioForCurrentTrack();
+    }
+    return file.name;
+  }
+
+  hasRealVocalTrack(trackId = this.trackId) {
+    return Boolean(this.customAudioUrls[trackId] || this.builtinProbeCache[trackId] === true);
+  }
+
   setTrack(trackId) {
     const meta = DIVA_TRACKS.find((t) => t.id === trackId);
     if (!meta) return;
@@ -237,6 +265,7 @@ export class DivaSongEngine {
     if (this.isPlaying && this.ctx) {
       this.currentBeat = 0;
       this.nextBeatTime = this.ctx.currentTime + 0.06;
+      this._activateAudioForCurrentTrack();
     }
   }
 
@@ -280,6 +309,70 @@ export class DivaSongEngine {
     this.noiseBuf = this.ctx.createBuffer(1, nbLen, this.ctx.sampleRate);
     const nd = this.noiseBuf.getChannelData(0);
     for (let i = 0; i < nbLen; i++) nd[i] = Math.random() * 2 - 1;
+
+    // Real Vocal AudioElement + AnalyserNode pipeline for live FFT dance & spotlight sync!
+    if (!this.audioEl) {
+      this.audioEl = new Audio();
+      this.audioEl.crossOrigin = 'anonymous';
+      this.audioEl.loop = true;
+      this.mediaSource = this.ctx.createMediaElementSource(this.audioEl);
+      this.analyser = this.ctx.createAnalyser();
+      this.analyser.fftSize = 256;
+      this.fftData = new Uint8Array(this.analyser.frequencyBinCount);
+      this.mediaGain = this.ctx.createGain();
+      this.mediaGain.gain.value = 0.85;
+      this.mediaSource.connect(this.analyser);
+      this.analyser.connect(this.mediaGain);
+      this.mediaGain.connect(this.masterGain);
+    }
+  }
+
+  async _resolveRealAudioUrl(trackId) {
+    if (this.customAudioUrls[trackId]) return this.customAudioUrls[trackId];
+    if (this.builtinProbeCache[trackId] === false) return null;
+    const candidate = `/songs/${trackId}.mp3`;
+    if (this.builtinProbeCache[trackId] === true) return candidate;
+    try {
+      const resp = await fetch(candidate, { method: 'HEAD' });
+      const ct = resp.headers.get('content-type') || '';
+      const ok = resp.ok && !ct.includes('text/html');
+      this.builtinProbeCache[trackId] = ok;
+      return ok ? candidate : null;
+    } catch {
+      this.builtinProbeCache[trackId] = false;
+      return null;
+    }
+  }
+
+  async _activateAudioForCurrentTrack() {
+    const requestedId = this.trackId;
+    const url = await this._resolveRealAudioUrl(requestedId);
+    if (!this.isPlaying || this.trackId !== requestedId) return;
+
+    if (url && this.audioEl) {
+      // Switch cleanly to real human-vocal audio file!
+      this.usingRealAudio = true;
+      if (this.timerId) {
+        clearInterval(this.timerId);
+        this.timerId = null;
+      }
+      if (this.audioEl.src !== url) {
+        this.audioEl.src = url;
+      }
+      this.audioEl.currentTime = 0;
+      this.audioEl.play().catch(() => {});
+    } else {
+      // Seamlessly fall back to built-in Web Audio synthesizer!
+      this.usingRealAudio = false;
+      if (this.audioEl && !this.audioEl.paused) {
+        this.audioEl.pause();
+      }
+      if (!this.timerId && this.isPlaying) {
+        this.nextBeatTime = this.ctx.currentTime + 0.06;
+        this._scheduleTick();
+        this.timerId = setInterval(() => this._scheduleTick(), 70);
+      }
+    }
   }
 
   // Expressive Formant-Filtered Diva Soprano Voice
@@ -603,13 +696,16 @@ export class DivaSongEngine {
     this.beatClock = 0;
     this.nextBeatTime = this.ctx.currentTime + 0.08;
     this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.44, this.ctx.currentTime, 0.12);
-    this._scheduleTick();
-    this.timerId = setInterval(() => this._scheduleTick(), 70);
+    this._activateAudioForCurrentTrack();
   }
 
   stop() {
     this.isPlaying = false;
+    this.usingRealAudio = false;
     this.targetVocalEnergy = 0;
+    if (this.audioEl && !this.audioEl.paused) {
+      this.audioEl.pause();
+    }
     if (this.timerId) {
       clearInterval(this.timerId);
       this.timerId = null;
@@ -635,12 +731,21 @@ export class DivaSongEngine {
     this.beatClock += dt * (this.bpm / 60);
 
     if (this.masterGain && this.ctx && !this.muted) {
-      const distGain = 0.24 + 0.28 * Math.exp(-distanceToDiva / 520);
+      const distGain = 0.28 + 0.34 * Math.exp(-distanceToDiva / 560);
       this.masterGain.gain.setTargetAtTime(distGain, this.ctx.currentTime, 0.15);
     }
 
-    this.targetVocalEnergy = Math.max(0.32, this.targetVocalEnergy - dt * 0.24);
-    this.vocalEnergy += (this.targetVocalEnergy - this.vocalEnergy) * Math.min(1, dt * 7);
+    if (this.usingRealAudio && this.analyser && this.fftData) {
+      // Live FFT frequency-energy extraction from real human vocal track (mid/high vocal band + bass kick!)
+      this.analyser.getByteFrequencyData(this.fftData);
+      let sum = 0;
+      for (let i = 2; i < 42; i++) sum += this.fftData[i];
+      const norm = Math.min(1, (sum / (40 * 165)) * 1.35);
+      this.vocalEnergy += (Math.max(0.25, norm) - this.vocalEnergy) * Math.min(1, dt * 12);
+    } else {
+      this.targetVocalEnergy = Math.max(0.32, this.targetVocalEnergy - dt * 0.24);
+      this.vocalEnergy += (this.targetVocalEnergy - this.vocalEnergy) * Math.min(1, dt * 7);
+    }
 
     return {
       vocalEnergy: this.vocalEnergy,

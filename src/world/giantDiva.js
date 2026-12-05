@@ -2,45 +2,100 @@ import * as THREE from 'three';
 import { GROUND_Y } from './config.js';
 import { DIVA_TRACKS } from '../audio/divaSong.js';
 
-// Create glittering haute-couture sequin gown texture
-function createSequinGownTexture() {
+// Create glittering haute-couture fabric textures for all 4 distinct Diva outfits!
+function createOutfitTexture(style = 'opera') {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 512;
   const ctx = c.getContext('2d');
 
-  const grad = ctx.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, '#c81d66');
-  grad.addColorStop(0.45, '#8a0f4d');
-  grad.addColorStop(0.8, '#4a0b3a');
-  grad.addColorStop(1, '#260824');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 512, 512);
+  if (style === 'opera') {
+    const grad = ctx.createLinearGradient(0, 0, 0, 512);
+    grad.addColorStop(0, '#c81d66');
+    grad.addColorStop(0.45, '#8a0f4d');
+    grad.addColorStop(0.8, '#4a0b3a');
+    grad.addColorStop(1, '#260824');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 512);
 
-  // Shimmering diagonal gold & diamond sequin embroidery
-  for (let i = 0; i < 1800; i++) {
-    const x = (Math.sin(i * 12.9898) * 43758.5453) % 1;
-    const y = (Math.sin(i * 78.233) * 24634.6345) % 1;
-    const px = Math.abs(x) * 512;
-    const py = Math.abs(y) * 512;
-    const r = 1.2 + (i % 4) * 0.7;
-    ctx.fillStyle = i % 3 === 0 ? 'rgba(255, 224, 138, 0.92)' : i % 3 === 1 ? 'rgba(255, 118, 194, 0.85)' : 'rgba(255, 255, 255, 0.9)';
-    ctx.beginPath();
-    ctx.arc(px, py, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Ornate golden art-deco bodice/skirt waves
-  ctx.strokeStyle = 'rgba(255, 215, 120, 0.45)';
-  ctx.lineWidth = 3;
-  for (let row = 32; row < 512; row += 48) {
-    ctx.beginPath();
-    for (let x = 0; x <= 512; x += 16) {
-      const yy = row + Math.sin((x / 512) * Math.PI * 8) * 10;
-      if (x === 0) ctx.moveTo(x, yy);
-      else ctx.lineTo(x, yy);
+    for (let i = 0; i < 1600; i++) {
+      const px = Math.abs((Math.sin(i * 12.9898) * 43758.5453) % 1) * 512;
+      const py = Math.abs((Math.sin(i * 78.233) * 24634.6345) % 1) * 512;
+      ctx.fillStyle = i % 3 === 0 ? 'rgba(255, 224, 138, 0.92)' : i % 3 === 1 ? 'rgba(255, 118, 194, 0.85)' : 'rgba(255, 255, 255, 0.9)';
+      ctx.beginPath();
+      ctx.arc(px, py, 1.3 + (i % 4) * 0.65, 0, Math.PI * 2);
+      ctx.fill();
     }
-    ctx.stroke();
+  } else if (style === 'disco') {
+    // Holographic Silver-Chrome & Electric-Cyan Mirrorball Tiles!
+    const grad = ctx.createLinearGradient(0, 0, 512, 512);
+    grad.addColorStop(0, '#4cf0ff');
+    grad.addColorStop(0.35, '#d6e8ff');
+    grad.addColorStop(0.7, '#b552ff');
+    grad.addColorStop(1, '#2ae2ff');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 512);
+
+    const tile = 24;
+    for (let y = 0; y < 512; y += tile) {
+      for (let x = 0; x < 512; x += tile) {
+        const lum = 0.45 + 0.55 * Math.abs(Math.sin((x + y * 3) * 0.17));
+        ctx.fillStyle = lum > 0.78 ? 'rgba(255,255,255,0.72)' : lum < 0.58 ? 'rgba(18,28,60,0.42)' : 'rgba(90,235,255,0.38)';
+        ctx.fillRect(x + 2, y + 2, tile - 4, tile - 4);
+      }
+    }
+  } else if (style === 'jazz') {
+    // 1930s Shanghai Gatsby Black Velvet & Champagne-Gold Art Deco Scallop Beading!
+    ctx.fillStyle = '#141218';
+    ctx.fillRect(0, 0, 512, 512);
+
+    ctx.strokeStyle = '#f2c76e';
+    ctx.lineWidth = 4;
+    for (let row = 0; row < 560; row += 48) {
+      const shift = (row / 48) % 2 === 0 ? 0 : 32;
+      for (let col = -32; col < 560; col += 64) {
+        for (let r = 10; r <= 30; r += 10) {
+          ctx.beginPath();
+          ctx.arc(col + shift, row, r, Math.PI, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+    }
+    // Sparkling gold pearl beads
+    for (let i = 0; i < 600; i++) {
+      const px = Math.abs((Math.sin(i * 19.3) * 14321.1) % 1) * 512;
+      const py = Math.abs((Math.sin(i * 41.7) * 29113.7) % 1) * 512;
+      ctx.fillStyle = i % 2 === 0 ? '#ffe59c' : '#ffcf5c';
+      ctx.beginPath();
+      ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    // Guofeng Imperial Vermilion-Red, Obsidian & Gold Phoenix-Cloud Brocade!
+    const grad = ctx.createLinearGradient(0, 0, 0, 512);
+    grad.addColorStop(0, '#c8162a');
+    grad.addColorStop(0.5, '#8f0d1c');
+    grad.addColorStop(0.85, '#3b0912');
+    grad.addColorStop(1, '#1a060b');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Ornate golden auspicious cloud & phoenix embroidery
+    ctx.strokeStyle = '#ffd566';
+    ctx.lineWidth = 4.5;
+    for (let row = 36; row < 512; row += 72) {
+      for (let col = 28; col < 512; col += 90) {
+        ctx.beginPath();
+        ctx.arc(col, row, 20, Math.PI * 0.15, Math.PI * 1.55);
+        ctx.arc(col + 28, row + 8, 14, Math.PI * 0.85, Math.PI * 2.15);
+        ctx.stroke();
+      }
+    }
+    // Imperial gold & jade hem embroidery border
+    ctx.fillStyle = '#2ad9b4';
+    ctx.fillRect(0, 448, 512, 18);
+    ctx.fillStyle = '#ffd666';
+    ctx.fillRect(0, 466, 512, 46);
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -136,7 +191,11 @@ export function buildGiantDiva(scene) {
     roughness: 0.52,
     metalness: 0.05
   });
-  const sequinTex = createSequinGownTexture();
+  const sequinTex = createOutfitTexture('opera');
+  const discoTex = createOutfitTexture('disco');
+  const jazzTex = createOutfitTexture('jazz');
+  const guofengTex = createOutfitTexture('guofeng');
+
   const gownMat = new THREE.MeshStandardMaterial({
     map: sequinTex,
     emissiveMap: sequinTex,
@@ -144,6 +203,57 @@ export function buildGiantDiva(scene) {
     emissiveIntensity: 0.52,
     roughness: 0.28,
     metalness: 0.58
+  });
+  const discoMat = new THREE.MeshStandardMaterial({
+    map: discoTex,
+    emissiveMap: discoTex,
+    emissive: new THREE.Color(0x52e8ff),
+    emissiveIntensity: 0.85,
+    roughness: 0.14,
+    metalness: 0.92,
+    side: THREE.DoubleSide
+  });
+  const jazzMat = new THREE.MeshStandardMaterial({
+    map: jazzTex,
+    emissiveMap: jazzTex,
+    emissive: new THREE.Color(0xffbe52),
+    emissiveIntensity: 0.65,
+    roughness: 0.34,
+    metalness: 0.65,
+    side: THREE.DoubleSide
+  });
+  const guofengMat = new THREE.MeshStandardMaterial({
+    map: guofengTex,
+    emissiveMap: guofengTex,
+    emissive: new THREE.Color(0xff3b52),
+    emissiveIntensity: 0.72,
+    roughness: 0.32,
+    metalness: 0.55,
+    side: THREE.DoubleSide
+  });
+  const jadeSilkMat = new THREE.MeshStandardMaterial({
+    color: 0x30f0c8,
+    emissive: 0x1ac8a8,
+    emissiveIntensity: 1.4,
+    roughness: 0.28,
+    side: THREE.DoubleSide
+  });
+  const whiteFeatherMat = new THREE.MeshStandardMaterial({
+    color: 0xfbf8f2,
+    emissive: 0xffe4bc,
+    emissiveIntensity: 0.45,
+    roughness: 0.85
+  });
+  const blackSatinMat = new THREE.MeshStandardMaterial({
+    color: 0x16141a,
+    roughness: 0.32,
+    metalness: 0.35
+  });
+  const cyanNeonMat = new THREE.MeshStandardMaterial({
+    color: 0x5cf2ff,
+    emissive: 0x24dcff,
+    emissiveIntensity: 2.3,
+    roughness: 0.18
   });
   const goldMat = new THREE.MeshStandardMaterial({
     color: 0xffd778,
@@ -172,6 +282,14 @@ export function buildGiantDiva(scene) {
     roughness: 0.08,
     metalness: 0.9
   });
+
+  // Track all toggleable outfit groups by trackId so switching songs transforms her ENTIRE look!
+  const outfitParts = { opera: [], disco: [], jazz: [], guofeng: [] };
+  function registerOutfitPart(styleId, obj) {
+    obj.visible = styleId === 'opera';
+    outfitParts[styleId].push(obj);
+    return obj;
+  }
 
   // =========================================================================
   // 1. LEGS & TOWERING SPARKLY STILETTO HIGH HEELS (y = 0 to 105m)
@@ -204,6 +322,16 @@ export function buildGiantDiva(scene) {
     glowingSole.position.set(0, -104.5, 4.5);
     hip.add(glowingSole);
 
+    // Disco Style Exclusive: Knee-High Metallic Silver-Cyan Platform Go-Go Boots!
+    const discoBoot = new THREE.Group();
+    const bootShaft = new THREE.Mesh(new THREE.CylinderGeometry(5.8, 4.4, 48, 16), discoMat);
+    bootShaft.position.y = -74;
+    const bootRing = new THREE.Mesh(new THREE.TorusGeometry(5.9, 0.75, 8, 20), cyanNeonMat);
+    bootRing.rotation.x = Math.PI / 2;
+    bootRing.position.y = -50;
+    discoBoot.add(bootShaft, bootRing);
+    hip.add(registerOutfitPart('disco', discoBoot));
+
     return hip;
   }
 
@@ -212,13 +340,16 @@ export function buildGiantDiva(scene) {
   bodyRoot.add(leftLeg, rightLeg);
 
   // =========================================================================
-  // 2. HAUTE COUTURE SPARKLING GOWN, TORSO & OPERA SHOULDER RUFFLES
+  // 2. FOUR COMPLETELY DISTINCT HAUTE-COUTURE OUTFITS (Instant Switch per Song!)
   // =========================================================================
   const torsoGroup = new THREE.Group();
   torsoGroup.position.set(0, 108, 0);
   bodyRoot.add(torsoGroup);
 
-  // Sweeping Ballgown / Mermaid Skirt (open-front slit silhouette so legs flash as she walks!)
+  // --- OUTFIT 1: 🎭 OPERA POP — Royal Crimson-Magenta Ballgown & Feather Puffs ---
+  const operaOutfit = registerOutfitPart('opera', new THREE.Group());
+  torsoGroup.add(operaOutfit);
+
   const skirtMat = new THREE.MeshStandardMaterial({
     map: sequinTex,
     emissiveMap: sequinTex,
@@ -234,47 +365,138 @@ export function buildGiantDiva(scene) {
   );
   skirtBack.position.y = -48;
   skirtBack.rotation.y = Math.PI;
-  torsoGroup.add(skirtBack);
+  operaOutfit.add(skirtBack);
 
-  // Flowing golden gown hem rim
-  const hemRing = new THREE.Mesh(
-    new THREE.TorusGeometry(42, 1.5, 10, 48, Math.PI * 1.48),
-    goldMat
-  );
+  const hemRing = new THREE.Mesh(new THREE.TorusGeometry(42, 1.5, 10, 48, Math.PI * 1.48), goldMat);
   hemRing.rotation.x = Math.PI / 2;
   hemRing.rotation.z = Math.PI * 0.26;
   hemRing.position.y = -97;
-  torsoGroup.add(hemRing);
+  operaOutfit.add(hemRing);
 
-  // Sculpted Hourglass Bodice
   const waist = new THREE.Mesh(new THREE.CylinderGeometry(12.2, 15.8, 22, 20), gownMat);
   waist.position.y = 11;
-  torsoGroup.add(waist);
+  operaOutfit.add(waist);
 
   const belt = new THREE.Mesh(new THREE.TorusGeometry(12.8, 1.8, 10, 32), goldMat);
   belt.rotation.x = Math.PI / 2;
   belt.position.y = 14;
-  torsoGroup.add(belt);
+  operaOutfit.add(belt);
 
   const chest = new THREE.Mesh(new THREE.CylinderGeometry(17.5, 12.2, 34, 20), gownMat);
   chest.position.y = 38;
   chest.scale.set(1.08, 1, 0.78);
   chest.castShadow = true;
-  torsoGroup.add(chest);
+  operaOutfit.add(chest);
 
-  // Glamorous Dramatic Feather/Satin Opera Shoulder Puffs & Boa!
   for (const side of [-1, 1]) {
     const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(11.5, 1), neonPinkMat);
     puff.position.set(side * 21, 53, -1);
     puff.scale.set(1.1, 0.88, 0.95);
-    torsoGroup.add(puff);
+    operaOutfit.add(puff);
   }
   const collarNecklace = new THREE.Mesh(new THREE.TorusGeometry(9.2, 1.5, 10, 28), diamondMat);
   collarNecklace.rotation.x = Math.PI / 2 + 0.15;
   collarNecklace.position.set(0, 56, 1.5);
-  torsoGroup.add(collarNecklace);
+  operaOutfit.add(collarNecklace);
 
-  // Neck
+  // --- OUTFIT 2: 🪩 DISCO EDM — Cyber-Chrome Mirrorball Bodysuit, Mini-Skirt & Winged Pauldrons! ---
+  const discoOutfit = registerOutfitPart('disco', new THREE.Group());
+  torsoGroup.add(discoOutfit);
+
+  const discoBody = new THREE.Mesh(new THREE.CylinderGeometry(17.2, 13.0, 52, 24), discoMat);
+  discoBody.position.y = 29;
+  discoBody.scale.set(1.06, 1, 0.78);
+  discoOutfit.add(discoBody);
+
+  // Flared Holographic Pleated Mini-Skirt (short & energetic!)
+  const miniSkirt = new THREE.Mesh(new THREE.CylinderGeometry(14.5, 31, 34, 28, 1, true), discoMat);
+  miniSkirt.position.y = -14;
+  discoOutfit.add(miniSkirt);
+  const miniHem = new THREE.Mesh(new THREE.TorusGeometry(31, 1.35, 10, 40), cyanNeonMat);
+  miniHem.rotation.x = Math.PI / 2;
+  miniHem.position.y = -31;
+  discoOutfit.add(miniHem);
+
+  // Futuristic Winged Chrome Shoulder Pauldrons & Neon Belt
+  const discoBelt = new THREE.Mesh(new THREE.TorusGeometry(13.6, 1.6, 10, 32), cyanNeonMat);
+  discoBelt.rotation.x = Math.PI / 2;
+  discoBelt.position.y = 7;
+  discoOutfit.add(discoBelt);
+  for (const side of [-1, 1]) {
+    const wing = new THREE.Mesh(new THREE.ConeGeometry(11.5, 24, 4), discoMat);
+    wing.position.set(side * 24, 54, -2);
+    wing.rotation.z = -side * 1.08;
+    discoOutfit.add(wing);
+  }
+
+  // --- OUTFIT 3: 🎷 SHANGHAI JAZZ — 1930s Gatsby Gold-Black Fringe Dress & White Feather Boa! ---
+  const jazzOutfit = registerOutfitPart('jazz', new THREE.Group());
+  torsoGroup.add(jazzOutfit);
+
+  const jazzBodice = new THREE.Mesh(new THREE.CylinderGeometry(16.8, 13.5, 56, 24), jazzMat);
+  jazzBodice.position.y = 28;
+  jazzBodice.scale.set(1.04, 1, 0.78);
+  jazzOutfit.add(jazzBodice);
+
+  // Sleek Gatsby Fringe Flapper/Qipao Skirt with 4 shimmering golden tassel tiers!
+  const jazzSkirt = new THREE.Mesh(new THREE.CylinderGeometry(14.8, 19.5, 62, 24), jazzMat);
+  jazzSkirt.position.y = -30;
+  jazzOutfit.add(jazzSkirt);
+  for (const fy of [-6, -24, -42, -60]) {
+    const r = 15.6 + (-fy / 60) * 4.4;
+    const fringe = new THREE.Mesh(new THREE.TorusGeometry(r, 1.3, 8, 36), goldMat);
+    fringe.rotation.x = Math.PI / 2;
+    fringe.position.y = fy;
+    jazzOutfit.add(fringe);
+  }
+
+  // Luxurious Fluffy Snow-White 1930s Vintage Feather Boa draped around her shoulders!
+  for (let i = 0; i < 12; i++) {
+    const a = -0.35 + (i / 11) * (Math.PI + 0.7);
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(7.2, 12, 10), whiteFeatherMat);
+    puff.position.set(Math.cos(a) * 21, 51 - Math.abs(Math.sin(a)) * 4, Math.sin(a) * 14 - 4);
+    jazzOutfit.add(puff);
+  }
+  // Long white pearl necklace strand
+  const pearlStrand = new THREE.Mesh(new THREE.TorusGeometry(11.2, 0.85, 8, 28), whiteFeatherMat);
+  pearlStrand.position.set(0, 41, 13.5);
+  pearlStrand.rotation.x = 0.2;
+  jazzOutfit.add(pearlStrand);
+
+  // --- OUTFIT 4: 🏮 GUOFENG CYBERPUNK — Imperial Red-Gold Hanfu Ruqun, Jade Sash & Fairy Pibo! ---
+  const guofengOutfit = registerOutfitPart('guofeng', new THREE.Group());
+  torsoGroup.add(guofengOutfit);
+
+  // Imperial High-Waisted Ruqun (齐胸襦裙) Bodice + Wide Flowing Pleated Ceremonial Skirt!
+  const hfBodice = new THREE.Mesh(new THREE.CylinderGeometry(17.4, 15.2, 42, 24), guofengMat);
+  hfBodice.position.y = 35;
+  hfBodice.scale.set(1.06, 1, 0.8);
+  guofengOutfit.add(hfBodice);
+
+  const hfSkirt = new THREE.Mesh(new THREE.CylinderGeometry(16.2, 46, 106, 32, 1, true), guofengMat);
+  hfSkirt.position.y = -38;
+  guofengOutfit.add(hfSkirt);
+
+  // Glowing Jade-Cyan High-Waist Satin Sash & Long Trailing Silk Ribbons (玉青飘带)
+  const jadeSash = new THREE.Mesh(new THREE.TorusGeometry(16.8, 2.4, 10, 36), jadeSilkMat);
+  jadeSash.rotation.x = Math.PI / 2;
+  jadeSash.position.y = 22;
+  guofengOutfit.add(jadeSash);
+
+  for (const sx of [-7.5, 7.5]) {
+    const ribbon = new THREE.Mesh(new THREE.BoxGeometry(4.2, 74, 1.2), jadeSilkMat);
+    ribbon.position.set(sx, -16, 16.5);
+    ribbon.rotation.z = sx * 0.015;
+    guofengOutfit.add(ribbon);
+  }
+
+  // Dunhuang Floating Golden Fairy Shawl (飞天披帛) arching majestically behind her shoulders!
+  const piboArc = new THREE.Mesh(new THREE.TorusGeometry(36, 2.2, 10, 40, Math.PI * 1.18), goldMat);
+  piboArc.position.set(0, 58, -14);
+  piboArc.rotation.z = -Math.PI * 0.09;
+  guofengOutfit.add(piboArc);
+
+  // Neck (shared across all outfits)
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 6.8, 16, 16), skinMat);
   neck.position.set(0, 62, 0);
   torsoGroup.add(neck);
@@ -361,8 +583,8 @@ export function buildGiantDiva(scene) {
   }
   headGroup.add(backHairGroup);
 
-  // Sparkling Golden & Diamond Superstar Diva Tiara / Crown!
-  const tiaraGroup = new THREE.Group();
+  // 1. OPERA HEADPIECE: Sparkling Golden & Diamond Superstar Diva Tiara / Crown!
+  const tiaraGroup = registerOutfitPart('opera', new THREE.Group());
   tiaraGroup.position.set(0, 19.5, 4.5);
   tiaraGroup.rotation.x = -0.18;
   const tiaraBand = new THREE.Mesh(new THREE.TorusGeometry(11.5, 1.15, 8, 28, Math.PI * 1.15), goldMat);
@@ -370,7 +592,6 @@ export function buildGiantDiva(scene) {
   tiaraBand.rotation.z = -Math.PI * 0.08;
   tiaraGroup.add(tiaraBand);
 
-  // 5 glittering crown spires with diamond star gems
   for (let i = -2; i <= 2; i++) {
     const a = i * 0.42;
     const h = 10.5 - Math.abs(i) * 2.4;
@@ -383,6 +604,53 @@ export function buildGiantDiva(scene) {
     tiaraGroup.add(gem);
   }
   headGroup.add(tiaraGroup);
+
+  // 2. DISCO HEADPIECE: Floating Holographic Neon Mirrorball Halo & Star Band!
+  const discoHead = registerOutfitPart('disco', new THREE.Group());
+  const discoHalo = new THREE.Mesh(new THREE.TorusGeometry(24, 1.2, 10, 40), cyanNeonMat);
+  discoHalo.position.set(0, 10, -10);
+  discoHead.add(discoHalo);
+  const mirrorBallCrown = new THREE.Mesh(new THREE.IcosahedronGeometry(7.2, 1), discoMat);
+  mirrorBallCrown.position.set(0, 27, 0);
+  discoHead.add(mirrorBallCrown);
+  headGroup.add(discoHead);
+
+  // 3. JAZZ HEADPIECE: Chic 1930s Pearl & Crimson Plume Fascinator Headband!
+  const jazzHead = registerOutfitPart('jazz', new THREE.Group());
+  const jazzBand = new THREE.Mesh(new THREE.TorusGeometry(16.2, 1.35, 8, 32), goldMat);
+  jazzBand.rotation.x = Math.PI / 2 + 0.25;
+  jazzBand.position.set(0, 14, 2);
+  jazzHead.add(jazzBand);
+  for (let p = 0; p < 3; p++) {
+    const plume = new THREE.Mesh(new THREE.ConeGeometry(3.2, 19, 6), p === 1 ? whiteFeatherMat : neonPinkMat);
+    plume.position.set(13 + p * 2.8, 22 + p * 1.5, 4);
+    plume.rotation.z = -0.45 - p * 0.18;
+    jazzHead.add(plume);
+  }
+  headGroup.add(jazzHead);
+
+  // 4. GUOFENG HEADPIECE: Ornate Golden Imperial Phoenix Crown (凤冠步摇)!
+  const gfHead = registerOutfitPart('guofeng', new THREE.Group());
+  const gfCrown = new THREE.Mesh(new THREE.CylinderGeometry(14, 12, 8.5, 16, 1, true), goldMat);
+  gfCrown.position.set(0, 21, 1);
+  gfHead.add(gfCrown);
+  const gfCenterFan = new THREE.Mesh(new THREE.CircleGeometry(13, 18, 0, Math.PI), goldMat);
+  gfCenterFan.position.set(0, 23, 4);
+  gfHead.add(gfCenterFan);
+  const gfJadeGem = new THREE.Mesh(new THREE.OctahedronGeometry(4.2, 0), jadeSilkMat);
+  gfJadeGem.position.set(0, 27, 6);
+  gfHead.add(gfJadeGem);
+  // Long Golden Hairpin Tassels (步摇流苏) dangling on both sides!
+  for (const side of [-1, 1]) {
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 16, 8), goldMat);
+    pin.rotation.z = side * 0.65;
+    pin.position.set(side * 18, 23, 2);
+    gfHead.add(pin);
+    const tassel = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 2.2, 14, 8), jadeSilkMat);
+    tassel.position.set(side * 22, 12, 3);
+    gfHead.add(tassel);
+  }
+  headGroup.add(gfHead);
 
   // =========================================================================
   // 4. ANIMATED ARMS & SPARKLING STAGE MICROPHONE
@@ -432,7 +700,47 @@ export function buildGiantDiva(scene) {
   lGlove.position.set(-22, -28, 19);
   lGlove.rotation.z = -0.58;
   lGlove.rotation.x = -0.45;
-  leftShoulder.add(lGlove);
+  leftShoulder.add(registerOutfitPart('opera', lGlove));
+
+  // Jazz Style Long Black Satin Opera Glove on left arm
+  const lJazzGlove = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 2.9, 34, 14), blackSatinMat);
+  lJazzGlove.position.set(-21, -26, 18);
+  lJazzGlove.rotation.z = -0.58;
+  lJazzGlove.rotation.x = -0.45;
+  leftShoulder.add(registerOutfitPart('jazz', lJazzGlove));
+
+  // Guofeng Exclusive: Dramatic Flowing Crimson-Gold & Jade Water-Sleeves (飘逸水袖) on BOTH arms!
+  const lWaterSleeve = new THREE.Group();
+  const lSleeveMain = new THREE.Mesh(new THREE.ConeGeometry(14, 52, 12, 1, true), guofengMat);
+  lSleeveMain.position.set(-20, -34, 16);
+  lSleeveMain.rotation.z = -0.45;
+  const lSleeveTrail = new THREE.Mesh(new THREE.PlaneGeometry(14, 56), jadeSilkMat);
+  lSleeveTrail.position.set(-28, -56, 22);
+  lWaterSleeve.add(lSleeveMain, lSleeveTrail);
+  leftShoulder.add(registerOutfitPart('guofeng', lWaterSleeve));
+
+  const rWaterSleeve = new THREE.Group();
+  const rSleeveMain = new THREE.Mesh(new THREE.ConeGeometry(13, 44, 12, 1, true), guofengMat);
+  rSleeveMain.position.set(2, -16, 16);
+  rSleeveMain.rotation.x = -0.4;
+  const rSleeveTrail = new THREE.Mesh(new THREE.PlaneGeometry(12, 46), jadeSilkMat);
+  rSleeveTrail.position.set(-4, -36, 26);
+  rWaterSleeve.add(rSleeveMain, rSleeveTrail);
+  rightShoulder.add(registerOutfitPart('guofeng', rWaterSleeve));
+
+  // Magical Costume Quick-Change Sparkle Burst Ring!
+  const burstRingMat = new THREE.MeshBasicMaterial({
+    color: 0xffe89c,
+    transparent: true,
+    opacity: 0,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const burstRing = new THREE.Mesh(new THREE.TorusGeometry(28, 3.2, 10, 48), burstRingMat);
+  burstRing.rotation.x = Math.PI / 2;
+  burstRing.position.y = 120;
+  root.add(burstRing);
 
   // =========================================================================
   // 5. CONCERT STAGE AURA: SPOTLIGHTS, FLOATING MUSICAL NOTES & FOOTSTEP RINGS
@@ -572,12 +880,24 @@ export function buildGiantDiva(scene) {
   let pathT = 0.14; // Spawns majestically in the center of the Huangpu Bund-Lujiazui panorama!
   let appearProgress = 0;
   let walkCycle = 0;
+  let currentOutfitId = 'opera';
+  let outfitBurstTimer = 0;
   const curPos = new THREE.Vector3(100, GROUND_Y, 55);
   const nextPos = new THREE.Vector3();
   const targetSpot1Col = new THREE.Color(0xff4fa3);
   const targetSpot2Col = new THREE.Color(0xffd275);
   const targetRingCol = new THREE.Color(0xff4fa3);
   const targetGownCol = new THREE.Color(0xff4fa3);
+
+  function applyOutfitStyle(styleId) {
+    if (!outfitParts[styleId] || currentOutfitId === styleId) return;
+    currentOutfitId = styleId;
+    for (const k of Object.keys(outfitParts)) {
+      const show = k === styleId;
+      for (const obj of outfitParts[k]) obj.visible = show;
+    }
+    outfitBurstTimer = 1.0; // Trigger magical golden quick-change sparkle wave!
+  }
 
   return {
     root,
@@ -608,6 +928,26 @@ export function buildGiantDiva(scene) {
       const beatPhase = perfState.beatPhase ?? ((time * 1.5) % 1);
       const beatCount = perfState.beatCount ?? (time * 1.5);
       const trackId = perfState.trackId ?? 'opera';
+
+      // Instant Magical Couture Outfit Swap whenever song genre changes!
+      if (trackId !== currentOutfitId) {
+        applyOutfitStyle(trackId);
+      }
+      if (outfitBurstTimer > 0) {
+        outfitBurstTimer = Math.max(0, outfitBurstTimer - dt * 1.45);
+        const prog = 1 - outfitBurstTimer;
+        burstRing.position.y = 30 + prog * 195;
+        const sc = 0.8 + Math.sin(prog * Math.PI) * 1.6;
+        burstRing.scale.set(sc, sc, 1);
+        burstRingMat.opacity = Math.sin(prog * Math.PI) * 0.9;
+      } else {
+        burstRingMat.opacity = 0;
+      }
+      // Spin Disco Mirrorball Crown when in Disco mode!
+      if (trackId === 'disco') {
+        mirrorBallCrown.rotation.y += dt * 2.8;
+        discoHalo.rotation.z = time * 1.6;
+      }
 
       // Smoothly transition stage spotlights, ring & gown glow to active song genre palette!
       const meta = DIVA_TRACKS.find((t) => t.id === trackId) || DIVA_TRACKS[0];
