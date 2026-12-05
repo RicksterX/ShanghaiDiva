@@ -750,7 +750,10 @@ export class VehicleController {
       // Prevent 3rd-person camera from clipping through floor ceilings indoors (except open-air 5F terrace!)
       const relY = this.position.y - GROUND_Y;
       const floorIdx = Math.min(4, Math.max(0, Math.floor((relY + 1.0) / CLUB_GEMINI.floorH)));
-      const onOpenTerrace = floorIdx === 4 && this.position.x - CLUB_GEMINI.cx >= 1.0;
+      const onOpenTerrace =
+        floorIdx === 4 &&
+        this.position.x - CLUB_GEMINI.cx >= 1.0 &&
+        this.position.z - CLUB_GEMINI.cz > -6.0;
       if (!onOpenTerrace) {
         const ceilingY = GROUND_Y + (floorIdx + 1) * CLUB_GEMINI.floorH - 0.55;
         camY = Math.min(camY, ceilingY);

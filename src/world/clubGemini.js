@@ -818,7 +818,7 @@ export function buildClubGemini(scene) {
   root.add(roofSign);
 
   // =========================================================================
-  // 2. FLOOR SLABS (With Exact Open Stairwell Cutouts!) & SWITCHBACK STAIRS!
+  // 2. FLOOR SLABS & ENCLOSED ARCHITECTURAL STAIRWELL (封闭式楼梯间 1F–5F!)
   // =========================================================================
   const floorSlabColors = [0x2a1f1b, 0x151126, 0x100a1c, 0x0b1022, 0x1b141a];
   for (let f = 0; f < floors; f++) {
@@ -868,14 +868,113 @@ export function buildClubGemini(scene) {
     }
   }
 
-  // Build 4 Illuminated Physical Staircase Flights matching getClubGeminiFloorHeight()!
-  const stepMat = new THREE.MeshStandardMaterial({ color: 0x262438, roughness: 0.5, metalness: 0.35 });
-  const stairSigns = [
-    { f: 0, title: '↑ 2F 蹦迪舞池', sub: 'DISCO DANCEFLOOR', x: 11.4, z: -10.9, rotY: Math.PI / 2 },
-    { f: 1, title: '↑ 3F 迷宫暗室 TRANCE', sub: '138 BPM · SMOKE & BUBBLES', x: -12.6, z: -7.7, rotY: -Math.PI / 2 },
-    { f: 2, title: '↑ 4F MELODIC TECHNO', sub: 'AFTERLIFE AUDIOVISUAL', x: 11.4, z: -10.9, rotY: Math.PI / 2 },
-    { f: 3, title: '↑ 5F HARD TECHNO', sub: '& 江景露台流行现场', x: -12.6, z: -7.7, rotY: -Math.PI / 2 }
+  // --- ENCLOSED STAIRWELL CONCRETE PARTITION WALLS, DOORWAYS & 5F BULKHEAD ---
+  const stairwellWallMat = new THREE.MeshStandardMaterial({
+    color: 0x242636,
+    roughness: 0.78,
+    metalness: 0.14
+  });
+  const doorFrameMat = new THREE.MeshStandardMaterial({
+    color: 0x12141c,
+    roughness: 0.42,
+    metalness: 0.65
+  });
+  const stairCeilingLightMat = new THREE.MeshBasicMaterial({ color: 0xfff0d8 });
+
+  // 1) Center concrete dividing wall between Up (Ramp A) & Down (Ramp B) flights across Floors 1-4!
+  addLocalWall(-0.5, 0, -9.3, 19.6, floorH * 4, 0.32, stairwellWallMat, true);
+
+  // 2) 5F Rooftop Enclosed Stairwell Bulkhead (East wall, North East extension & Solid Roof over Stairwell!)
+  addLocalWall(halfW * 0.54, floorH * 4, -halfD, halfW * 0.92, floorH, 0.9, dogYellowMat, true, true);
+  addLocalWall(halfW, floorH * 4, -9.5, 0.9, floorH, 7.0, dogYellowMat, true, true);
+  const stairPenthouseRoof = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2 + 0.8, 0.55, 7.6), dogYellowMat);
+  stairPenthouseRoof.position.set(0, totalH + 0.28, -9.5);
+  stairPenthouseRoof.castShadow = true;
+  root.add(stairPenthouseRoof);
+
+  // 3) Full Floor-to-Ceiling Acoustic Separation Wall at lz = -6.0 on ALL 5 Floors with Framed Doorway Portals!
+  const doorSpecs = [
+    { f: 0, side: 'east', hallTitle: '楼梯间 STAIRS', hallSub: '↑ 2F 蹦迪 · 3F 暗室 · 4F/5F', insideTitle: '1F 清吧 LOUNGE', insideSub: '← 出口 / 往 2F ↑' },
+    { f: 1, side: 'west', hallTitle: '楼梯间 STAIRS', hallSub: '↑ 3F 迷宫 TRANCE · ↓ 1F', insideTitle: '2F 蹦迪舞池 🌈', insideSub: '进入舞池 → / 往 3F ↑' },
+    { f: 2, side: 'east', hallTitle: '楼梯间 STAIRS', hallSub: '↑ 4F MELODIC · ↓ 2F', insideTitle: '3F 迷宫暗室 TRANCE', insideSub: '进入暗室 → / 往 4F ↑' },
+    { f: 3, side: 'west', hallTitle: '楼梯间 STAIRS', hallSub: '↑ 5F HARD TECHNO & 露台', insideTitle: '4F MELODIC TECHNO', insideSub: '进入专场 → / 往 5F ↑' },
+    { f: 4, side: 'east', hallTitle: '楼梯间 STAIRS ↓', hallSub: '返回 1F–4F 各楼层', insideTitle: '5F 江景露台 & HARD TECHNO', insideSub: '走出露台流行现场 →' }
   ];
+
+  for (const ds of doorSpecs) {
+    const fy = ds.f * floorH;
+    const doorW = 3.4;
+    const doorH = 3.35;
+    const doorCx = ds.side === 'east' ? 11.9 : -12.5;
+    const doorLeft = doorCx - doorW * 0.5;
+    const doorRight = doorCx + doorW * 0.5;
+
+    // Solid acoustic wall segments left & right of doorway (collision active per-floor!)
+    const leftSpan = doorLeft - (-halfW + 0.4);
+    if (leftSpan > 0.2) {
+      addLocalWall(-halfW + 0.4 + leftSpan * 0.5, fy, -6.0, leftSpan, floorH, 0.42, stairwellWallMat, true);
+    }
+    const rightSpan = halfW - 0.4 - doorRight;
+    if (rightSpan > 0.2) {
+      addLocalWall(doorRight + rightSpan * 0.5, fy, -6.0, rightSpan, floorH, 0.42, stairwellWallMat, true);
+    }
+    // Solid header lintel above doorway (y = doorH .. floorH)
+    const lintelH = floorH - doorH;
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.2, lintelH, 0.44), stairwellWallMat);
+    lintel.position.set(doorCx, fy + doorH + lintelH * 0.5, -6.0);
+    root.add(lintel);
+
+    // Sleek dark-steel architectural doorway frame + neon accent trim
+    const accentMat = rainbowMats[ds.f % rainbowMats.length];
+    for (const sx of [-1, 1]) {
+      const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.18, doorH, 0.52), doorFrameMat);
+      jamb.position.set(doorCx + sx * (doorW * 0.5 + 0.06), fy + doorH * 0.5, -6.0);
+      root.add(jamb);
+    }
+    const frameTop = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.36, 0.16, 0.54), accentMat);
+    frameTop.position.set(doorCx, fy + doorH + 0.06, -6.0);
+    root.add(frameTop);
+
+    // Non-mirrored overhead directional sign facing INTO the Club Hall (+Z)!
+    const hallSignTex = createNeonSignTexture(ds.hallTitle, ds.hallSub, ['#38e8ff', '#ff52b8'], '#0f1222');
+    const hallSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.3, 1.05),
+      new THREE.MeshBasicMaterial({ map: hallSignTex })
+    );
+    hallSign.position.set(doorCx, fy + doorH + 0.82, -5.74);
+    root.add(hallSign);
+
+    // Non-mirrored overhead exit sign facing INSIDE the Enclosed Stairwell (-Z)!
+    const inSignTex = createNeonSignTexture(ds.insideTitle, ds.insideSub, ['#00e676', '#38e8ff'], '#0d191e');
+    const inSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.3, 1.05),
+      new THREE.MeshBasicMaterial({ map: inSignTex })
+    );
+    inSign.position.set(doorCx, fy + doorH + 0.82, -6.26);
+    inSign.rotation.y = Math.PI;
+    root.add(inSign);
+
+    // Bold Floor Level Graphic on North Stairwell Landing Wall (1F / 2F / 3F / 4F / 5F)
+    const lvlTex = createNeonSignTexture(`${ds.f + 1}F`, ds.insideTitle, ['#ffd257', '#38e8ff'], '#151828');
+    const lvlSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.6, 1.4),
+      new THREE.MeshBasicMaterial({ map: lvlTex })
+    );
+    lvlSign.position.set(doorCx, fy + 2.6, -halfD + 0.52);
+    root.add(lvlSign);
+
+    // Bright recessed ceiling strip light inside every enclosed stairwell landing!
+    const lampFixture = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.12, 0.45), stairCeilingLightMat);
+    lampFixture.position.set(doorCx, fy + floorH - 0.3, -9.4);
+    root.add(lampFixture);
+    const stairPt = new THREE.PointLight(0xffe8c8, 12, 16, 1.45);
+    stairPt.position.set(doorCx, fy + floorH - 0.65, -9.4);
+    root.add(stairPt);
+  }
+
+  // Build 4 Solid Enclosed Concrete Staircase Flights (with opaque sloped concrete undersides + neon nosing!)
+  const stepMat = new THREE.MeshStandardMaterial({ color: 0x262838, roughness: 0.58, metalness: 0.28 });
+  const stairSoffitMat = new THREE.MeshStandardMaterial({ color: 0x1d1f2d, roughness: 0.82 });
 
   for (let f = 0; f < 4; f++) {
     const isRampA = f === 0 || f === 2;
@@ -883,37 +982,33 @@ export function buildClubGemini(scene) {
     const stepsCount = 20;
     const neonMat = rainbowMats[(f + 1) % rainbowMats.length];
 
+    // Solid opaque concrete sloped underside slab (soffit) under every stair flight!
+    const rLen = Math.hypot(20.0, floorH);
+    const slopeAng = (isRampA ? -1 : 1) * Math.atan2(floorH, 20.0);
+    const soffit = new THREE.Mesh(new THREE.BoxGeometry(rLen + 0.4, 0.34, 2.95), stairSoffitMat);
+    soffit.position.set(-0.5, (f + 0.5) * floorH - 0.34, laneZ);
+    soffit.rotation.z = slopeAng;
+    root.add(soffit);
+
     for (let s = 0; s < stepsCount; s++) {
       const t = (s + 0.5) / stepsCount;
       const sx = isRampA ? 9.5 - t * 20.0 : -10.5 + t * 20.0;
       const sy = (f + t) * floorH;
-      const tread = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.28, 2.85), stepMat);
-      tread.position.set(sx, sy - 0.14, laneZ);
+      const tread = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.32, 2.9), stepMat);
+      tread.position.set(sx, sy - 0.16, laneZ);
       root.add(tread);
 
       // Glowing neon step nosing strip (makes climbing super clear & stylish!)
-      const nosing = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 2.8), neonMat);
+      const nosing = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 2.85), neonMat);
       nosing.position.set(sx + (isRampA ? 0.5 : -0.5), sy - 0.02, laneZ);
       root.add(nosing);
     }
 
-    // Sloped neon handrail alongside the staircase
-    const rLen = Math.hypot(20.0, floorH);
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(rLen, 0.12, 0.12), neonMat);
-    rail.position.set(-0.5, (f + 0.5) * floorH + 0.95, isRampA ? -9.45 : -6.25);
-    rail.rotation.z = (isRampA ? -1 : 1) * Math.atan2(floorH, 20.0);
+    // Sloped wall-mounted illuminated handrail inside the enclosed stair corridor
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(rLen, 0.1, 0.1), neonMat);
+    rail.position.set(-0.5, (f + 0.5) * floorH + 0.95, isRampA ? -9.55 : -6.32);
+    rail.rotation.z = slopeAng;
     root.add(rail);
-
-    // Glowing floor direction sign at stair entrance!
-    const sg = stairSigns[f];
-    const sTex = createNeonSignTexture(sg.title, sg.sub, ['#38e8ff', '#ff52b8'], '#120b24');
-    const sMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(3.2, 1.15),
-      new THREE.MeshBasicMaterial({ map: sTex, side: THREE.DoubleSide })
-    );
-    sMesh.position.set(sg.x, f * floorH + 2.75, sg.z);
-    sMesh.rotation.y = sg.rotY;
-    root.add(sMesh);
   }
 
   // Animated collections for update()
@@ -1516,9 +1611,8 @@ export function buildClubGemini(scene) {
     });
 
     // --- 7B. EAST HALF: OPEN-AIR RIVERVIEW SKY TERRACE + LIVE POP MUSIC STAGE! ---
-    // Transparent Glass Safety Railings around East Open-Air Terrace Perimeter (unobstructed view of Waibaidu Bridge & Lujiazui!)
-    addLocalWall(halfW, y5, 0, 0.25, 1.25, halfD * 2, glassRailMat, true);
-    addLocalWall(8.7, y5, -halfD, 14.6, 1.25, 0.25, glassRailMat, true);
+    // Transparent Glass Safety Railings around East & South Open-Air Terrace Perimeter (North side is now enclosed 5F stairwell bulkhead!)
+    addLocalWall(halfW, y5, 3.5, 0.25, 1.25, 19.0, glassRailMat, true);
     addLocalWall(8.7, y5, halfD, 14.6, 1.25, 0.25, glassRailMat, true);
 
     // Warm Golden Terrace Overhead String Lights (Festoon bulbs!)
@@ -1527,14 +1621,14 @@ export function buildClubGemini(scene) {
     root.add(terraceLight);
 
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x262832, metalness: 0.7, roughness: 0.3 });
-    for (const [px, pz] of [[2.2, -12.2], [15.4, -12.2], [2.2, 12.2], [15.4, 12.2]]) {
+    for (const [px, pz] of [[2.2, -5.2], [15.4, -5.2], [2.2, 12.2], [15.4, 12.2]]) {
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 4.4, 8), poleMat);
       pole.position.set(px, y5 + 2.2, pz);
       root.add(pole);
     }
     const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffe49e });
     for (let s = 0; s < 3; s++) {
-      const sz = -8.0 + s * 8.5;
+      const sz = -3.8 + s * 6.5;
       for (let b = 0; b <= 8; b++) {
         const t = b / 8;
         const bx = 2.4 + t * 12.8;
@@ -1571,7 +1665,7 @@ export function buildClubGemini(scene) {
     root.add(popBack);
 
     // Twin Waving Progress Pride Flags flying on the 5F Open-Air Sky Terrace waterfront corners!
-    addPrideFlagPole(halfW - 0.8, y5, -11.4, 5.4, 2.8, 1.75);
+    addPrideFlagPole(halfW - 0.8, y5, -4.6, 5.4, 2.8, 1.75);
     addPrideFlagPole(halfW - 0.8, y5, 11.4, 5.4, 2.8, 1.75);
 
     // Glowing Rainbow Pride Arch & "LOVE IS LOVE" Check-In Frame on 5F Sky Terrace North-East corner!
@@ -1580,7 +1674,7 @@ export function buildClubGemini(scene) {
         new THREE.TorusGeometry(2.1 + i * 0.16, 0.06, 8, 28, Math.PI),
         rainbowMats[i * 2]
       );
-      tArch.position.set(11.6, y5 + 0.25, -4.5);
+      tArch.position.set(6.5, y5 + 0.25, -3.2);
       root.add(tArch);
     }
 
