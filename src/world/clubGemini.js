@@ -1,6 +1,298 @@
 import * as THREE from 'three';
 import { GROUND_Y, CLUB_GEMINI, registerCollider } from './config.js';
 
+// Helper: Rui Chen real-portrait face texture (loads ./rui-chen.jpg seamlessly!)
+function createRuiChenFaceTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+
+  function paintBase() {
+    const grad = ctx.createRadialGradient(128, 124, 16, 128, 128, 130);
+    grad.addColorStop(0, '#f2c19c');
+    grad.addColorStop(0.7, '#df9f74');
+    grad.addColorStop(1, '#c4835b');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Stylish warm fallback features (eyes, cute freckles, coral glossy lips)
+    ctx.strokeStyle = '#241816';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(80, 114);
+    ctx.quadraticCurveTo(96, 108, 112, 114);
+    ctx.moveTo(144, 114);
+    ctx.quadraticCurveTo(160, 108, 176, 114);
+    ctx.stroke();
+
+    ctx.fillStyle = '#c85848';
+    ctx.beginPath();
+    ctx.ellipse(128, 176, 19, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  paintBase();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = () => {
+    paintBase();
+    // Crop Rui Chen's real face cleanly from beneath the navy cap brim down to her chin
+    const sx = img.width * 0.49;
+    const sy = img.height * 0.275;
+    const sw = img.width * 0.235;
+    const sh = img.height * 0.145;
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(128, 128, 96, 108, 0, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(img, sx, sy, sw, sh, 24, 18, 208, 218);
+    ctx.restore();
+    tex.needsUpdate = true;
+  };
+  img.src = './rui-chen.jpg';
+  return tex;
+}
+
+// Helper: Earthy brown/olive camo cargo pants texture matching Rui Chen's poster outfit!
+function createCamoPantsTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#7c6b56';
+  ctx.fillRect(0, 0, 256, 256);
+  const blobs = ['#4d4134', '#9e8d76', '#332c24', '#665947', '#b2a188'];
+  for (let i = 0; i < 65; i++) {
+    ctx.fillStyle = blobs[i % blobs.length];
+    const x = Math.abs((Math.sin(i * 19.3) * 43758) % 1) * 256;
+    const y = Math.abs((Math.sin(i * 47.7) * 24634) % 1) * 256;
+    const rx = 14 + (i % 5) * 9;
+    const ry = 10 + (i % 4) * 7;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, (i % 6) * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 2);
+  return tex;
+}
+
+// Helper: Navy blue baseball cap front logo texture (white stylized street graffiti script!)
+function createCapLogoTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#1b2852';
+  ctx.fillRect(0, 0, 256, 128);
+  ctx.strokeStyle = '#f4f7ff';
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  // Stylized graffiti-script street logo on cap crown
+  ctx.beginPath();
+  ctx.moveTo(48, 76);
+  ctx.bezierCurveTo(72, 34, 110, 88, 132, 46);
+  ctx.bezierCurveTo(154, 84, 186, 36, 210, 72);
+  ctx.moveTo(82, 92);
+  ctx.lineTo(176, 42);
+  ctx.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Helper: Build 3D Rui Chen — Club Gemini's Iconic Street-Chic Beauty Bouncer & Ticket Checker!
+function buildRuiChenBouncer() {
+  const fig = new THREE.Group();
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe3a882, roughness: 0.5 });
+  const blackTopMat = new THREE.MeshStandardMaterial({ color: 0x131318, roughness: 0.55 });
+  const creamSweatMat = new THREE.MeshStandardMaterial({ color: 0xede5d8, roughness: 0.78 });
+  const camoMat = new THREE.MeshStandardMaterial({ map: createCamoPantsTexture(), roughness: 0.78 });
+  const navyCapMat = new THREE.MeshStandardMaterial({ color: 0x1b2852, roughness: 0.62 });
+  const capLogoMat = new THREE.MeshStandardMaterial({ map: createCapLogoTexture(), roughness: 0.55 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x1b1514, roughness: 0.45 });
+  const furBagMat = new THREE.MeshStandardMaterial({ color: 0x121216, roughness: 0.92 });
+  const faceMat = new THREE.MeshStandardMaterial({ map: createRuiChenFaceTexture(), roughness: 0.48 });
+
+  // --- LOWER BODY: EARTHY CAMO CARGO PANTS & SNEAKERS ---
+  const hipBase = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.185, 0.22, 14), camoMat);
+  hipBase.scale.set(1.06, 1, 0.82);
+  hipBase.position.y = 0.88;
+  fig.add(hipBase);
+
+  for (const sx of [-1, 1]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.082, 0.80, 12), camoMat);
+    leg.position.set(sx * 0.105, 0.44, 0);
+    leg.castShadow = true;
+    fig.add(leg);
+    // Cargo side pocket detail
+    const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.16, 0.12), camoMat);
+    pocket.position.set(sx * 0.17, 0.54, 0.01);
+    fig.add(pocket);
+    // White streetwear sneaker
+    const shoe = new THREE.Mesh(
+      new THREE.BoxGeometry(0.11, 0.09, 0.23),
+      new THREE.MeshStandardMaterial({ color: 0xedeae4, roughness: 0.5 })
+    );
+    shoe.position.set(sx * 0.105, 0.045, 0.04);
+    fig.add(shoe);
+  }
+
+  // --- ICONIC CREAM SWEATSHIRT TIED AROUND HER WAIST (with front knotted sleeves!) ---
+  const waistWrap = new THREE.Mesh(new THREE.TorusGeometry(0.188, 0.068, 10, 18), creamSweatMat);
+  waistWrap.rotation.x = Math.PI / 2;
+  waistWrap.scale.set(1.05, 0.88, 1.15);
+  waistWrap.position.y = 0.92;
+  fig.add(waistWrap);
+
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 8), creamSweatMat);
+  knot.position.set(0.02, 0.91, 0.20);
+  fig.add(knot);
+  for (const sx of [-1, 1]) {
+    const sleeveDrape = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.036, 0.34, 8), creamSweatMat);
+    sleeveDrape.position.set(sx * 0.09, 0.74, 0.19);
+    sleeveDrape.rotation.z = sx * 0.22;
+    sleeveDrape.rotation.x = -0.12;
+    fig.add(sleeveDrape);
+  }
+
+  // --- UPPER BODY: BLACK KEYHOLE HALTER TANK TOP (with signature vertical chest cutout!) ---
+  const torsoGroup = new THREE.Group();
+  torsoGroup.position.y = 1.24;
+  fig.add(torsoGroup);
+
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.162, 0.142, 0.48, 14), blackTopMat);
+  torso.scale.set(1.04, 1, 0.74);
+  torso.castShadow = true;
+  torsoGroup.add(torso);
+
+  // Subtle curved halter neckline & signature vertical skin keyhole cutout down center chest!
+  const keyholeSkin = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.21, 0.04), skinMat);
+  keyholeSkin.position.set(0, 0.09, 0.115);
+  torsoGroup.add(keyholeSkin);
+
+  // Bare sculpted shoulders & neck
+  const shoulders = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.165, 0.11, 12), skinMat);
+  shoulders.position.set(0, 0.27, 0);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.062, 0.11, 10), skinMat);
+  neck.position.set(0, 0.35, 0.01);
+  torsoGroup.add(shoulders, neck);
+
+  // --- FLUFFY BLACK FAUX-FUR SHOULDER BAG ON LEFT SHOULDER! ---
+  const bagStrap = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.014, 6, 16), blackTopMat);
+  bagStrap.rotation.y = Math.PI / 2;
+  bagStrap.position.set(-0.20, 0.08, 0.0);
+  torsoGroup.add(bagStrap);
+  const bagCenter = new THREE.Vector3(-0.23, -0.14, -0.02);
+  const bagCore = new THREE.Mesh(new THREE.SphereGeometry(0.135, 10, 10), furBagMat);
+  bagCore.position.copy(bagCenter);
+  torsoGroup.add(bagCore);
+  for (let p = 0; p < 7; p++) {
+    const a = (p / 7) * Math.PI * 2;
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 8), furBagMat);
+    puff.position.set(bagCenter.x + Math.cos(a) * 0.08, bagCenter.y + Math.sin(a) * 0.08, bagCenter.z + (p % 2 ? 0.05 : -0.05));
+    torsoGroup.add(puff);
+  }
+
+  // --- HEAD, REAL PORTRAIT FACE, FLOWING DARK HAIR & NAVY BLUE BASEBALL CAP! ---
+  const headGroup = new THREE.Group();
+  headGroup.position.set(0, 0.50, 0.01);
+  torsoGroup.add(headGroup);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.138, 16, 14), skinMat);
+  head.scale.set(0.94, 1.05, 0.96);
+  head.castShadow = true;
+  headGroup.add(head);
+
+  const facePlate = new THREE.Mesh(
+    new THREE.SphereGeometry(0.139, 16, 14, -Math.PI * 0.4, Math.PI * 0.8, Math.PI * 0.2, Math.PI * 0.62),
+    faceMat
+  );
+  facePlate.scale.set(0.95, 1.05, 0.98);
+  facePlate.rotation.y = Math.PI / 2;
+  headGroup.add(facePlate);
+
+  // Flowing long straight dark-brown/black hair cascading down her back & framing shoulders!
+  const backHair = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.175, 0.46, 12, 1, false, Math.PI * 0.65, Math.PI * 0.7), hairMat);
+  backHair.position.set(0, -0.18, -0.04);
+  headGroup.add(backHair);
+  for (const sx of [-1, 1]) {
+    const sideLock = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.026, 0.40, 8), hairMat);
+    sideLock.position.set(sx * 0.125, -0.16, 0.01);
+    sideLock.rotation.z = sx * 0.14;
+    headGroup.add(sideLock);
+  }
+
+  // Iconic Navy Blue Baseball Cap + Curved Brim + White Graffiti Front Logo!
+  const capCrown = new THREE.Mesh(
+    new THREE.SphereGeometry(0.148, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.54),
+    navyCapMat
+  );
+  capCrown.position.set(0, 0.03, -0.005);
+  headGroup.add(capCrown);
+
+  const capLogo = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.068), capLogoMat);
+  capLogo.position.set(0, 0.095, 0.136);
+  capLogo.rotation.x = -0.28;
+  headGroup.add(capLogo);
+
+  const capBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 0.018, 14, 1, false, -Math.PI * 0.42, Math.PI * 0.84), navyCapMat);
+  capBrim.position.set(0, 0.042, 0.095);
+  capBrim.rotation.x = 0.12;
+  headGroup.add(capBrim);
+
+  // --- ARMS: LEFT HAND CONFIDENTLY ON HIP | RIGHT HAND HOLDING GLOWING TICKET SCANNER! ---
+  const leftArm = new THREE.Group();
+  leftArm.position.set(-0.21, 0.18, 0);
+  const laUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.24, 8), skinMat);
+  laUpper.position.set(-0.04, -0.11, 0);
+  laUpper.rotation.z = -0.35;
+  const laLower = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.032, 0.24, 8), skinMat);
+  laLower.position.set(-0.02, -0.26, 0.06);
+  laLower.rotation.z = 0.65;
+  laLower.rotation.x = -0.3;
+  leftArm.add(laUpper, laLower);
+  torsoGroup.add(leftArm);
+
+  const rightArm = new THREE.Group();
+  rightArm.position.set(0.21, 0.18, 0);
+  const raMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.036, 0.48, 8), skinMat);
+  raMesh.position.y = -0.23;
+  rightArm.add(raMesh);
+
+  // Handheld Electronic QR Ticket Scanner + Pulsing Green Scan Beam!
+  const scannerBody = new THREE.Mesh(
+    new THREE.BoxGeometry(0.08, 0.14, 0.05),
+    new THREE.MeshStandardMaterial({ color: 0x161a24, metalness: 0.6, roughness: 0.3 })
+  );
+  scannerBody.position.set(0, -0.49, 0.06);
+  scannerBody.rotation.x = -Math.PI * 0.35;
+  const scanBeamMat = new THREE.MeshBasicMaterial({
+    color: 0x18ff72,
+    transparent: true,
+    opacity: 0.0,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const scanBeam = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.65, 8, 1, true), scanBeamMat);
+  scanBeam.rotation.x = -Math.PI * 0.5;
+  scanBeam.position.set(0, -0.50, 0.42);
+  rightArm.add(scannerBody, scanBeam);
+  torsoGroup.add(rightArm);
+
+  fig.scale.setScalar(1.06);
+  return { group: fig, torsoGroup, headGroup, rightArm, leftArm, scanBeamMat };
+}
+
 // Helper: crisp Progress Pride Flag texture (6 rainbow stripes + inclusive trans/BIPOC chevron!)
 function createProgressPrideFlagTexture() {
   const c = document.createElement('canvas');
@@ -774,6 +1066,117 @@ export function buildClubGemini(scene) {
     const archTop = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.2, 6.8 + offset * 2), rainbowMats[i]);
     archTop.position.set(halfW + 0.65, 4.45 + offset * 0.5, 0);
     root.add(archTop);
+  }
+
+  // =========================================================================
+  // 1B. RUI CHEN BEAUTY BOUNCER CHECK-IN PODIUM & NIGHTTIME LONG QUEUE!
+  //     (美女保安 Rui Chen 门口检票 + 每晚红丝绒长队循环检票入场!)
+  // =========================================================================
+  const ruiChen = buildRuiChenBouncer();
+  ruiChen.group.position.set(halfW + 4.4, 0.22, 2.55);
+  ruiChen.group.rotation.y = Math.PI * 0.62; // Facing East-North-East toward approaching queue & player!
+  root.add(ruiChen.group);
+
+  // Sleek VIP Check-In Podium beside Rui Chen + Glowing "THE NAUGHTY LIST · RUI CHEN" Poster Display!
+  const podiumBox = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 1.35), dogDarkMat);
+  podiumBox.position.set(halfW + 4.5, 0.79, 3.85);
+  const podiumTrim = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.08, 1.42), rainbowMats[0]);
+  podiumTrim.position.set(halfW + 4.5, 1.38, 3.85);
+  const tabletGlow = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.45, 0.34),
+    new THREE.MeshBasicMaterial({ color: 0x38f0ff })
+  );
+  tabletGlow.rotation.x = -Math.PI / 2 + 0.25;
+  tabletGlow.position.set(halfW + 4.5, 1.44, 3.78);
+  root.add(podiumBox, podiumTrim, tabletGlow);
+
+  // Illuminated Event Poster Stand featuring Rui Chen's real uploaded poster right beside the check-in desk!
+  const posterTex = new THREE.TextureLoader().load('./rui-chen.jpg');
+  posterTex.colorSpace = THREE.SRGBColorSpace;
+  const posterFrame = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.35, 1.62), dogDarkMat);
+  posterFrame.position.set(halfW + 4.6, 1.42, 5.45);
+  posterFrame.rotation.y = -0.32;
+  const posterFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.48, 2.2),
+    new THREE.MeshStandardMaterial({
+      map: posterTex,
+      emissiveMap: posterTex,
+      emissive: new THREE.Color(0xffffff),
+      emissiveIntensity: 0.45,
+      roughness: 0.3
+    })
+  );
+  posterFace.position.set(0.10, 0, 0);
+  posterFace.rotation.y = Math.PI / 2;
+  posterFrame.add(posterFace);
+  root.add(posterFrame);
+
+  // Dedicated Warm Spotlight illuminating Rui Chen & Check-in Podium at night!
+  const bouncerSpot = new THREE.PointLight(0xffe0c2, 16, 14, 1.4);
+  bouncerSpot.position.set(halfW + 5.4, 3.6, 2.8);
+  root.add(bouncerSpot);
+
+  // Velvet Rope Stanchions & 16-Person Dynamic Nighttime Club Queue (appears every evening/night!)
+  const nightQueueGroup = new THREE.Group();
+  root.add(nightQueueGroup);
+
+  const goldPostMat = new THREE.MeshStandardMaterial({ color: 0xffd268, metalness: 0.88, roughness: 0.22 });
+  const velvetRopeMat = new THREE.MeshStandardMaterial({ color: 0xc91438, roughness: 0.72 });
+  const stanchionPts = [
+    [halfW + 6.4, 3.6], [halfW + 9.4, 3.6], [halfW + 12.6, 3.8],
+    [halfW + 14.2, 6.4], [halfW + 14.2, 9.6], [halfW + 14.2, 12.8]
+  ];
+  for (let i = 0; i < stanchionPts.length; i++) {
+    const [sx, sz] = stanchionPts[i];
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.05, 8), goldPostMat);
+    post.position.set(sx, 0.74, sz);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.08, 10), goldPostMat);
+    base.position.set(sx, 0.26, sz);
+    nightQueueGroup.add(post, base);
+
+    if (i < stanchionPts.length - 1) {
+      const [nx, nz] = stanchionPts[i + 1];
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(sx, 1.12, sz),
+        new THREE.Vector3((sx + nx) * 0.5, 0.84, (sz + nz) * 0.5),
+        new THREE.Vector3(nx, 1.12, nz)
+      ]);
+      const rope = new THREE.Mesh(new THREE.TubeGeometry(curve, 10, 0.032, 6, false), velvetRopeMat);
+      nightQueueGroup.add(rope);
+    }
+  }
+
+  // Winding Nighttime Queue Path leading right up to Rui Chen's Ticket Scanner -> then into Club Gemini 1F!
+  const queueSlots = [];
+  // Slot 0: walking inside 1F doorway after getting scanned!
+  // Slot 1: right in front of Rui Chen getting QR ticket scanned!
+  // Slots 2..16: long lively club queue snaking East & South along the velvet ropes!
+  queueSlots.push({ x: halfW - 1.5, z: 0.9, rotY: -Math.PI * 0.5 }); // Entering 1F!
+  queueSlots.push({ x: halfW + 5.6, z: 1.9, rotY: -Math.PI * 0.42 }); // Getting scanned by Rui Chen!
+  for (let k = 0; k < 5; k++) {
+    queueSlots.push({ x: halfW + 7.2 + k * 1.45, z: 2.25 + (k % 2) * 0.16, rotY: -Math.PI * 0.5 });
+  }
+  for (let k = 0; k < 9; k++) {
+    queueSlots.push({ x: halfW + 13.0 + (k % 2) * 0.35, z: 4.1 + k * 1.18, rotY: Math.PI });
+  }
+
+  const phoneGlowMat = new THREE.MeshBasicMaterial({ color: 0x9cf4ff });
+  const queueColors = [0xff2e97, 0x38e8ff, 0xffbe2e, 0x9b5de5, 0x22c55e, 0xf97316, 0xec4899, 0xe2e8f0];
+  const queueSkins = [0xf2caa8, 0xe2b08a, 0xc98f60, 0xf5d4b6, 0xd49d72];
+  const queueGuests = [];
+
+  for (let i = 0; i < queueSlots.length - 1; i++) {
+    const guest = createClubFigure(
+      queueColors[i % queueColors.length],
+      i % 2 === 0 ? 0x161822 : 0x2a2238,
+      queueSkins[i % queueSkins.length]
+    );
+    // Glowing smartphone in right hand (showing QR ticket when approaching Rui Chen!)
+    const phone = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.13, 0.02), phoneGlowMat);
+    phone.position.set(0, -0.52, 0.05);
+    guest.rightArm.add(phone);
+    nightQueueGroup.add(guest.group);
+    queueGuests.push({ fig: guest, slotOffset: i, phase: i * 0.75 });
   }
 
   // Giant Illuminated Neon Marquee Signs: "JR LIFESTYLE · CLUB GEMINI ♊" (Front Entrance + Rooftop!)
@@ -1757,7 +2160,7 @@ export function buildClubGemini(scene) {
 
   return {
     group: root,
-    update(dt, time, beatEnergy = 0.5) {
+    update(dt, time, beatEnergy = 0.5, nightFactor = 0.85, playerPos = null) {
       // 1. Exterior happy dog tail gentle wag + Waving Progress Pride Flags in the Huangpu breeze!
       tailPivot.rotation.z = Math.sin(time * 2.4) * 0.14;
       for (let i = 0; i < wavingFlags.length; i++) {
@@ -1769,6 +2172,84 @@ export function buildClubGemini(scene) {
           pos.setZ(v, Math.sin(vx * 2.1 - time * 5.2 + wf.phase) * 0.14 * (vx / 3.2));
         }
         pos.needsUpdate = true;
+      }
+
+      // 1B. Rui Chen Beauty Bouncer Ticket-Checking Animation & Nighttime Long Club Queue!
+      const isNightQueueTime = nightFactor > 0.32;
+      nightQueueGroup.visible = isNightQueueTime;
+      bouncerSpot.intensity = THREE.MathUtils.lerp(4, 18, nightFactor);
+
+      // Subtle cool club groove sway for Rui Chen
+      ruiChen.torsoGroup.position.y = 1.24 + Math.sin(time * 3.8) * 0.025;
+      ruiChen.torsoGroup.rotation.z = Math.sin(time * 1.9) * 0.04;
+
+      if (isNightQueueTime) {
+        // Every 5.4s a guest gets scanned by Rui Chen, walks inside 1F, and the whole 15-person queue advances!
+        const cyclePeriod = 5.4;
+        const cycleCount = Math.floor(time / cyclePeriod);
+        const phase = (time % cyclePeriod) / cyclePeriod;
+        // Phase 0.00..0.48: Rui Chen scans front guest's QR ticket (green laser beam flashes!)
+        // Phase 0.48..0.95: Front guest walks into Club Gemini 1F & entire line steps forward 1 slot!
+        const isScanning = phase > 0.12 && phase < 0.44;
+        const moveT = phase > 0.48 ? Math.min(1, (phase - 0.48) / 0.44) : 0;
+        const smoothMove = moveT * moveT * (3 - 2 * moveT);
+
+        // Animate Rui Chen lifting scanner & flashing green QR scan beam, then waving guest in!
+        if (isScanning) {
+          ruiChen.rightArm.rotation.x = -1.15 + Math.sin(time * 8) * 0.08;
+          ruiChen.scanBeamMat.opacity = 0.35 + Math.sin(time * 24) * 0.25;
+        } else if (phase >= 0.44 && phase < 0.68) {
+          // Friendly wave ushering the guest inside!
+          ruiChen.rightArm.rotation.x = -1.45;
+          ruiChen.rightArm.rotation.z = -0.35 + Math.sin(time * 12) * 0.22;
+          ruiChen.scanBeamMat.opacity = 0;
+        } else {
+          ruiChen.rightArm.rotation.x = -0.35 + Math.sin(time * 2.2) * 0.08;
+          ruiChen.rightArm.rotation.z = 0;
+          ruiChen.scanBeamMat.opacity = 0;
+        }
+
+        const totalSlots = queueSlots.length - 1;
+        for (let i = 0; i < queueGuests.length; i++) {
+          const qg = queueGuests[i];
+          const curSlotIdx = ((qg.slotOffset - cycleCount) % totalSlots + totalSlots) % totalSlots;
+          // curSlotIdx = 0 is right in front of Rui Chen (slot 1 -> advances to slot 0 entering door!)
+          const fromSlot = queueSlots[curSlotIdx + 1];
+          const toSlot = queueSlots[curSlotIdx];
+
+          const gx = THREE.MathUtils.lerp(fromSlot.x, toSlot.x, smoothMove);
+          const gz = THREE.MathUtils.lerp(fromSlot.z, toSlot.z, smoothMove);
+          const gyaw = THREE.MathUtils.lerp(fromSlot.rotY, toSlot.rotY, smoothMove);
+          const walkingBob = moveT > 0 && moveT < 1 ? Math.abs(Math.sin(time * 10 + qg.phase)) * 0.08 : 0;
+
+          qg.fig.group.position.set(gx, 0.22 + walkingBob, gz);
+          qg.fig.group.rotation.y = gyaw;
+
+          // Front guest raises glowing phone QR ticket for Rui Chen to scan!
+          if (curSlotIdx === 0 && phase < 0.50) {
+            qg.fig.rightArm.rotation.x = -1.25;
+            qg.fig.leftArm.rotation.x = -0.15;
+          } else {
+            qg.fig.rightArm.rotation.x = Math.sin(time * 2.5 + qg.phase) * 0.14 - 0.35;
+            qg.fig.leftArm.rotation.x = Math.cos(time * 2.1 + qg.phase) * 0.12;
+          }
+        }
+      } else {
+        // Daytime: Rui Chen stands coolly on duty & turns head gently toward nearby player!
+        ruiChen.rightArm.rotation.x = -0.25 + Math.sin(time * 1.8) * 0.06;
+        ruiChen.rightArm.rotation.z = 0;
+        ruiChen.scanBeamMat.opacity = 0;
+      }
+
+      // Friendly head turn when player walks right up to Rui Chen!
+      if (playerPos) {
+        const dx = playerPos.x - (cx + halfW + 4.4);
+        const dz = playerPos.z - (cz + 2.55);
+        if (Math.hypot(dx, dz) < 10) {
+          ruiChen.headGroup.rotation.y = THREE.MathUtils.clamp(Math.atan2(dx, dz) - Math.PI * 0.62, -0.65, 0.65);
+        } else {
+          ruiChen.headGroup.rotation.y = Math.sin(time * 0.9) * 0.22;
+        }
       }
 
       // 2. 2F Disco RGB Floor Tiles + Spinning Mirrorball + Dancers!

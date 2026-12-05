@@ -142,7 +142,7 @@ function animate() {
   const clubZone = getClubGeminiZone(controller.position.x, controller.position.y, controller.position.z);
   const distToClub = Math.hypot(controller.position.x - CLUB_GEMINI.cx, controller.position.z - CLUB_GEMINI.cz);
   const clubBeat = clubAudio.update(dt, clubZone?.id ?? null, distToClub, giantDiva.isActive());
-  clubGemini.update(dt, elapsed, clubBeat);
+  clubGemini.update(dt, elapsed, clubBeat, nightFactor, controller.position);
 
   // Update Shanghai Hongqiao International Airport (live airliner takeoffs, landings & ATC radar!)
   hongqiaoAirport.update(dt, elapsed, nightFactor, controller.position);
