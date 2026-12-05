@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GROUND_Y, getRiverBanks } from './config.js';
+import { GROUND_Y, getRiverBanks, BUND_PIER } from './config.js';
 
 const AMBIENT_LINES = [
   '哇，外滩夜景真好看呀！',
@@ -688,54 +688,86 @@ export function buildPedestrians(scene, soundEngine) {
     if (route === 'bund') {
       const z = -260 + t * 580;
       const { west } = getRiverBanks(z);
-      return { x: west - lateralOffset, z };
+      // STRICTLY on Bund Promenade [4..17] or Heritage Sidewalk [46..52] (roadway is [21..43]!)
+      return { x: west - lateralOffset, z, y: GROUND_Y };
     }
     if (route === 'binjiang') {
       const z = -240 + t * 540;
       const { east } = getRiverBanks(z);
-      return { x: east + lateralOffset, z };
+      // STRICTLY on Binjiang Waterfront Park [5..22] or East Sidewalk [52..57] (roadway is [27..49]!)
+      return { x: east + lateralOffset, z, y: GROUND_Y };
     }
     if (route === 'nanjing') {
-      const x = -210 - t * 540;
+      const x = -215 - t * 530;
+      // STRICTLY on North (-46.8) or South (-73.2) raised granite sidewalks (roadway is [-71..-49]!)
       const z = -60 + lateralOffset;
-      return { x, z };
+      return { x, z, y: GROUND_Y };
     }
     if (route === 'lujiazui') {
       const a = t * Math.PI * 2;
-      const r = 46 + lateralOffset;
-      return { x: 285 + Math.cos(a) * r, z: -35 + Math.sin(a) * r };
+      // STRICTLY inside Central Park Garden [20..32] or Outer Sidewalk [58..62] (roadway is [36..55]!)
+      const r = lateralOffset;
+      return { x: 285 + Math.cos(a) * r, z: -35 + Math.sin(a) * r, y: GROUND_Y };
     }
-    const x = 285 + t * 440;
-    const z = -35 + t * 195 + lateralOffset;
-    return { x, z };
+    if (route === 'pier') {
+      // Tourists strolling & waiting for shuttle cruise boats on The Bund Floating Pier!
+      const z = BUND_PIER.z - 21 + t * 42;
+      const { west } = getRiverBanks(z);
+      return { x: west + lateralOffset, z, y: BUND_PIER.deckY };
+    }
+    // Century Avenue: STRICTLY on outer pedestrian sidewalks (±17..±20m from 28m roadway!)
+    const dx = 635;
+    const dz = 285;
+    const len = Math.hypot(dx, dz);
+    const nx = -dz / len;
+    const nz = dx / len;
+    const x = 315 + t * 410 + nx * lateralOffset;
+    const z = -22 + t * 184 + nz * lateralOffset;
+    return { x, z, y: GROUND_Y };
   }
 
-  // Spawn 115 HD Muscular Pedestrians across Shanghai with all 6 skin tones!
+  // Spawn 124 HD Muscular Pedestrians STRICTLY on sidewalks, promenades, gardens & Bund Pier (ZERO in road lanes!)
   let idx = 0;
-  for (let i = 0; i < 42; i++) {
-    const t = (i / 42 + Math.random() * 0.02) % 1;
-    const lat = i % 3 === 0 ? 10 + Math.random() * 10 : 23 + Math.random() * 21;
+  // 1. The Bund Waterfront Promenade & Heritage Sidewalk (40 pedestrians)
+  for (let i = 0; i < 40; i++) {
+    const t = (i / 40 + Math.random() * 0.02) % 1;
+    // 70% on wide Bund viewing promenade (west - 5..17), 30% on heritage building sidewalk (west - 46..51)
+    const lat = i % 10 < 7 ? 5 + Math.random() * 12 : 46 + Math.random() * 5;
     const p = evalRoutePos('bund', t, lat);
     spawnBuffPedestrian({ ...p, route: 'bund', t, lateralOffset: lat, index: idx++ });
   }
-  for (let i = 0; i < 30; i++) {
+  // 2. Nanjing East Road North & South Sidewalks (28 pedestrians)
+  for (let i = 0; i < 28; i++) {
     const t = Math.random();
-    const lat = (Math.random() - 0.5) * 18;
+    const side = i % 2 === 0 ? 1 : -1;
+    const lat = side * (12.4 + Math.random() * 2.2); // z = -47.6..-45.4 or -74.6..-72.4
     const p = evalRoutePos('nanjing', t, lat);
     spawnBuffPedestrian({ ...p, route: 'nanjing', t, lateralOffset: lat, index: idx++ });
   }
-  for (let i = 0; i < 25; i++) {
+  // 3. Lujiazui Binjiang Riverside Promenade & Sidewalk (24 pedestrians)
+  for (let i = 0; i < 24; i++) {
     const t = Math.random();
-    const lat = i % 2 === 0 ? 12 + Math.random() * 14 : 28 + Math.random() * 20;
+    const lat = i % 4 < 3 ? 6 + Math.random() * 15 : 52 + Math.random() * 4.5;
     const p = evalRoutePos('binjiang', t, lat);
     spawnBuffPedestrian({ ...p, route: 'binjiang', t, lateralOffset: lat, index: idx++ });
   }
-  for (let i = 0; i < 18; i++) {
+  // 4. Mingzhu Roundabout Garden / Outer Sidewalk & Century Ave Sidewalks (20 pedestrians)
+  for (let i = 0; i < 20; i++) {
     const route = i < 10 ? 'lujiazui' : 'century';
     const t = Math.random();
-    const lat = route === 'lujiazui' ? (Math.random() - 0.5) * 14 : (Math.random() - 0.5) * 20;
+    const lat =
+      route === 'lujiazui'
+        ? (i % 2 === 0 ? 22 + Math.random() * 9 : 58 + Math.random() * 3.5)
+        : (i % 2 === 0 ? 1 : -1) * (17.2 + Math.random() * 3.0);
     const p = evalRoutePos(route, t, lat);
     spawnBuffPedestrian({ ...p, route, t, lateralOffset: lat, index: idx++ });
+  }
+  // 5. Bund Cruise Pier Boarding Tourists (12 pedestrians waiting & boarding shuttle ferries!)
+  for (let i = 0; i < 12; i++) {
+    const t = (i / 12 + Math.random() * 0.05) % 1;
+    const lat = 6 + Math.random() * 11; // On the floating teak pier wharf (west + 6..17)
+    const p = evalRoutePos('pier', t, lat);
+    spawnBuffPedestrian({ ...p, route: 'pier', t, lateralOffset: lat, index: idx++ });
   }
 
   scene.add(group);
@@ -811,7 +843,8 @@ export function buildPedestrians(scene, soundEngine) {
         const ped = pedestrians[i];
 
         if (ped.state === 'walking') {
-          const stepT = (ped.walkSpeed * clampedDt) / (ped.route === 'lujiazui' ? 320 : 540);
+          const routeLen = ped.route === 'pier' ? 44 : ped.route === 'lujiazui' ? 320 : 540;
+          const stepT = (ped.walkSpeed * clampedDt) / routeLen;
           ped.t += stepT * ped.dir;
           if (ped.route === 'lujiazui') {
             ped.t = (ped.t + 1) % 1;
@@ -823,6 +856,7 @@ export function buildPedestrians(scene, soundEngine) {
           const prevX = ped.root.position.x;
           const prevZ = ped.root.position.z;
           const next = evalRoutePos(ped.route, ped.t, ped.lateralOffset);
+          const floorY = next.y ?? GROUND_Y;
 
           const dxRoute = next.x - prevX;
           const dzRoute = next.z - prevZ;
@@ -831,11 +865,11 @@ export function buildPedestrians(scene, soundEngine) {
             const step = Math.min(distRoute, ped.walkSpeed * clampedDt * 1.45);
             ped.root.position.set(
               prevX + (dxRoute / distRoute) * step,
-              GROUND_Y,
+              floorY,
               prevZ + (dzRoute / distRoute) * step
             );
           } else {
-            ped.root.position.set(next.x, GROUND_Y, next.z);
+            ped.root.position.set(next.x, floorY, next.z);
           }
 
           const mvX = ped.root.position.x - prevX;
@@ -906,10 +940,11 @@ export function buildPedestrians(scene, soundEngine) {
         } else if (ped.state === 'recovering') {
           ped.stateTimer += clampedDt;
           const prog = Math.min(1, ped.stateTimer / 0.85);
+          const recoverY = ped.route === 'pier' ? BUND_PIER.deckY : GROUND_Y;
           ped.rig.rotation.x = THREE.MathUtils.lerp(Math.PI / 2, 0, prog);
           ped.rig.rotation.z = THREE.MathUtils.lerp(ped.rig.rotation.z, 0, prog);
           ped.rig.position.y = THREE.MathUtils.lerp(0.22, 0, prog);
-          ped.root.position.y = GROUND_Y;
+          ped.root.position.y = recoverY;
           if (prog >= 1) {
             ped.rig.rotation.set(0, 0, 0);
             ped.rig.position.set(0, 0, 0);

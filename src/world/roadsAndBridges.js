@@ -8,7 +8,9 @@ import {
   getWaibaiduBridgeHeight,
   YANAN_ELEVATED,
   getYananElevatedHeight,
-  LUJIAZUI_RING
+  LUJIAZUI_RING,
+  BUND_PIER,
+  LUJIAZUI_PIER
 } from './config.js';
 import {
   createRoadTexture,
@@ -275,6 +277,126 @@ export function buildRoadsAndBridges(scene) {
   addRoadSignGantry(getRiverBanks(115).west - 32, 115, 0, '延安东路高架', 'Yanan East Rd Elevated', '← 人民广场   南浦大桥 ↑');
   addRoadSignGantry(getRiverBanks(10).east + 38, 10, 0, '陆家嘴滨江大道', 'Lujiazui Binjiang Ave', '↑ 东方明珠 / 陆家嘴环路');
   addRoadSignGantry(450, 40, Math.atan2(635, 285), '世 纪 大 道', 'Century Avenue', '↑ 陆家嘴金融城');
+
+  // =========================================================================
+  // 2C. PEDESTRIAN-VEHICLE SEPARATION GUARDRAILS & CURBS (外滩与滨江人车分流护栏)
+  // =========================================================================
+  const railMat = new THREE.MeshStandardMaterial({ color: 0xe6ecf2, roughness: 0.35, metalness: 0.65 });
+  const railPostGeo = new THREE.CylinderGeometry(0.08, 0.09, 1.05, 6);
+  const railBarGeo = new THREE.BoxGeometry(0.12, 0.14, 10.5);
+  const railSegments = [];
+  for (let z = -275; z <= 350; z += 11) {
+    // Leave clean openings at crosswalk intersections!
+    if (Math.abs(z + 210) < 16 || Math.abs(z + 60) < 16 || Math.abs(z - 40) < 16 || Math.abs(z - 165) < 16 || Math.abs(z - 320) < 16) {
+      continue;
+    }
+    const { west, east } = getRiverBanks(z);
+    // Bund Promenade <-> Zhongshan East 1st Rd east curb & west sidewalk curb
+    railSegments.push({ x: west - 20.6, z });
+    railSegments.push({ x: west - 43.4, z });
+    // Binjiang Promenade <-> Binjiang Ave curb
+    railSegments.push({ x: east + 26.6, z });
+  }
+  const railPostInst = new THREE.InstancedMesh(railPostGeo, railMat, railSegments.length);
+  const railBarInst = new THREE.InstancedMesh(railBarGeo, railMat, railSegments.length);
+  const rDummy = new THREE.Object3D();
+  railSegments.forEach((seg, i) => {
+    rDummy.position.set(seg.x, GROUND_Y + 0.52, seg.z);
+    rDummy.rotation.set(0, 0, 0);
+    rDummy.updateMatrix();
+    railPostInst.setMatrixAt(i, rDummy.matrix);
+    rDummy.position.set(seg.x, GROUND_Y + 0.92, seg.z);
+    rDummy.updateMatrix();
+    railBarInst.setMatrixAt(i, rDummy.matrix);
+  });
+  group.add(railPostInst, railBarInst);
+
+  // =========================================================================
+  // 2D. BUND CRUISE PIER & LUJIAZUI SHUTTLE PIER (外滩观光游船码头 & 陆家嘴对岸接驳码头!)
+  // =========================================================================
+  const pierDeckMat = new THREE.MeshStandardMaterial({ color: 0x6b4c32, roughness: 0.78 });
+  const pierSteelMat = new THREE.MeshStandardMaterial({ color: 0x2a3545, roughness: 0.45, metalness: 0.65 });
+  const pierGlassMat = new THREE.MeshStandardMaterial({
+    color: 0x9ce8ff,
+    emissive: 0xffd27a,
+    emissiveIntensity: 0.85,
+    roughness: 0.15,
+    metalness: 0.7,
+    transparent: true,
+    opacity: 0.85
+  });
+  const pierRoofMat = new THREE.MeshStandardMaterial({ color: 0x203044, roughness: 0.35, metalness: 0.75 });
+  const pierLampMat = new THREE.MeshStandardMaterial({ color: 0xfff0c8, emissive: 0xffc052, emissiveIntensity: 2.2 });
+
+  function buildFerryPier(side, pierZ, halfLen, titleCn, titleEn) {
+    const pg = new THREE.Group();
+    const banks = getRiverBanks(pierZ);
+    const bankX = side === 'west' ? banks.west : banks.east;
+    const towardRiver = side === 'west' ? 1 : -1;
+
+    // 1. Floating Teak-Plank Pontoon Wharf extending out into Huangpu River
+    const pontoonW = 16;
+    const pontoonL = halfLen * 2;
+    const pontoonX = bankX + towardRiver * 12;
+
+    const pontoonHull = new THREE.Mesh(new THREE.BoxGeometry(pontoonW, 1.5, pontoonL), pierSteelMat);
+    pontoonHull.position.set(pontoonX, 0.55, pierZ);
+    pontoonHull.receiveShadow = true;
+    pg.add(pontoonHull);
+
+    const teakDeck = new THREE.Mesh(new THREE.BoxGeometry(pontoonW - 0.6, 0.25, pontoonL - 0.6), pierDeckMat);
+    teakDeck.position.set(pontoonX, BUND_PIER.deckY - 0.05, pierZ);
+    teakDeck.receiveShadow = true;
+    pg.add(teakDeck);
+
+    // Covered Boarding Gangway Bridge connecting Bund Promenade to Floating Pontoon
+    const gangway = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.35, 8.2), pierDeckMat);
+    gangway.position.set(bankX + towardRiver * 2.5, 1.5, pierZ);
+    pg.add(gangway);
+
+    // Modern Architectural Terminal Waiting Canopy Pavilion on the Pier
+    const canopyW = 10.5;
+    const canopyL = 22;
+    const pavGlass = new THREE.Mesh(new THREE.BoxGeometry(canopyW - 2.5, 4.2, canopyL - 6), pierGlassMat);
+    pavGlass.position.set(pontoonX - towardRiver * 2.2, BUND_PIER.deckY + 2.1, pierZ);
+    pg.add(pavGlass);
+
+    const canopyRoof = new THREE.Mesh(new THREE.BoxGeometry(canopyW + 2.5, 0.55, canopyL + 3), pierRoofMat);
+    canopyRoof.position.set(pontoonX - towardRiver * 1.2, BUND_PIER.deckY + 4.7, pierZ);
+    pg.add(canopyRoof);
+
+    // Illuminated Pier Nameplate Signboard facing both River & Promenade!
+    const pierSignTex = createShanghaiRoadSignTexture(titleCn, titleEn, '浦江观光邮轮接驳站');
+    const pierSignMat = new THREE.MeshStandardMaterial({
+      map: pierSignTex,
+      emissiveMap: pierSignTex,
+      emissive: new THREE.Color(0xffe6a8),
+      emissiveIntensity: 0.9
+    });
+    const signBoard = new THREE.Mesh(new THREE.BoxGeometry(0.35, 2.2, 8.8), pierSignMat);
+    signBoard.position.set(pontoonX + towardRiver * 3.8, BUND_PIER.deckY + 5.8, pierZ);
+    pg.add(signBoard);
+
+    // Mooring bollards, rubber fenders & warm glowing pier lanterns along wharf edge
+    for (let dz = -halfLen + 4; dz <= halfLen - 4; dz += 10) {
+      const bollard = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.42, 0.9, 8), pierSteelMat);
+      bollard.position.set(pontoonX + towardRiver * (pontoonW * 0.5 - 0.7), BUND_PIER.deckY + 0.45, pierZ + dz);
+      pg.add(bollard);
+
+      // Warm pier lamp posts along promenade side of wharf
+      const lp = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 4.2, 6), pierSteelMat);
+      lp.position.set(pontoonX - towardRiver * (pontoonW * 0.5 - 1.2), BUND_PIER.deckY + 2.1, pierZ + dz);
+      pg.add(lp);
+      const lb = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 8), pierLampMat);
+      lb.position.set(pontoonX - towardRiver * (pontoonW * 0.5 - 1.2), BUND_PIER.deckY + 4.3, pierZ + dz);
+      pg.add(lb);
+    }
+
+    group.add(pg);
+  }
+
+  buildFerryPier('west', BUND_PIER.z, BUND_PIER.halfLength, '外滩观光码头', 'THE BUND CRUISE PIER');
+  buildFerryPier('east', LUJIAZUI_PIER.z, LUJIAZUI_PIER.halfLength, '陆家嘴游船码头', 'LUJIAZUI FERRY PIER');
 
   // =========================================================================
   // 3. NANPU CABLE-STAYED BRIDGE (南浦大桥) — Iconic Drivable Crossing!

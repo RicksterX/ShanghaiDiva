@@ -104,6 +104,18 @@ export const LUJIAZUI_RING = {
   height: 7.6
 };
 
+// Bund & Lujiazui Tourist Ferry Piers (walkable floating wharves over Huangpu River!)
+export const BUND_PIER = {
+  z: 115,
+  halfLength: 26,
+  deckY: 1.35
+};
+export const LUJIAZUI_PIER = {
+  z: 95,
+  halfLength: 24,
+  deckY: 1.35
+};
+
 // Unified ground/bridge/road height query for ground vehicles & walking
 export function getSupportHeight(x, z, currentY = GROUND_Y) {
   const nanpu = getNanpuBridgeHeight(x, z);
@@ -111,6 +123,16 @@ export function getSupportHeight(x, z, currentY = GROUND_Y) {
 
   const waibaidu = getWaibaiduBridgeHeight(x, z);
   if (waibaidu !== null) return { y: waibaidu, surface: 'bridge' };
+
+  // Bund Pier & Lujiazui Pier floating tourist wharves (walkable!)
+  if (Math.abs(z - BUND_PIER.z) <= BUND_PIER.halfLength) {
+    const west = getRiverBanks(z).west;
+    if (x >= west - 2 && x <= west + 20) return { y: BUND_PIER.deckY, surface: 'pier' };
+  }
+  if (Math.abs(z - LUJIAZUI_PIER.z) <= LUJIAZUI_PIER.halfLength) {
+    const east = getRiverBanks(z).east;
+    if (x <= east + 2 && x >= east - 20) return { y: LUJIAZUI_PIER.deckY, surface: 'pier' };
+  }
 
   // Elevated road: snap onto it if on ramp or already elevated near deck height
   const yanan = getYananElevatedHeight(x, z);
@@ -235,6 +257,28 @@ export const LANDMARKS = [
     yaw: Math.PI * 0.5,
     preferredVehicle: 'heli',
     district: '陆家嘴高空 · 环球金融中心云端'
+  },
+  {
+    id: 'bund_pier',
+    name: '外滩游船码头',
+    en: 'Bund Cruise Pier',
+    x: -116,
+    z: 102,
+    y: BUND_PIER.deckY,
+    yaw: Math.PI * 0.35,
+    preferredVehicle: 'walk',
+    district: '浦西 · 外滩观光游船码头'
+  },
+  {
+    id: 'waibaidu',
+    name: '外白渡桥',
+    en: 'Waibaidu Bridge',
+    x: -168,
+    z: -315,
+    y: GROUND_Y + 1.5,
+    yaw: Math.PI,
+    preferredVehicle: 'bike',
+    district: '苏州河 · 外白渡桥'
   }
 ];
 
@@ -246,8 +290,9 @@ export const NAMED_POIS = [
   { name: '国金中心双子塔 IFC', x: 315, z: 30 },
   { name: '震旦大厦 & 花旗大厦', x: 185, z: 10 },
   { name: '和平饭店 · 沙逊大厦', x: -206, z: -58 },
-  { name: '江海关大楼 · 大钟楼', x: -206, z: 22 },
-  { name: '浦发银行大楼 (原汇丰)', x: -206, z: 75 },
+  { name: '江海关大楼 · 大钟楼', x: -206, z: 44 },
+  { name: '浦发银行大楼 (原汇丰)', x: -206, z: 96 },
+  { name: '外滩观光游船码头', x: -120, z: 115 },
   { name: '外白渡桥 & 英雄纪念塔', x: -168, z: -335 },
   { name: '南京东路霓虹商圈', x: -420, z: -60 },
   { name: '南浦大桥', x: 45, z: 460 },
