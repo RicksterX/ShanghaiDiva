@@ -970,3 +970,183 @@ export function createPearlMastTexture() {
 
   return toTexture(c, 1, 2, true);
 }
+
+// Legendary Yan'an Elevated Interchange Bronze & Gold Embossed Dragon Pillar Texture (延安路高架龙柱!)
+export function createDragonPillarTexture() {
+  const w = 512;
+  const h = 512;
+  const c = makeCanvas(w, h);
+  const e = makeCanvas(w, h);
+  const b = makeCanvas(w, h);
+  const ctx = c.getContext('2d');
+  const eCtx = e.getContext('2d');
+  const bCtx = b.getContext('2d');
+
+  // Rich ancient bronze base with golden cloud sheen
+  const bg = ctx.createLinearGradient(0, 0, w, 0);
+  bg.addColorStop(0, '#5a3d1a');
+  bg.addColorStop(0.5, '#7c5624');
+  bg.addColorStop(1, '#5a3d1a');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  eCtx.fillStyle = '#241405';
+  eCtx.fillRect(0, 0, w, h);
+
+  bCtx.fillStyle = '#404040';
+  bCtx.fillRect(0, 0, w, h);
+
+  // Carved Chinese Auspicious Cloud Scrolls (祥云纹)
+  ctx.strokeStyle = '#d4a348';
+  eCtx.strokeStyle = '#a86e1c';
+  bCtx.strokeStyle = '#a8a8a8';
+  ctx.lineWidth = 4;
+  eCtx.lineWidth = 3;
+  bCtx.lineWidth = 5;
+  for (let row = 36; row < h; row += 68) {
+    for (let col = 24; col < w; col += 84) {
+      for (const target of [ctx, eCtx, bCtx]) {
+        target.beginPath();
+        target.arc(col, row, 18, Math.PI * 0.2, Math.PI * 1.65);
+        target.arc(col + 26, row + 6, 13, Math.PI * 0.8, Math.PI * 2.1);
+        target.stroke();
+      }
+    }
+  }
+
+  // Sweeping Spiraling Golden Chinese Dragon Body & Scales wrapping up the pillar!
+  for (let band = 0; band < 2; band++) {
+    const xOff = band * 256;
+    for (let y = 0; y < h; y += 6) {
+      const t = y / h;
+      const dx = (xOff + Math.sin(t * Math.PI * 4) * 95 + t * 256) % w;
+      const rad = 22 + Math.sin(t * Math.PI * 6) * 5;
+
+      // Golden dragon scales
+      ctx.fillStyle = y % 12 === 0 ? '#ffd870' : '#d69c32';
+      ctx.beginPath();
+      ctx.arc(dx, y, rad, 0, Math.PI * 2);
+      ctx.fill();
+
+      eCtx.fillStyle = y % 12 === 0 ? '#ffc448' : '#b8741a';
+      eCtx.beginPath();
+      eCtx.arc(dx, y, rad * 0.85, 0, Math.PI * 2);
+      eCtx.fill();
+
+      bCtx.fillStyle = '#ffffff';
+      bCtx.beginPath();
+      bCtx.arc(dx, y, rad, 0, Math.PI * 2);
+      bCtx.fill();
+    }
+  }
+
+  // Top & bottom ornate bronze capital bands
+  for (const yBand of [0, h - 34]) {
+    ctx.fillStyle = '#f0be58';
+    ctx.fillRect(0, yBand, w, 34);
+    eCtx.fillStyle = '#d9982c';
+    eCtx.fillRect(0, yBand, w, 34);
+    bCtx.fillStyle = '#ffffff';
+    bCtx.fillRect(0, yBand, w, 34);
+  }
+
+  return {
+    map: toTexture(c, 2, 2, true),
+    emissiveMap: toTexture(e, 2, 2, true),
+    bumpMap: toTexture(b, 2, 2, false)
+  };
+}
+
+// Authentic Shanghai Metro Station Signboard Texture (2号线绿 / 10号线紫 / 14号线橄榄绿!)
+export function createMetroSignTexture(stationCn, stationEn, lines) {
+  const w = 512;
+  const h = 160;
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext('2d');
+
+  // Sleek dark slate metro fascia with bright bottom stripe
+  ctx.fillStyle = '#18202c';
+  ctx.fillRect(0, 0, w, h);
+
+  // Iconic Red Shanghai Metro Emblem Circle on left
+  ctx.fillStyle = '#d91f28';
+  ctx.beginPath();
+  ctx.arc(62, 74, 38, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 44px -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('M', 62, 76);
+
+  // Line color badges (e.g. Line 2 #8dc63f, Line 10 #b991c7, Line 14 #827a04)
+  let bx = 122;
+  for (const ln of lines) {
+    ctx.fillStyle = ln.color;
+    ctx.fillRect(bx, 22, 54, 34);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 22px -apple-system, sans-serif';
+    ctx.fillText(ln.num, bx + 27, 40);
+    bx += 62;
+  }
+
+  // Station Name CN & EN
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 42px "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.fillText(stationCn, 122, 92);
+
+  ctx.fillStyle = '#b9c8dc';
+  ctx.font = '600 20px -apple-system, sans-serif';
+  ctx.fillText(stationEn, 122, 130);
+
+  // Glowing line-color bottom accent strip
+  ctx.fillStyle = lines[0]?.color || '#8dc63f';
+  ctx.fillRect(0, h - 10, w, 10);
+
+  return toTexture(c, 1, 1, true);
+}
+
+// Shanghai Bus Shelter Illuminated Route & City Ad Lightbox Texture
+export function createBusShelterAdTexture() {
+  const w = 256;
+  const h = 384;
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext('2d');
+
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, '#0a2244');
+  grad.addColorStop(0.55, '#133d6e');
+  grad.addColorStop(1, '#09182e');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Top red Shanghai Bus header bar
+  ctx.fillStyle = '#c81f32';
+  ctx.fillRect(0, 0, w, 58);
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 26px "PingFang SC", sans-serif';
+  ctx.fillText('上海公交 · 站台', w / 2, 37);
+
+  // Route number badges
+  const routes = ['20路', '37路', '都市观光1线'];
+  let y = 92;
+  for (const rt of routes) {
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(22, y - 22, w - 44, 38);
+    ctx.fillStyle = '#ffd978';
+    ctx.font = 'bold 20px "PingFang SC", sans-serif';
+    ctx.fillText(rt, w / 2, y + 3);
+    y += 52;
+  }
+
+  ctx.fillStyle = '#6be8ff';
+  ctx.font = 'bold 22px "PingFang SC", sans-serif';
+  ctx.fillText('魔都畅行 · SHANGHAI', w / 2, 310);
+  ctx.fillStyle = '#cfe4f8';
+  ctx.font = '15px monospace';
+  ctx.fillText('NEXT BUS · 2 MIN', w / 2, 344);
+
+  return toTexture(c, 1, 1, true);
+}

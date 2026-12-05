@@ -6,6 +6,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 import { buildTerrainAndRiver } from './world/terrain.js';
 import { buildRoadsAndBridges } from './world/roadsAndBridges.js';
+import { buildStreetProps } from './world/streetProps.js';
 import { buildLandmarks } from './world/landmarks.js';
 import { buildCityBuildings } from './world/cityBuildings.js';
 import { buildCityTraffic } from './world/traffic.js';
@@ -53,6 +54,7 @@ composer.addPass(new OutputPass());
 const atmosphere = buildAtmosphere(scene, renderer);
 const terrain = buildTerrainAndRiver(scene);
 const roads = buildRoadsAndBridges(scene);
+const streetProps = buildStreetProps(scene);
 const landmarks = buildLandmarks(scene);
 const buildings = buildCityBuildings(scene);
 const traffic = buildCityTraffic(scene);
@@ -102,6 +104,7 @@ function animate() {
     rainFactor
   );
   roads.update(nightFactor, rainFactor, elapsed);
+  streetProps.update(nightFactor);
   landmarks.update(elapsed, nightFactor);
   buildings.update(nightFactor);
   traffic.update(dt, elapsed, nightFactor);

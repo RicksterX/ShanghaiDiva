@@ -116,10 +116,62 @@ export const LUJIAZUI_PIER = {
   deckY: 1.35
 };
 
+// Nanpu Bridge Puxi Iconic Double-Loop Spiral Approach (南浦大桥浦西盘旋引桥 — DRIVABLE!)
+export const NANPU_SPIRAL = {
+  cx: -325,
+  cz: 460,
+  radius: 68,
+  halfWidth: 9.5,
+  startY: GROUND_Y,
+  endY: 16.5 // Connects smoothly into Nanpu Bridge western approach!
+};
+
+export function getNanpuSpiralHeight(x, z, currentY = GROUND_Y) {
+  const dx = x - NANPU_SPIRAL.cx;
+  const dz = z - NANPU_SPIRAL.cz;
+  const r = Math.hypot(dx, dz);
+  if (Math.abs(r - NANPU_SPIRAL.radius) > NANPU_SPIRAL.halfWidth) return null;
+
+  // Angle [0, 2*PI) starting at East (+X, z=460 -> angle=0) sweeping counter-clockwise around the loop
+  let a = Math.atan2(dz, dx);
+  if (a < 0) a += Math.PI * 2;
+  // Two-level overlap near angle ~0..0.5: pick the level closest to currentY!
+  const tLow = a / (Math.PI * 2);
+  const yLow = NANPU_SPIRAL.startY + tLow * (NANPU_SPIRAL.endY - NANPU_SPIRAL.startY);
+  if (a < 0.7 && currentY > 10.5) {
+    return NANPU_SPIRAL.endY;
+  }
+  return yLow;
+}
+
+// North-South Elevated Viaduct (南北高架路 crossing above Yan'an Elevated at x = -490!)
+export const NORTH_SOUTH_ELEVATED = {
+  x: -490,
+  halfWidth: 10.5,
+  zMin: -280,
+  zMax: 610,
+  deckHeight: 19.6
+};
+
+export function getNorthSouthElevatedHeight(x, z, currentY = GROUND_Y) {
+  if (Math.abs(x - NORTH_SOUTH_ELEVATED.x) > NORTH_SOUTH_ELEVATED.halfWidth) return null;
+  if (z < NORTH_SOUTH_ELEVATED.zMin || z > NORTH_SOUTH_ELEVATED.zMax) return null;
+  if (currentY > 14.5) return NORTH_SOUTH_ELEVATED.deckHeight;
+  return null;
+}
+
 // Unified ground/bridge/road height query for ground vehicles & walking
 export function getSupportHeight(x, z, currentY = GROUND_Y) {
   const nanpu = getNanpuBridgeHeight(x, z);
   if (nanpu !== null) return { y: nanpu, surface: 'bridge' };
+
+  const spiral = getNanpuSpiralHeight(x, z, currentY);
+  if (spiral !== null && Math.abs(spiral - currentY) < 6.5) {
+    return { y: spiral, surface: 'bridge' };
+  }
+
+  const nsElev = getNorthSouthElevatedHeight(x, z, currentY);
+  if (nsElev !== null) return { y: nsElev, surface: 'elevated' };
 
   const waibaidu = getWaibaiduBridgeHeight(x, z);
   if (waibaidu !== null) return { y: waibaidu, surface: 'bridge' };
@@ -216,14 +268,14 @@ export const LANDMARKS = [
   },
   {
     id: 'nanpu',
-    name: '南浦大桥',
-    en: 'Nanpu Bridge',
-    x: -145,
+    name: '南浦盘旋大桥',
+    en: 'Nanpu Spiral Bridge',
+    x: -257,
     z: 460,
-    y: 17,
+    y: 4.5,
     yaw: Math.PI * 0.5,
     preferredVehicle: 'car',
-    district: '黄浦江 · 南浦大桥跨江段'
+    district: '浦西 · 南浦大桥盘旋引桥'
   },
   {
     id: 'nanjing',
@@ -270,15 +322,15 @@ export const LANDMARKS = [
     district: '浦西 · 外滩观光游船码头'
   },
   {
-    id: 'waibaidu',
-    name: '外白渡桥',
-    en: 'Waibaidu Bridge',
-    x: -168,
-    z: -315,
-    y: GROUND_Y + 1.5,
-    yaw: Math.PI,
-    preferredVehicle: 'bike',
-    district: '苏州河 · 外白渡桥'
+    id: 'dragon_pillar',
+    name: '延安高架龙柱',
+    en: 'Dragon Pillar Interchange',
+    x: -445,
+    z: 195,
+    y: GROUND_Y,
+    yaw: -Math.PI * 0.68,
+    preferredVehicle: 'car',
+    district: '浦西 · 延安高架九龙柱立交'
   }
 ];
 
@@ -294,9 +346,10 @@ export const NAMED_POIS = [
   { name: '浦发银行大楼 (原汇丰)', x: -206, z: 96 },
   { name: '外滩观光游船码头', x: -120, z: 115 },
   { name: '外白渡桥 & 英雄纪念塔', x: -168, z: -335 },
-  { name: '南京东路霓虹商圈', x: -420, z: -60 },
-  { name: '南浦大桥', x: 45, z: 460 },
-  { name: '延安东路高架', x: -450, z: 165 }
+  { name: '南京东路站 (2/10号线)', x: -342, z: -44 },
+  { name: '陆家嘴站 (2/14号线)', x: 240, z: -14 },
+  { name: '南浦大桥盘旋引桥', x: -325, z: 460 },
+  { name: '延安高架 · 九龙柱立交', x: -490, z: 165 }
 ];
 
 export function getDistrictAndNearestPOI(x, y, z) {

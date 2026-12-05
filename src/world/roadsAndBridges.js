@@ -4,6 +4,8 @@ import {
   getRiverBanks,
   NANPU_BRIDGE,
   getNanpuBridgeHeight,
+  NANPU_SPIRAL,
+  NORTH_SOUTH_ELEVATED,
   WAIBAIDU_BRIDGE,
   getWaibaiduBridgeHeight,
   YANAN_ELEVATED,
@@ -15,7 +17,8 @@ import {
 import {
   createRoadTexture,
   createIntersectionTexture,
-  createShanghaiRoadSignTexture
+  createShanghaiRoadSignTexture,
+  createDragonPillarTexture
 } from './textures.js';
 
 export function buildRoadsAndBridges(scene) {
@@ -530,6 +533,89 @@ export function buildRoadsAndBridges(scene) {
   group.add(bridgeGroup);
 
   // =========================================================================
+  // 3B. NANPU BRIDGE PUXI ICONIC DOUBLE-LOOP SPIRAL APPROACH (南浦大桥盘旋引桥!)
+  // =========================================================================
+  {
+    const spGroup = new THREE.Group();
+    const spSegs = 84;
+    const totalTurns = 1.18; // Graceful 425° double-level spiral climbing from GROUND_Y to Nanpu Bridge!
+    const spPos = [];
+    const spUvs = [];
+    const spIdx = [];
+    const spSidePos = [];
+    const spSideIdx = [];
+
+    const rIn = NANPU_SPIRAL.radius - NANPU_SPIRAL.halfWidth;
+    const rOut = NANPU_SPIRAL.radius + NANPU_SPIRAL.halfWidth;
+
+    for (let i = 0; i <= spSegs; i++) {
+      const t = i / spSegs;
+      const ang = t * Math.PI * 2 * totalTurns;
+      const y = NANPU_SPIRAL.startY + t * (NANPU_SPIRAL.endY - NANPU_SPIRAL.startY);
+      const cosA = Math.cos(ang);
+      const sinA = Math.sin(ang);
+
+      const xIn = NANPU_SPIRAL.cx + cosA * rIn;
+      const zIn = NANPU_SPIRAL.cz + sinA * rIn;
+      const xOut = NANPU_SPIRAL.cx + cosA * rOut;
+      const zOut = NANPU_SPIRAL.cz + sinA * rOut;
+
+      spPos.push(xIn, y, zIn, xOut, y, zOut);
+      spUvs.push(0, t * 24, 1, t * 24);
+
+      // Concrete parapet side barriers
+      spSidePos.push(xIn, y + 1.1, zIn, xIn, y - 1.3, zIn);
+      spSidePos.push(xOut, y + 1.1, zOut, xOut, y - 1.3, zOut);
+
+      if (i < spSegs) {
+        const b = i * 2;
+        spIdx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
+        const sb = i * 4;
+        spSideIdx.push(sb, sb + 1, sb + 4, sb + 1, sb + 5, sb + 4);
+        spSideIdx.push(sb + 2, sb + 6, sb + 3, sb + 3, sb + 6, sb + 7);
+      }
+
+      // Viaduct concrete support piers & golden spiral LED deck lights every few segments!
+      if (i > 4 && i % 5 === 0) {
+        const pierH = Math.max(1, y - GROUND_Y);
+        const pier = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.0, pierH, 10), concreteMat);
+        pier.position.set(NANPU_SPIRAL.cx + cosA * NANPU_SPIRAL.radius, GROUND_Y + pierH * 0.5, NANPU_SPIRAL.cz + sinA * NANPU_SPIRAL.radius);
+        spGroup.add(pier);
+      }
+      if (i % 2 === 0) {
+        const lOut = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.36, 1.4), bridgeLedMat);
+        lOut.position.set(xOut, y + 1.18, zOut);
+        spGroup.add(lOut);
+      }
+    }
+
+    const spGeo = new THREE.BufferGeometry();
+    spGeo.setAttribute('position', new THREE.Float32BufferAttribute(spPos, 3));
+    spGeo.setAttribute('uv', new THREE.Float32BufferAttribute(spUvs, 2));
+    spGeo.setIndex(spIdx);
+    spGeo.computeVertexNormals();
+    const spMat = makeRoadMaterial(1);
+    roadMaterials.push(spMat);
+    spGroup.add(new THREE.Mesh(spGeo, spMat));
+
+    const spSideGeo = new THREE.BufferGeometry();
+    spSideGeo.setAttribute('position', new THREE.Float32BufferAttribute(spSidePos, 3));
+    spSideGeo.setIndex(spSideIdx);
+    spSideGeo.computeVertexNormals();
+    spGroup.add(new THREE.Mesh(spSideGeo, concreteMat));
+
+    // Lush green circular urban park planted inside the famous Nanpu Spiral eye!
+    const spiralPark = new THREE.Mesh(
+      new THREE.CylinderGeometry(rIn - 3, rIn - 2, 0.35, 36),
+      new THREE.MeshStandardMaterial({ color: 0x265432, roughness: 0.9 })
+    );
+    spiralPark.position.set(NANPU_SPIRAL.cx, GROUND_Y + 0.1, NANPU_SPIRAL.cz);
+    spGroup.add(spiralPark);
+
+    group.add(spGroup);
+  }
+
+  // =========================================================================
   // 4. WAIBAIDU STEEL TRUSS BRIDGE (外白渡桥) over Suzhou Creek
   // =========================================================================
   const wbdGroup = new THREE.Group();
@@ -656,6 +742,7 @@ export function buildRoadsAndBridges(scene) {
   }
 
   for (let x = YANAN_ELEVATED.xFarWest + 30; x <= YANAN_ELEVATED.xRampStart; x += 48) {
+    if (Math.abs(x - NORTH_SOUTH_ELEVATED.x) < 22) continue; // Center reserved for the iconic Dragon Pillar!
     const pier = new THREE.Mesh(
       new THREE.CylinderGeometry(1.8, 2.2, YANAN_ELEVATED.deckHeight - GROUND_Y, 12),
       concreteMat
@@ -664,6 +751,138 @@ export function buildRoadsAndBridges(scene) {
     elevGroup.add(pier);
   }
   group.add(elevGroup);
+
+  // =========================================================================
+  // 5B. NORTH-SOUTH ELEVATED VIADUCT & LEGENDARY YAN'AN DRAGON PILLAR INTERCHANGE!
+  //     (南北高架 + 延安东路立交 · 传奇九龙柱!)
+  // =========================================================================
+  {
+    const nsGroup = new THREE.Group();
+    const nsX = NORTH_SOUTH_ELEVATED.x;
+    const nsY = NORTH_SOUTH_ELEVATED.deckHeight;
+    const nsLen = NORTH_SOUTH_ELEVATED.zMax - NORTH_SOUTH_ELEVATED.zMin;
+    const nsMidZ = (NORTH_SOUTH_ELEVATED.zMax + NORTH_SOUTH_ELEVATED.zMin) * 0.5;
+
+    // Upper North-South Elevated Viaduct crossing above Yan'an Elevated!
+    const nsDeckGeo = new THREE.PlaneGeometry(NORTH_SOUTH_ELEVATED.halfWidth * 2, nsLen);
+    nsDeckGeo.rotateX(-Math.PI / 2);
+    const nsMat = makeRoadMaterial(Math.max(1, nsLen / 28));
+    roadMaterials.push(nsMat);
+    const nsDeck = new THREE.Mesh(nsDeckGeo, nsMat);
+    nsDeck.position.set(nsX, nsY, nsMidZ);
+    nsGroup.add(nsDeck);
+
+    // Concrete box girder & iconic Shanghai Electric-Blue underside LED strips!
+    const nsGirder = new THREE.Mesh(new THREE.BoxGeometry(NORTH_SOUTH_ELEVATED.halfWidth * 2, 1.5, nsLen), concreteMat);
+    nsGirder.position.set(nsX, nsY - 0.85, nsMidZ);
+    nsGroup.add(nsGirder);
+
+    for (const side of [-1, 1]) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.78, nsLen), blueLedMat);
+      strip.position.set(nsX + side * (NORTH_SOUTH_ELEVATED.halfWidth + 0.12), nsY - 0.75, nsMidZ);
+      nsGroup.add(strip);
+    }
+
+    // Viaduct piers along North-South Elevated
+    for (let z = NORTH_SOUTH_ELEVATED.zMin + 24; z <= NORTH_SOUTH_ELEVATED.zMax - 20; z += 54) {
+      if (Math.abs(z - YANAN_ELEVATED.z) < 26) continue;
+      const pier = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.3, nsY - GROUND_Y - 1.2, 12), concreteMat);
+      pier.position.set(nsX, GROUND_Y + (nsY - GROUND_Y - 1.2) * 0.5, z);
+      nsGroup.add(pier);
+    }
+
+    // 4 Sweeping Curved Cloverleaf / Interchange Ramps linking Yan'an (11.2m) <-> North-South (19.6m)!
+    const rampRadius = 46;
+    const rampHalfW = 4.5;
+    for (let q = 0; q < 4; q++) {
+      const sx = q === 0 || q === 3 ? 1 : -1;
+      const sz = q === 0 || q === 1 ? 1 : -1;
+      const rCx = nsX + sx * rampRadius;
+      const rCz = YANAN_ELEVATED.z + sz * rampRadius;
+      const rSegs = 22;
+      const rPos = [];
+      const rUvs = [];
+      const rIdx = [];
+
+      // Each quadrant arc sweeps smoothly from Yan'an deck up to North-South deck!
+      const startAng = sx > 0 ? Math.PI : 0;
+      const sweep = (sx * sz > 0 ? -1 : 1) * (Math.PI * 0.5);
+      for (let i = 0; i <= rSegs; i++) {
+        const t = i / rSegs;
+        const a = startAng + sweep * t;
+        const y = THREE.MathUtils.lerp(YANAN_ELEVATED.deckHeight, nsY, t * t * (3 - 2 * t));
+        const r1 = rampRadius - rampHalfW;
+        const r2 = rampRadius + rampHalfW;
+        rPos.push(rCx + Math.cos(a) * r1, y, rCz + Math.sin(a) * r1);
+        rPos.push(rCx + Math.cos(a) * r2, y, rCz + Math.sin(a) * r2);
+        rUvs.push(0, t * 4, 1, t * 4);
+        if (i < rSegs) {
+          const b = i * 2;
+          rIdx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
+        }
+        if (i === 11) {
+          const pH = y - GROUND_Y;
+          const rp = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, pH, 8), concreteMat);
+          rp.position.set(rCx + Math.cos(a) * rampRadius, GROUND_Y + pH * 0.5, rCz + Math.sin(a) * rampRadius);
+          nsGroup.add(rp);
+        }
+      }
+      const rGeo = new THREE.BufferGeometry();
+      rGeo.setAttribute('position', new THREE.Float32BufferAttribute(rPos, 3));
+      rGeo.setAttribute('uv', new THREE.Float32BufferAttribute(rUvs, 2));
+      rGeo.setIndex(rIdx);
+      rGeo.computeVertexNormals();
+      const rMat = makeRoadMaterial(1);
+      rMat.side = THREE.DoubleSide;
+      roadMaterials.push(rMat);
+      nsGroup.add(new THREE.Mesh(rGeo, rMat));
+    }
+
+    // THE LEGENDARY CENTRAL GOLDEN DRAGON PILLAR (延安高架九龙柱 at x=-490, z=165!)
+    const dragonTex = createDragonPillarTexture();
+    const dragonMat = new THREE.MeshStandardMaterial({
+      map: dragonTex.map,
+      emissiveMap: dragonTex.emissiveMap,
+      emissive: new THREE.Color(0xffbe4a),
+      emissiveIntensity: 1.35,
+      bumpMap: dragonTex.bumpMap,
+      bumpScale: 0.55,
+      roughness: 0.32,
+      metalness: 0.85
+    });
+    const dragonGoldTrim = new THREE.MeshStandardMaterial({
+      color: 0xffd268,
+      emissive: new THREE.Color(0xffaa28),
+      emissiveIntensity: 1.5,
+      roughness: 0.25,
+      metalness: 0.92
+    });
+
+    const pillarH = nsY - GROUND_Y - 0.6;
+    const dragonPillar = new THREE.Mesh(new THREE.CylinderGeometry(3.55, 3.9, pillarH, 32), dragonMat);
+    dragonPillar.position.set(nsX, GROUND_Y + pillarH * 0.5, YANAN_ELEVATED.z);
+    dragonPillar.castShadow = true;
+    nsGroup.add(dragonPillar);
+
+    // Ornate carved circular stone-and-bronze pedestal base & capital rings
+    const dragonBase = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 5.2, 2.2, 24), dragonGoldTrim);
+    dragonBase.position.set(nsX, GROUND_Y + 1.1, YANAN_ELEVATED.z);
+    nsGroup.add(dragonBase);
+
+    for (const ry of [4.2, 8.6, 13.0, 17.2]) {
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(3.85, 0.32, 10, 32), dragonGoldTrim);
+      collar.rotation.x = Math.PI / 2;
+      collar.position.set(nsX, GROUND_Y + ry, YANAN_ELEVATED.z);
+      nsGroup.add(collar);
+    }
+
+    // Warm golden uplight illuminating the legendary Dragon Pillar at night!
+    const dragonLight = new THREE.PointLight(0xffb844, 3.0, 55, 1.3);
+    dragonLight.position.set(nsX + 7, GROUND_Y + 7, YANAN_ELEVATED.z + 7);
+    nsGroup.add(dragonLight);
+
+    group.add(nsGroup);
+  }
 
   // =========================================================================
   // 6. LUJIAZUI ELEVATED PEDESTRIAN RING (陆家嘴环形天桥)

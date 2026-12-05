@@ -36,7 +36,9 @@ const RESERVED_ZONES = [
   { x: 355, z: -145, r: 74 },
   { x: LUJIAZUI_RING.cx, z: LUJIAZUI_RING.cz, r: 72 },
   { x: -165, z: -278, r: 52 },
-  { x: -355, z: 82, r: 44 } // Bund Center Golden Lotus Tower
+  { x: -355, z: 82, r: 44 },  // Bund Center Golden Lotus Tower
+  { x: -325, z: 460, r: 94 }, // Nanpu Bridge Puxi Spiral Approach
+  { x: -490, z: 165, r: 68 }  // Yan'an x North-South Dragon Pillar Interchange
 ];
 
 function isBlockedSpot(x, z, halfW, halfD) {
