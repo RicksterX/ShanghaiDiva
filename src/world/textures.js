@@ -1,0 +1,797 @@
+import * as THREE from 'three';
+
+// Procedural high-resolution PBR & emissive Canvas textures for realistic Shanghai architecture
+
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return c;
+}
+
+function toTexture(canvas, repeatX = 1, repeatY = 1, isColor = true) {
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// Seeded PRNG for deterministic building window patterns
+function mulberry32(seed) {
+  let a = seed;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function createSkyscraperTextures(variant = 0) {
+  const w = 1024;
+  const h = 1024;
+  const colorCanvas = makeCanvas(w, h);
+  const emissiveCanvas = makeCanvas(w, h);
+  const roughCanvas = makeCanvas(w, h);
+  const bumpCanvas = makeCanvas(w, h);
+
+  const cCtx = colorCanvas.getContext('2d');
+  const eCtx = emissiveCanvas.getContext('2d');
+  const rCtx = roughCanvas.getContext('2d');
+  const bCtx = bumpCanvas.getContext('2d');
+
+  const rand = mulberry32(1001 + variant * 131);
+
+  // 5 realistic Shanghai architectural facade palettes
+  // Each 1024x1024 tile represents 24m wide (12 bays) x 36m tall (10 floors)
+  const styles = [
+    // 0: Pudong Ice-Blue Curtain Wall Glass + Silver Aluminum Mullions
+    { spandrel: '#46586e', mullion: '#7d92a8', glassTop: '#2c5378', glassBot: '#162d47', warm: '#ffe3b3', cool: '#b8ecff', accent: '#3be8ff', frameThick: 7, spandrelH: 0.28 },
+    // 1: Steel & Smoked Charcoal High-Rise (IFC / Financial style)
+    { spandrel: '#3c434f', mullion: '#6e7785', glassTop: '#2b3b4e', glassBot: '#141e2b', warm: '#ffd99c', cool: '#cdeaff', accent: '#62d8ff', frameThick: 8, spandrelH: 0.30 },
+    // 2: Puxi Warm Limestone/Granite Commercial Tower with Deep Recessed Windows
+    { spandrel: '#8b8378', mullion: '#9e9588', glassTop: '#293542', glassBot: '#17202b', warm: '#ffd591', cool: '#d9ecff', accent: '#f7c56b', frameThick: 14, spandrelH: 0.36 },
+    // 3: Sleek Dark Obsidian Mirror-Glass Luxury Tower
+    { spandrel: '#242b38', mullion: '#4f5d72', glassTop: '#1d3652', glassBot: '#0f1c2e', warm: '#ffe7b8', cool: '#9ce6ff', accent: '#48c8ff', frameThick: 6, spandrelH: 0.24 },
+    // 4: Champagne-Bronze Pudong Corporate Tower
+    { spandrel: '#6b5e4c', mullion: '#9c8b70', glassTop: '#363b47', glassBot: '#1c212b', warm: '#ffdb99', cool: '#d6e9ff', accent: '#ffc45c', frameThick: 9, spandrelH: 0.30 }
+  ];
+  const st = styles[variant % styles.length];
+
+  // Fill structural frame base (raised in bumpMap, semi-rough in roughnessMap)
+  cCtx.fillStyle = st.spandrel;
+  cCtx.fillRect(0, 0, w, h);
+  eCtx.fillStyle = '#000000';
+  eCtx.fillRect(0, 0, w, h);
+  rCtx.fillStyle = '#b0b0b0';
+  rCtx.fillRect(0, 0, w, h);
+  bCtx.fillStyle = '#e0e0e0'; // Raised concrete/aluminum spandrel slab
+  bCtx.fillRect(0, 0, w, h);
+
+  const cols = variant === 2 ? 8 : 12;
+  const rows = 10; // 10 authentic floors per 36m tile (~3.6m per floor!)
+  const cellW = w / cols;
+  const cellH = h / rows;
+
+  for (let r = 0; r < rows; r++) {
+    const floorY = r * cellH;
+    const isMech = r === 9 && variant !== 2; // 1 mechanical louver floor every 10 stories
+    const spandrelPx = Math.floor(cellH * st.spandrelH);
+    const winY = floorY + Math.floor(spandrelPx * 0.5);
+    const winH = cellH - spandrelPx;
+
+    // Horizontal architectural ledge highlight & shadow on floor slab
+    cCtx.fillStyle = 'rgba(255,255,255,0.14)';
+    cCtx.fillRect(0, floorY, w, 3);
+    cCtx.fillStyle = 'rgba(0,0,0,0.34)';
+    cCtx.fillRect(0, floorY + spandrelPx * 0.45, w, 4);
+
+    // Extra bump ridge along spandrel lip
+    bCtx.fillStyle = '#ffffff';
+    bCtx.fillRect(0, floorY, w, 5);
+
+    if (isMech) {
+      // Dark louvered mechanical refuge floor (authentic skyscraper detail!)
+      cCtx.fillStyle = '#1b212b';
+      cCtx.fillRect(0, winY, w, winH);
+      bCtx.fillStyle = '#505050';
+      bCtx.fillRect(0, winY, w, winH);
+      for (let ly = winY; ly < winY + winH; ly += 8) {
+        cCtx.fillStyle = 'rgba(255,255,255,0.07)';
+        cCtx.fillRect(0, ly, w, 2);
+        bCtx.fillStyle = '#969696';
+        bCtx.fillRect(0, ly, w, 3);
+      }
+      continue;
+    }
+
+    // Per-floor realistic office occupancy clustering (adjacent bays often belong to same office suite!)
+    let suiteLit = rand() < 0.42;
+    let suiteWarm = rand() < 0.65;
+    let suiteBright = 0.45 + rand() * 0.5;
+
+    for (let c = 0; c < cols; c++) {
+      if (rand() < 0.28) {
+        suiteLit = rand() < 0.42;
+        suiteWarm = rand() < 0.65;
+        suiteBright = 0.4 + rand() * 0.55;
+      }
+
+      const x = c * cellW + st.frameThick * 0.5;
+      const ww = cellW - st.frameThick;
+
+      // Vertical aluminum mullion highlight beside each window
+      cCtx.fillStyle = st.mullion;
+      cCtx.fillRect(c * cellW, floorY, st.frameThick * 0.5, cellH);
+
+      // Deeply recessed window pane (dark in bumpMap, mirror-glossy in roughnessMap!)
+      bCtx.fillStyle = '#1c1c1c';
+      bCtx.fillRect(x, winY, ww, winH);
+      // Inner window bevel shadow
+      bCtx.strokeStyle = '#606060';
+      bCtx.lineWidth = 2;
+      bCtx.strokeRect(x, winY, ww, winH);
+
+      rCtx.fillStyle = '#161616'; // Mirror-smooth glass catches sky reflections!
+      rCtx.fillRect(x, winY, ww, winH);
+
+      // Daytime realistic tinted glass sky-gradient + subtle interior depth
+      const gGrad = cCtx.createLinearGradient(x, winY, x, winY + winH);
+      gGrad.addColorStop(0, st.glassTop);
+      gGrad.addColorStop(0.55, st.glassBot);
+      gGrad.addColorStop(1, '#0e1826');
+      cCtx.fillStyle = gGrad;
+      cCtx.fillRect(x, winY, ww, winH);
+
+      // Subtle architectural interior Venetian blind / ceiling depth shadow
+      if (rand() < 0.4) {
+        const blindH = winH * (0.2 + rand() * 0.35);
+        cCtx.fillStyle = 'rgba(180, 195, 215, 0.14)';
+        cCtx.fillRect(x + 2, winY + 2, ww - 4, blindH);
+      }
+
+      // Recessed top shadow cast by floor slab overhang onto glass!
+      const overhang = cCtx.createLinearGradient(x, winY, x, winY + 14);
+      overhang.addColorStop(0, 'rgba(0,0,0,0.55)');
+      overhang.addColorStop(1, 'rgba(0,0,0,0)');
+      cCtx.fillStyle = overhang;
+      cCtx.fillRect(x, winY, ww, 14);
+
+      // Realistic multi-layered night interior illumination (ceiling light + room gradient + desk silhouette!)
+      if (suiteLit) {
+        const baseCol = suiteWarm ? st.warm : st.cool;
+        const roomGrad = eCtx.createLinearGradient(x, winY, x, winY + winH);
+        roomGrad.addColorStop(0.0, '#ffffff');
+        roomGrad.addColorStop(0.18, baseCol);
+        roomGrad.addColorStop(0.72, baseCol);
+        roomGrad.addColorStop(1.0, 'rgba(20, 14, 10, 0.35)');
+
+        eCtx.globalAlpha = suiteBright * (0.85 + rand() * 0.15);
+        eCtx.fillStyle = roomGrad;
+        eCtx.fillRect(x + 2, winY + 2, ww - 4, winH - 4);
+
+        // Ceiling fluorescent strip bar + interior furniture/column silhouette for true 3D room depth!
+        eCtx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+        eCtx.fillRect(x + 2, winY + winH * 0.72, ww - 4, winH * 0.26);
+        if (rand() < 0.45) {
+          // Partial drawn blind
+          eCtx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+          eCtx.fillRect(x + 2, winY + 2, ww - 4, winH * 0.32);
+        }
+        eCtx.globalAlpha = 1.0;
+      }
+    }
+  }
+
+  return {
+    map: toTexture(colorCanvas, 1, 1, true),
+    emissiveMap: toTexture(emissiveCanvas, 1, 1, true),
+    roughnessMap: toTexture(roughCanvas, 1, 1, false),
+    bumpMap: toTexture(bumpCanvas, 1, 1, false)
+  };
+}
+
+// Neo-classical granite & Art Deco limestone texture for The Bund Heritage Buildings
+export function createBundFacadeTextures() {
+  const w = 512;
+  const h = 512;
+  const colorCanvas = makeCanvas(w, h);
+  const emissiveCanvas = makeCanvas(w, h);
+  const bumpCanvas = makeCanvas(w, h);
+  const cCtx = colorCanvas.getContext('2d');
+  const eCtx = emissiveCanvas.getContext('2d');
+  const bCtx = bumpCanvas.getContext('2d');
+  const rand = mulberry32(404);
+
+  // Warm sandstone/granite base
+  cCtx.fillStyle = '#a49680';
+  cCtx.fillRect(0, 0, w, h);
+  bCtx.fillStyle = '#d0d0d0';
+  bCtx.fillRect(0, 0, w, h);
+
+  // Carved stone ashlar masonry blocks
+  cCtx.strokeStyle = 'rgba(55, 46, 36, 0.34)';
+  cCtx.lineWidth = 1.5;
+  bCtx.strokeStyle = '#707070';
+  bCtx.lineWidth = 2;
+  for (let y = 0; y < h; y += 16) {
+    cCtx.beginPath();
+    cCtx.moveTo(0, y);
+    cCtx.lineTo(w, y);
+    cCtx.stroke();
+    bCtx.beginPath();
+    bCtx.moveTo(0, y);
+    bCtx.lineTo(w, y);
+    bCtx.stroke();
+  }
+
+  // Subtle warm architectural uplight gradient baked into emissive for night Bund glow!
+  const upGrad = eCtx.createLinearGradient(0, h, 0, 0);
+  upGrad.addColorStop(0, '#5a3a18');
+  upGrad.addColorStop(0.45, '#3b240d');
+  upGrad.addColorStop(0.85, '#241608');
+  upGrad.addColorStop(1, '#4c3214');
+  eCtx.fillStyle = upGrad;
+  eCtx.fillRect(0, 0, w, h);
+
+  // Deeply recessed arched / tall European stone windows
+  const cols = 8;
+  const rows = 8;
+  const cw = w / cols;
+  const ch = h / rows;
+
+  for (let r = 0; r < rows; r++) {
+    // Protruding granite cornice ledge between stories
+    cCtx.fillStyle = '#c4b69f';
+    cCtx.fillRect(0, r * ch, w, 6);
+    cCtx.fillStyle = '#6b5e4e';
+    cCtx.fillRect(0, r * ch + 6, w, 4);
+    bCtx.fillStyle = '#ffffff';
+    bCtx.fillRect(0, r * ch, w, 7);
+
+    for (let c = 0; c < cols; c++) {
+      const wx = c * cw + 14;
+      const wy = r * ch + 14;
+      const ww = cw - 28;
+      const wh = ch - 22;
+
+      // Raised stone pilaster frame
+      cCtx.fillStyle = '#c4b69e';
+      cCtx.fillRect(wx - 4, wy - 4, ww + 8, wh + 8);
+      bCtx.fillStyle = '#ececec';
+      bCtx.fillRect(wx - 4, wy - 4, ww + 8, wh + 8);
+
+      // Deeply recessed dark window glass
+      cCtx.fillStyle = '#1e242e';
+      cCtx.fillRect(wx, wy, ww, wh);
+      bCtx.fillStyle = '#141414';
+      bCtx.fillRect(wx, wy, ww, wh);
+
+      // Warm chandelier / interior glow
+      if (rand() < 0.62) {
+        eCtx.fillStyle = rand() < 0.7 ? '#ffcf80' : '#ffe6b5';
+        eCtx.globalAlpha = 0.55 + rand() * 0.4;
+        eCtx.fillRect(wx + 2, wy + 2, ww - 4, wh - 4);
+        eCtx.globalAlpha = 1;
+      } else {
+        eCtx.fillStyle = '#09090c';
+        eCtx.fillRect(wx + 1, wy + 1, ww - 2, wh - 2);
+      }
+
+      // Mullion crossbars
+      cCtx.fillStyle = '#3b352e';
+      cCtx.fillRect(wx + ww * 0.5 - 1, wy, 2, wh);
+      cCtx.fillRect(wx, wy + wh * 0.45, ww, 2);
+      bCtx.fillStyle = '#999999';
+      bCtx.fillRect(wx + ww * 0.5 - 1, wy, 2, wh);
+      bCtx.fillRect(wx, wy + wh * 0.45, ww, 2);
+    }
+  }
+
+  return {
+    map: toTexture(colorCanvas, 1, 1, true),
+    emissiveMap: toTexture(emissiveCanvas, 1, 1, true),
+    bumpMap: toTexture(bumpCanvas, 1, 1, false)
+  };
+}
+
+// Road Asphalt with realistic lane markings
+export function createRoadTexture() {
+  const w = 256;
+  const h = 512;
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext('2d');
+  const rand = mulberry32(77);
+
+  ctx.fillStyle = '#252932';
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle asphalt grain
+  for (let i = 0; i < 4500; i++) {
+    const x = rand() * w;
+    const y = rand() * h;
+    const v = 30 + Math.floor(rand() * 24);
+    ctx.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
+    ctx.fillRect(x, y, 2, 2);
+  }
+
+  // Sidewalks / white edge lines
+  ctx.fillStyle = '#d8dde6';
+  ctx.fillRect(10, 0, 4, h);
+  ctx.fillRect(w - 14, 0, 4, h);
+
+  // Double yellow center line
+  ctx.fillStyle = '#e8b638';
+  ctx.fillRect(w / 2 - 4, 0, 3, h);
+  ctx.fillRect(w / 2 + 1, 0, 3, h);
+
+  // Dashed white lane dividers
+  ctx.fillStyle = 'rgba(235, 240, 248, 0.85)';
+  for (let y = 16; y < h; y += 64) {
+    ctx.fillRect(w * 0.25, y, 3, 32);
+    ctx.fillRect(w * 0.75, y, 3, 32);
+  }
+
+  const tex = toTexture(c, 1, 1, true);
+  return tex;
+}
+
+// Iconic Shanghai Media Facade ("I ♥ SH" on Citigroup Tower + Aurora LED wall)
+export function createShanghaiLEDTexture(mode = 'citigroup') {
+  const w = 512;
+  const h = 512;
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext('2d');
+
+  if (mode === 'citigroup') {
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#07142e');
+    grad.addColorStop(0.5, '#0b2254');
+    grad.addColorStop(1, '#06122a');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // LED dot matrix grid
+    ctx.fillStyle = 'rgba(0, 220, 255, 0.12)';
+    for (let y = 0; y < h; y += 8) {
+      ctx.fillRect(0, y, w, 2);
+    }
+
+    // Glowing border
+    ctx.strokeStyle = '#38e8ff';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(16, 16, w - 32, h - 32);
+
+    // Big iconic "I ♥ SH"
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 124px -apple-system, sans-serif';
+    ctx.shadowColor = '#38e8ff';
+    ctx.shadowBlur = 24;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('I', 105, 195);
+
+    ctx.fillStyle = '#ff2f6d';
+    ctx.shadowColor = '#ff2f6d';
+    ctx.fillText('♥', 240, 200);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = '#38e8ff';
+    ctx.fillText('SH', 392, 195);
+
+    ctx.font = 'bold 54px "PingFang SC", sans-serif';
+    ctx.fillStyle = '#ffd67a';
+    ctx.shadowColor = '#ffb338';
+    ctx.fillText('我 爱 上 海', w / 2, 330);
+
+    ctx.font = '600 26px monospace';
+    ctx.fillStyle = '#79eeff';
+    ctx.fillText('SHANGHAI · LUJIAZUI', w / 2, 410);
+  } else {
+    // Aurora Plaza Golden Wave LED screen
+    const grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, '#3a1400');
+    grad.addColorStop(0.45, '#b86812');
+    grad.addColorStop(0.7, '#ffd26a');
+    grad.addColorStop(1, '#4a1b04');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = 'rgba(255, 240, 190, 0.5)';
+    ctx.lineWidth = 4;
+    for (let i = 0; i < 16; i++) {
+      ctx.beginPath();
+      ctx.arc(w * 0.5, h * 0.6, 40 + i * 24, Math.PI, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 74px "PingFang SC", serif';
+    ctx.fillStyle = '#fff8dc';
+    ctx.shadowColor = '#ffae2b';
+    ctx.shadowBlur = 24;
+    ctx.fillText('震 旦', w / 2, 175);
+    ctx.font = 'bold 42px monospace';
+    ctx.fillText('AURORA', w / 2, 260);
+    ctx.font = '600 32px "PingFang SC", sans-serif';
+    ctx.fillStyle = '#ffebb5';
+    ctx.fillText('魔 都 璀 璨', w / 2, 360);
+  }
+
+  return toTexture(c, 1, 1, true);
+}
+
+// Neon Chinese signboard texture for Nanjing Road / Puxi streets
+export function createNeonSignTexture(text, bgHex, glowHex) {
+  const w = 256;
+  const h = 96;
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = bgHex;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.strokeStyle = glowHex;
+  ctx.lineWidth = 6;
+  ctx.strokeRect(5, 5, w - 10, h - 10);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 42px "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.shadowColor = glowHex;
+  ctx.shadowBlur = 18;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(text, w / 2, h / 2 + 2);
+
+  return toTexture(c, 1, 1, true);
+}
+
+// Customs House Illuminated Clock Face
+export function createClockTexture() {
+  const s = 256;
+  const c = makeCanvas(s, s);
+  const ctx = c.getContext('2d');
+  const r = s / 2;
+
+  ctx.fillStyle = '#fff2cc';
+  ctx.beginPath();
+  ctx.arc(r, r, r - 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#3b2b18';
+  ctx.lineWidth = 10;
+  ctx.stroke();
+
+  // Roman hour ticks
+  ctx.strokeStyle = '#2a1d10';
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    ctx.lineWidth = i % 3 === 0 ? 6 : 3;
+    ctx.beginPath();
+    ctx.moveTo(r + Math.cos(a) * (r - 36), r + Math.sin(a) * (r - 36));
+    ctx.lineTo(r + Math.cos(a) * (r - 16), r + Math.sin(a) * (r - 16));
+    ctx.stroke();
+  }
+
+  // Hands (set to 8:10 aesthetic)
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(r, r);
+  ctx.lineTo(r - 45, r + 26);
+  ctx.stroke();
+
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(r, r);
+  ctx.lineTo(r + 62, r - 35);
+  ctx.stroke();
+
+  return toTexture(c, 1, 1, true);
+}
+
+// Ground urban concrete/paver texture
+export function createUrbanGroundTexture() {
+  const s = 512;
+  const c = makeCanvas(s, s);
+  const ctx = c.getContext('2d');
+  const rand = mulberry32(99);
+
+  ctx.fillStyle = '#2d323b';
+  ctx.fillRect(0, 0, s, s);
+
+  // Subtle city block tiles
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i <= s; i += 64) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i, s);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, i);
+    ctx.lineTo(s, i);
+    ctx.stroke();
+  }
+
+  for (let i = 0; i < 3000; i++) {
+    const v = 38 + Math.floor(rand() * 20);
+    ctx.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
+    ctx.fillRect(rand() * s, rand() * s, 3, 3);
+  }
+
+  return toTexture(c, 28, 28, true);
+}
+
+// Photorealistic Oriental Pearl Sphere PBR Textures (Geodesic Magenta-Glass Lattice + Silver-Grey Shell)
+export function createOrientalPearlSphereTextures(variant = 'lower') {
+  const w = 1024;
+  const h = 512;
+  const cCanvas = makeCanvas(w, h);
+  const eCanvas = makeCanvas(w, h);
+  const rCanvas = makeCanvas(w, h);
+
+  const cCtx = cCanvas.getContext('2d');
+  const eCtx = eCanvas.getContext('2d');
+  const rCtx = rCanvas.getContext('2d');
+
+  // Base metallic light silver-grey architectural shell
+  const shellGrad = cCtx.createLinearGradient(0, 0, 0, h);
+  shellGrad.addColorStop(0.0, '#c8ced6');
+  shellGrad.addColorStop(0.28, '#aeb6c0');
+  shellGrad.addColorStop(0.5, '#9ea6b2');
+  shellGrad.addColorStop(0.76, '#b4bcc6');
+  shellGrad.addColorStop(1.0, '#8d96a2');
+  cCtx.fillStyle = shellGrad;
+  cCtx.fillRect(0, 0, w, h);
+
+  eCtx.fillStyle = '#000000';
+  eCtx.fillRect(0, 0, w, h);
+
+  rCtx.fillStyle = '#707070';
+  rCtx.fillRect(0, 0, w, h);
+
+  // Subtle architectural panel grid on silver shell caps
+  cCtx.strokeStyle = 'rgba(65, 74, 86, 0.25)';
+  cCtx.lineWidth = 1.5;
+  for (let x = 0; x < w; x += 32) {
+    cCtx.beginPath();
+    cCtx.moveTo(x, 0);
+    cCtx.lineTo(x, h);
+    cCtx.stroke();
+  }
+  for (let y = 0; y < h; y += 28) {
+    cCtx.beginPath();
+    cCtx.moveTo(0, y);
+    cCtx.lineTo(w, y);
+    cCtx.stroke();
+  }
+
+  // Helper: draw authentic geodesic triangular glass lattice band (like the real Oriental Pearl!)
+  function drawGeodesicBand(yStart, yEnd, cols, rows, fillPalette, glowColor, glowAlpha) {
+    const bandH = yEnd - yStart;
+    const cellW = w / cols;
+    const cellH = bandH / rows;
+
+    // Glossy glass roughness for the lattice zone
+    rCtx.fillStyle = '#222222';
+    rCtx.fillRect(0, yStart, w, bandH);
+
+    for (let r = 0; r < rows; r++) {
+      const y0 = yStart + r * cellH;
+      const y1 = y0 + cellH;
+      const shift = (r % 2) * (cellW * 0.5);
+
+      for (let c = -1; c <= cols; c++) {
+        const x0 = c * cellW + shift;
+        const xm = x0 + cellW * 0.5;
+        const x1 = x0 + cellW;
+
+        // Upward triangle
+        const colUp = fillPalette[(r + Math.abs(c)) % fillPalette.length];
+        cCtx.fillStyle = colUp;
+        cCtx.beginPath();
+        cCtx.moveTo(x0, y1);
+        cCtx.lineTo(xm, y0);
+        cCtx.lineTo(x1, y1);
+        cCtx.closePath();
+        cCtx.fill();
+
+        // Downward triangle
+        const colDown = fillPalette[(r + Math.abs(c) + 1) % fillPalette.length];
+        cCtx.fillStyle = colDown;
+        cCtx.beginPath();
+        cCtx.moveTo(xm, y0);
+        cCtx.lineTo(x1 + cellW * 0.5, y0);
+        cCtx.lineTo(x1, y1);
+        cCtx.closePath();
+        cCtx.fill();
+
+        // Metallic silver-grey geodesic steel mullions
+        cCtx.strokeStyle = 'rgba(205, 212, 222, 0.72)';
+        cCtx.lineWidth = 2.0;
+        cCtx.beginPath();
+        cCtx.moveTo(x0, y1);
+        cCtx.lineTo(xm, y0);
+        cCtx.lineTo(x1, y1);
+        cCtx.closePath();
+        cCtx.stroke();
+
+        // Subtle nighttime architectural glass illumination inside triangles
+        eCtx.fillStyle = glowColor;
+        eCtx.globalAlpha = glowAlpha * (0.65 + 0.35 * ((r * 7 + Math.abs(c) * 3) % 3) / 2);
+        eCtx.beginPath();
+        eCtx.moveTo(x0 + 3, y1 - 2);
+        eCtx.lineTo(xm, y0 + 3);
+        eCtx.lineTo(x1 - 3, y1 - 2);
+        eCtx.closePath();
+        eCtx.fill();
+        eCtx.globalAlpha = 1.0;
+      }
+    }
+
+    // Crisp horizontal structural steel trim rings at top & bottom of band
+    cCtx.fillStyle = '#c4cbd4';
+    cCtx.fillRect(0, yStart - 3, w, 6);
+    cCtx.fillRect(0, yEnd - 3, w, 6);
+  }
+
+  if (variant === 'lower') {
+    // Lower Huge Sphere (matches photo exactly!):
+    // - Upper polar cap (0..31%): light silver-grey concrete-metal panels
+    // - Upper geodesic magenta band (31%..47%): vibrant rose-magenta triangular glass lattice
+    // - Equatorial dark panoramic observation belt (47%..58%): deep ruby-charcoal triangulated windows
+    // - Lower belly (58%..100%): silver-grey shell with a clean horizontal ring of dark observation portholes at ~66%
+    drawGeodesicBand(
+      h * 0.31,
+      h * 0.47,
+      36,
+      3,
+      ['#cc2e74', '#b82466', '#d94184', '#a81f5c'],
+      '#ff388c',
+      0.82
+    );
+    drawGeodesicBand(
+      h * 0.47,
+      h * 0.59,
+      36,
+      2,
+      ['#4a1d32', '#381526', '#5e233e', '#2d1220'],
+      '#ff66a8',
+      0.52
+    );
+
+    // Metallic divider band between magenta & dark observation belt
+    cCtx.fillStyle = '#adb6c2';
+    cCtx.fillRect(0, h * 0.465, w, 7);
+
+    // Lower belly ring of observation porthole windows (clearly visible in reference photo!)
+    for (let i = 0; i < 48; i++) {
+      const wx = (i + 0.5) * (w / 48);
+      cCtx.fillStyle = '#262b35';
+      cCtx.fillRect(wx - 5, h * 0.645, 10, 12);
+      eCtx.fillStyle = i % 3 === 0 ? '#ffe0a3' : '#ff72b4';
+      eCtx.globalAlpha = 0.72;
+      eCtx.fillRect(wx - 4, h * 0.648, 8, 9);
+      eCtx.globalAlpha = 1.0;
+    }
+
+    // Subtle night LED ring highlights at equator seams
+    eCtx.fillStyle = '#ff54a8';
+    eCtx.fillRect(0, h * 0.31, w, 3);
+    eCtx.fillStyle = '#5ee8ff';
+    eCtx.fillRect(0, h * 0.59, w, 3);
+  } else if (variant === 'upper') {
+    // Upper Observation Sphere (matches photo!):
+    // - Top cap (0..18%): silver-grey crown cap
+    // - Broad upper magenta geodesic dome (18%..56%)
+    // - Dark glass panoramic sightseeing & revolving restaurant ring (56%..68%)
+    // - Sculpted silver-grey metal underside (68%..100%)
+    drawGeodesicBand(
+      h * 0.18,
+      h * 0.55,
+      32,
+      5,
+      ['#cf2d76', '#b82265', '#dd3f85', '#9f1d59'],
+      '#ff328a',
+      0.86
+    );
+    // Dark panoramic sightseeing deck windows around lower equator
+    cCtx.fillStyle = '#242934';
+    cCtx.fillRect(0, h * 0.56, w, h * 0.10);
+    rCtx.fillStyle = '#1a1a1a';
+    rCtx.fillRect(0, h * 0.56, w, h * 0.10);
+
+    for (let i = 0; i < 48; i++) {
+      const wx = i * (w / 48);
+      cCtx.fillStyle = '#9aa3b0';
+      cCtx.fillRect(wx, h * 0.56, 3, h * 0.10);
+      eCtx.fillStyle = '#ffd996';
+      eCtx.globalAlpha = 0.75;
+      eCtx.fillRect(wx + 4, h * 0.575, w / 48 - 7, h * 0.07);
+      eCtx.globalAlpha = 1.0;
+    }
+    eCtx.fillStyle = '#62eeff';
+    eCtx.fillRect(0, h * 0.67, w, 3);
+  } else {
+    // Space Capsule & Central Pod Sphere: silver top/bottom + crisp bright magenta equatorial belt!
+    drawGeodesicBand(
+      h * 0.34,
+      h * 0.66,
+      20,
+      2,
+      ['#d62d7a', '#b92066', '#e0428a'],
+      '#ff3892',
+      0.92
+    );
+  }
+
+  return {
+    map: toTexture(cCanvas, 1, 1, true),
+    emissiveMap: toTexture(eCanvas, 1, 1, true),
+    roughnessMap: toTexture(rCanvas, 1, 1, false)
+  };
+}
+
+// Fluted warm concrete texture for Oriental Pearl columns & diagonal legs
+export function createPearlConcreteTexture() {
+  const w = 256;
+  const h = 512;
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#b4b5b2';
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle vertical architectural fluting & horizontal concrete pour joints
+  for (let x = 0; x < w; x += 16) {
+    ctx.fillStyle = x % 32 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(40,44,50,0.08)';
+    ctx.fillRect(x, 0, 8, h);
+  }
+  ctx.strokeStyle = 'rgba(60, 62, 66, 0.22)';
+  ctx.lineWidth = 2;
+  for (let y = 0; y < h; y += 32) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+    ctx.stroke();
+  }
+
+  return toTexture(c, 1, 4, true);
+}
+
+// Dark ribbed metallic space-truss texture for the upper neck & antenna mast
+export function createPearlMastTexture() {
+  const w = 256;
+  const h = 512;
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#535862';
+  ctx.fillRect(0, 0, w, h);
+
+  // Horizontal steel truss rings & vertical lattice ribs
+  ctx.strokeStyle = '#31363f';
+  ctx.lineWidth = 4;
+  for (let y = 0; y < h; y += 18) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(180, 188, 200, 0.35)';
+  ctx.lineWidth = 2;
+  for (let x = 0; x < w; x += 24) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, h);
+    ctx.stroke();
+  }
+
+  return toTexture(c, 1, 2, true);
+}

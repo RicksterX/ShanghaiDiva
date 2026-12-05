@@ -1,0 +1,648 @@
+import * as THREE from 'three';
+import {
+  WORLD_HALF,
+  GROUND_Y,
+  WATER_Y,
+  getRiverBanks,
+  isOverWater,
+  getSupportHeight,
+  buildingColliders
+} from '../world/config.js';
+import { createVehicleModels } from './vehicleModels.js';
+
+export const VEHICLE_META = {
+  walk: {
+    name: '步行漫游',
+    maxSpeed: 7.5,
+    boostSpeed: 13.5,
+    accel: 28,
+    camDist: 5.5,
+    camHeight: 2.6,
+    hint: '<kbd>Space</kbd> 跳跃 &nbsp; <kbd>Shift</kbd> 慢跑 &nbsp; <kbd>V</kbd> 切换视角'
+  },
+  bike: {
+    name: '共享单车',
+    maxSpeed: 16,
+    boostSpeed: 24,
+    accel: 18,
+    camDist: 7.2,
+    camHeight: 3.1,
+    hint: '<kbd>H</kbd> 车铃叮叮 &nbsp; <kbd>Shift</kbd> 冲刺蹬车 &nbsp; <kbd>V</kbd> 切换视角'
+  },
+  car: {
+    name: '电动超跑',
+    maxSpeed: 42,
+    boostSpeed: 68,
+    accel: 28,
+    camDist: 11.5,
+    camHeight: 4.2,
+    hint: '<kbd>Space</kbd> 手刹漂移 &nbsp; <kbd>Shift</kbd> 氮气加速 &nbsp; <kbd>H</kbd> 鸣笛'
+  },
+  boat: {
+    name: '黄浦江游艇',
+    maxSpeed: 28,
+    boostSpeed: 42,
+    accel: 15,
+    camDist: 15.0,
+    camHeight: 5.4,
+    hint: '<kbd>Shift</kbd> 全速巡航 &nbsp; <kbd>H</kbd> 汽笛 &nbsp; 畅游黄浦江两岸'
+  },
+  heli: {
+    name: '观光直升机',
+    maxSpeed: 54,
+    boostSpeed: 88,
+    accel: 34,
+    camDist: 19.0,
+    camHeight: 6.5,
+    hint: '<kbd>Space</kbd>/<kbd>E</kbd> 上升 &nbsp; <kbd>Q</kbd>/<kbd>C</kbd> 下降 &nbsp; <kbd>Shift</kbd> 疾飞'
+  }
+};
+
+export class VehicleController {
+  constructor(scene, camera, domElement, soundEngine) {
+    this.scene = scene;
+    this.camera = camera;
+    this.domElement = domElement;
+    this.soundEngine = soundEngine;
+
+    this.root = new THREE.Group();
+    this.scene.add(this.root);
+
+    this.models = createVehicleModels();
+    for (const key of Object.keys(this.models)) {
+      this.models[key].group.visible = false;
+      this.root.add(this.models[key].group);
+    }
+
+    // Player spatial state (starts on The Bund facing East across Huangpu River toward Lujiazui!)
+    this.mode = 'car';
+    this.position = new THREE.Vector3(-162, GROUND_Y, 15);
+    this.yaw = Math.PI * 0.52;
+    this.velocity = new THREE.Vector3();
+    this.speed = 0;
+    this.vy = 0;
+    this.steer = 0;
+
+    // Camera state
+    this.cameraMode = 'chase'; // 'chase' | 'first' | 'orbit'
+    this.camYawOffset = 0;
+    this.camPitch = 0.24;
+    this.camDistScale = 1.0;
+    this.camPos = new THREE.Vector3(-174, 8, 15);
+    this.camLook = new THREE.Vector3(-145, 5, 15);
+    this.isDragging = false;
+    this.lastMouseX = 0;
+    this.lastMouseY = 0;
+
+    // Input state
+    this.keys = new Set();
+    this.active = false; // becomes true once user clicks "Start Exploring"
+
+    // Cinematic Helicopter Orbit Mode around Giant Diva
+    this.divaOrbitTarget = null;
+    this.divaOrbitAngle = 0;
+    this.divaOrbitRadius = 295;
+    this.onDivaOrbitChange = null;
+
+    this._bindEvents();
+    this.setVehicle('car', true);
+  }
+
+  _bindEvents() {
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      this.keys.add(e.code);
+
+      if (!this.active) return;
+
+      if (e.code === 'Digit1') this.setVehicle('walk');
+      else if (e.code === 'Digit2') this.setVehicle('bike');
+      else if (e.code === 'Digit3') this.setVehicle('car');
+      else if (e.code === 'Digit4') this.setVehicle('boat');
+      else if (e.code === 'Digit5') this.setVehicle('heli');
+      else if (e.code === 'KeyV') this.cycleCameraMode();
+      else if (e.code === 'KeyH' || e.code === 'KeyB') {
+        this.soundEngine?.triggerHorn(this.mode);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      this.keys.delete(e.code);
+    });
+
+    this.domElement.addEventListener('mousedown', (e) => {
+      this.isDragging = true;
+      this.lastMouseX = e.clientX;
+      this.lastMouseY = e.clientY;
+    });
+
+    window.addEventListener('mouseup', () => {
+      this.isDragging = false;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!this.isDragging) return;
+      const dx = e.clientX - this.lastMouseX;
+      const dy = e.clientY - this.lastMouseY;
+      this.lastMouseX = e.clientX;
+      this.lastMouseY = e.clientY;
+      this.camYawOffset -= dx * 0.0055;
+      this.camPitch = THREE.MathUtils.clamp(this.camPitch + dy * 0.0045, -0.12, 1.15);
+    });
+
+    this.domElement.addEventListener(
+      'wheel',
+      (e) => {
+        this.camDistScale = THREE.MathUtils.clamp(this.camDistScale + e.deltaY * 0.0008, 0.55, 2.4);
+      },
+      { passive: true }
+    );
+  }
+
+  setActive(isActive) {
+    this.active = isActive;
+    if (isActive) this._snapCameraImmediate();
+  }
+
+  _snapCameraImmediate() {
+    const meta = VEHICLE_META[this.mode];
+    const currentModel = this.models[this.mode];
+    const orbitYaw = this.yaw + this.camYawOffset;
+    const dist = meta.camDist * this.camDistScale;
+    const height = meta.camHeight * this.camDistScale;
+    this.camPos.set(
+      this.position.x - Math.sin(orbitYaw) * Math.cos(this.camPitch) * dist,
+      Math.max(WATER_Y + 1.4, this.position.y + height + Math.sin(this.camPitch) * dist * 0.85),
+      this.position.z - Math.cos(orbitYaw) * Math.cos(this.camPitch) * dist
+    );
+    const lookAhead = this.mode === 'heli' ? 14 : 8;
+    this.camLook.set(
+      this.position.x + Math.sin(this.yaw) * lookAhead,
+      this.position.y + currentModel.eyeHeight + 0.6,
+      this.position.z + Math.cos(this.yaw) * lookAhead
+    );
+    this.camera.position.copy(this.camPos);
+    this.camera.lookAt(this.camLook);
+  }
+
+  cycleCameraMode() {
+    const order = ['chase', 'first', 'orbit'];
+    const idx = (order.indexOf(this.cameraMode) + 1) % order.length;
+    this.cameraMode = order[idx];
+    this.camYawOffset = 0;
+    this.onCameraModeChange?.(this.cameraMode);
+  }
+
+  isDivaOrbiting() {
+    return Boolean(this.divaOrbitTarget);
+  }
+
+  startDivaOrbit(divaController) {
+    if (!divaController || !divaController.isActive()) return;
+    this.setVehicle('heli', false);
+    this.divaOrbitTarget = divaController;
+    this.camDistScale = 1.0;
+    this.camYawOffset = 0;
+    // Start cleanly in front-right of Diva so you immediately lock eyes with her full body!
+    const divaYaw = divaController.root.rotation.y;
+    this.divaOrbitAngle = divaYaw + 0.35;
+    this.divaOrbitRadius = 295;
+
+    const dp = divaController.getPosition();
+    const hx = dp.x + Math.sin(this.divaOrbitAngle) * this.divaOrbitRadius;
+    const hz = dp.z + Math.cos(this.divaOrbitAngle) * this.divaOrbitRadius;
+    this.position.set(hx, 148, hz);
+    this.yaw = this.divaOrbitAngle + Math.PI * 0.5;
+
+    // Snap camera cleanly behind/above helicopter framing BOTH helicopter & Diva's full 235m body!
+    const camX = dp.x + Math.sin(this.divaOrbitAngle - 0.06) * (this.divaOrbitRadius + 42);
+    const camZ = dp.z + Math.cos(this.divaOrbitAngle - 0.06) * (this.divaOrbitRadius + 42);
+    this.camPos.set(camX, 158, camZ);
+    this.camLook.set(dp.x, dp.y + 122, dp.z);
+    this.camera.position.copy(this.camPos);
+    this.camera.lookAt(this.camLook);
+
+    this.onDivaOrbitChange?.(true);
+  }
+
+  stopDivaOrbit() {
+    if (!this.divaOrbitTarget) return;
+    this.divaOrbitTarget = null;
+    this.onDivaOrbitChange?.(false);
+  }
+
+  setVehicle(newMode, silent = false) {
+    if (!this.models[newMode]) return;
+    if (newMode !== 'heli' && this.divaOrbitTarget) {
+      this.stopDivaOrbit();
+    }
+
+    for (const k of Object.keys(this.models)) {
+      this.models[k].group.visible = k === newMode;
+    }
+
+    this.mode = newMode;
+    this.speed = 0;
+    this.velocity.set(0, 0, 0);
+    this.vy = 0;
+
+    // Smart automatic relocation so boats launch on the Huangpu River and land vehicles stay on streets!
+    const banks = getRiverBanks(this.position.z);
+    if (newMode === 'boat') {
+      if (!isOverWater(this.position.x, this.position.z)) {
+        // Place cleanly inside Huangpu River near player's current Z
+        this.position.z = THREE.MathUtils.clamp(this.position.z, -650, 680);
+        const b = getRiverBanks(this.position.z);
+        this.position.x = b.center + (this.position.x < b.center ? -36 : 36);
+        this.yaw = Math.PI; // facing North along the river skyline
+      }
+      this.position.y = WATER_Y;
+    } else if (newMode === 'heli') {
+      // Smooth takeoff lift
+      this.position.y = Math.max(this.position.y, GROUND_Y + 2.5);
+    } else {
+      // Land vehicle (walk, bike, car): if currently over water (not on a bridge), move to nearest riverside avenue!
+      const sup = getSupportHeight(this.position.x, this.position.z, this.position.y);
+      if (sup.surface === 'water') {
+        if (this.position.x < banks.center) {
+          this.position.x = banks.west - 32; // Bund Boulevard
+        } else {
+          this.position.x = banks.east + 38; // Binjiang Avenue
+        }
+        this.position.y = GROUND_Y;
+      } else {
+        this.position.y = sup.y;
+      }
+    }
+
+    this.camYawOffset = 0;
+    this.camPitch = newMode === 'heli' ? 0.26 : 0.22;
+    this.camDistScale = 1.0;
+    this._snapCameraImmediate();
+
+    if (!silent) {
+      this.onVehicleChange?.(newMode);
+    }
+  }
+
+  teleport(x, y, z, yaw, preferredVehicle = null) {
+    this.stopDivaOrbit();
+    if (preferredVehicle) {
+      this.setVehicle(preferredVehicle, false);
+    }
+    this.position.set(x, y, z);
+    if (typeof yaw === 'number') this.yaw = yaw;
+    this.speed = 0;
+    this.velocity.set(0, 0, 0);
+    this.vy = 0;
+    this.camYawOffset = 0;
+
+    // Ensure valid surface height if not flying
+    if (this.mode !== 'heli') {
+      const sup = getSupportHeight(x, z, y);
+      if (this.mode === 'boat') {
+        this.position.y = WATER_Y;
+      } else if (sup.surface !== 'water') {
+        this.position.y = sup.y;
+      }
+    }
+    this._snapCameraImmediate();
+  }
+
+  _resolveBuildingCollisions(radius) {
+    for (let i = 0; i < buildingColliders.length; i++) {
+      const b = buildingColliders[i];
+      if (this.position.y > GROUND_Y + b.height + 2) continue;
+
+      const minX = b.minX - radius;
+      const maxX = b.maxX + radius;
+      const minZ = b.minZ - radius;
+      const maxZ = b.maxZ + radius;
+
+      if (
+        this.position.x > minX &&
+        this.position.x < maxX &&
+        this.position.z > minZ &&
+        this.position.z < maxZ
+      ) {
+        // Push out along shallowest axis
+        const dLeft = this.position.x - minX;
+        const dRight = maxX - this.position.x;
+        const dTop = this.position.z - minZ;
+        const dBot = maxZ - this.position.z;
+        const m = Math.min(dLeft, dRight, dTop, dBot);
+
+        if (m === dLeft) this.position.x = minX;
+        else if (m === dRight) this.position.x = maxX;
+        else if (m === dTop) this.position.z = minZ;
+        else this.position.z = maxZ;
+
+        this.speed *= 0.45;
+      }
+    }
+  }
+
+  update(dt, time, nightFactor) {
+    const clampedDt = Math.min(dt, 0.05);
+
+    // If still on title overlay, run a breathtaking cinematic aerial showcase of Shanghai!
+    if (!this.active) {
+      const a = time * 0.11;
+      const radius = 340;
+      const cx = 80 + Math.cos(a) * radius;
+      const cz = -20 + Math.sin(a) * radius * 0.72;
+      const cy = 115 + Math.sin(time * 0.22) * 28;
+      this.camera.position.set(cx, cy, cz);
+      this.camera.lookAt(260, 88, -10);
+      return {
+        speedKmh: 0,
+        altitude: Math.round(cy),
+        headingDeg: 0
+      };
+    }
+
+    const meta = VEHICLE_META[this.mode];
+    const fwdIn = (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0) -
+                  (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0);
+    const turnIn = (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0) -
+                   (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0);
+    const boost = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+    const space = this.keys.has('Space');
+    const ascend = space || this.keys.has('KeyE');
+    const descend = this.keys.has('KeyQ') || this.keys.has('KeyC') || this.keys.has('ControlLeft');
+
+    // If orbiting Diva and user presses flight keys (or Diva dismissed), gracefully hand back manual control!
+    if (this.divaOrbitTarget) {
+      if (!this.divaOrbitTarget.isActive() || fwdIn !== 0 || turnIn !== 0 || ascend || descend) {
+        this.stopDivaOrbit();
+      }
+    }
+
+    if (this.divaOrbitTarget) {
+      // Smooth Cinematic Slow Helicopter Orbit around Diva's Full Body!
+      this.divaOrbitAngle += clampedDt * 0.165;
+      const dp = this.divaOrbitTarget.getPosition();
+      const orbitR = THREE.MathUtils.clamp(this.divaOrbitRadius * this.camDistScale, 215, 420);
+      const targetHx = dp.x + Math.sin(this.divaOrbitAngle) * orbitR;
+      const targetHz = dp.z + Math.cos(this.divaOrbitAngle) * orbitR;
+      const targetHy = dp.y + 142 + Math.sin(time * 0.45) * 18;
+
+      const prevX = this.position.x;
+      const prevZ = this.position.z;
+      const hSmooth = Math.min(1, clampedDt * 4.2);
+      this.position.x = THREE.MathUtils.lerp(this.position.x, targetHx, hSmooth);
+      this.position.y = THREE.MathUtils.lerp(this.position.y, targetHy, hSmooth);
+      this.position.z = THREE.MathUtils.lerp(this.position.z, targetHz, hSmooth);
+
+      // Helicopter flies tangentially around the orbit circle with a subtle graceful inward bank!
+      const tangentYaw = this.divaOrbitAngle + Math.PI * 0.5;
+      this.yaw = tangentYaw;
+      this.speed = Math.hypot(this.position.x - prevX, this.position.z - prevZ) / Math.max(clampedDt, 0.001);
+
+      this.root.position.copy(this.position);
+      this.root.rotation.y = this.yaw;
+      const heliModel = this.models.heli;
+      heliModel.group.visible = true;
+      heliModel.animate(clampedDt, this.speed, 0.35, time, false, 0.08, 0.16);
+
+      // Camera frames BOTH the circling helicopter (lower foreground) AND Diva's complete full body (tiara to stilettos)!
+      const camAng = this.divaOrbitAngle - 0.055 + this.camYawOffset * 0.35;
+      const camRad = orbitR + 46 * this.camDistScale;
+      const desiredCamPos = new THREE.Vector3(
+        dp.x + Math.sin(camAng) * camRad,
+        this.position.y + 12 + (this.camPitch - 0.24) * 55,
+        dp.z + Math.cos(camAng) * camRad
+      );
+      const desiredCamLook = new THREE.Vector3(dp.x, dp.y + 122, dp.z);
+
+      this.camPos.lerp(desiredCamPos, Math.min(1, clampedDt * 5.0));
+      this.camLook.lerp(desiredCamLook, Math.min(1, clampedDt * 6.5));
+      this.camera.position.copy(this.camPos);
+      this.camera.lookAt(this.camLook);
+
+      const headingDeg = (((180 - (this.yaw * 180) / Math.PI) % 360) + 360) % 360;
+      const speedKmh = Math.round(Math.abs(this.speed) * 3.6);
+      this.soundEngine?.update({
+        mode: 'heli',
+        speed: Math.abs(this.speed),
+        altitude: Math.max(0, this.position.y - WATER_Y),
+        nearWater: true
+      });
+      return {
+        speedKmh,
+        altitude: Math.max(0, Math.round(this.position.y - WATER_Y)),
+        headingDeg
+      };
+    }
+
+    this.steer = THREE.MathUtils.lerp(this.steer, turnIn, Math.min(1, clampedDt * 9));
+
+    let heliPitch = 0;
+    let heliRoll = 0;
+
+    if (this.mode === 'heli') {
+      // Full 3D Helicopter Flight Physics!
+      const maxSpd = boost ? meta.boostSpeed : meta.maxSpeed;
+      this.yaw += turnIn * clampedDt * 1.65;
+      const forward = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+
+      const targetVelXZ = forward.multiplyScalar(fwdIn * maxSpd);
+      this.velocity.x = THREE.MathUtils.lerp(this.velocity.x, targetVelXZ.x, Math.min(1, clampedDt * 2.8));
+      this.velocity.z = THREE.MathUtils.lerp(this.velocity.z, targetVelXZ.z, Math.min(1, clampedDt * 2.8));
+
+      const vertInput = (ascend ? 1 : 0) - (descend ? 1 : 0);
+      const targetVy = vertInput * (boost ? 42 : 24);
+      this.velocity.y = THREE.MathUtils.lerp(this.velocity.y, targetVy, Math.min(1, clampedDt * 3.5));
+
+      this.position.addScaledVector(this.velocity, clampedDt);
+
+      const sup = getSupportHeight(this.position.x, this.position.z, this.position.y);
+      const floorY = Math.max(WATER_Y + 2.0, sup.y + 0.2);
+      this.position.y = THREE.MathUtils.clamp(this.position.y, floorY, 520);
+
+      this.speed = Math.hypot(this.velocity.x, this.velocity.z);
+      heliPitch = fwdIn * (boost ? 0.24 : 0.16);
+      heliRoll = -turnIn * 0.28;
+
+      this._resolveBuildingCollisions(5.5);
+    } else if (this.mode === 'boat') {
+      // Buoyant Huangpu River Speedboat Physics!
+      const maxSpd = boost ? meta.boostSpeed : meta.maxSpeed;
+      if (fwdIn !== 0) {
+        this.speed = THREE.MathUtils.lerp(this.speed, fwdIn * maxSpd, Math.min(1, clampedDt * 1.9));
+      } else {
+        this.speed *= Math.pow(0.28, clampedDt);
+      }
+
+      const turnFactor = 0.65 + Math.min(1, Math.abs(this.speed) / 10) * 0.9;
+      const turnDir = this.speed >= -0.5 ? 1 : -1;
+      this.yaw += turnIn * turnDir * turnFactor * clampedDt * 1.5;
+
+      const nx = this.position.x + Math.sin(this.yaw) * this.speed * clampedDt;
+      const nz = this.position.z + Math.cos(this.yaw) * this.speed * clampedDt;
+
+      // Stay cleanly inside navigable Huangpu River / Suzhou Creek waters!
+      if (isOverWater(nx, nz)) {
+        this.position.x = nx;
+        this.position.z = nz;
+      } else {
+        // Gently nudge back toward river center so boat glides along seawalls cleanly
+        const b = getRiverBanks(nz);
+        const dirToCenter = Math.sign(b.center - this.position.x);
+        this.position.x += dirToCenter * 1.5;
+        this.speed *= 0.4;
+      }
+      this.position.y = WATER_Y + Math.sin(time * 2.4) * 0.12;
+    } else {
+      // Ground Modes: Walk, Shared Bike, Electric Supercar
+      const maxSpd = boost ? meta.boostSpeed : meta.maxSpeed;
+      const braking = this.mode === 'car' && space;
+
+      if (braking) {
+        this.speed *= Math.pow(0.08, clampedDt);
+      } else if (fwdIn !== 0) {
+        const target = fwdIn > 0 ? maxSpd : -maxSpd * 0.42;
+        this.speed = THREE.MathUtils.lerp(this.speed, target, Math.min(1, clampedDt * (meta.accel / 10)));
+      } else {
+        const drag = this.mode === 'walk' ? 0.002 : 0.14;
+        this.speed *= Math.pow(drag, clampedDt);
+        if (Math.abs(this.speed) < 0.08) this.speed = 0;
+      }
+
+      // Steering responsiveness
+      let turnRate = this.mode === 'walk' ? 2.8 : this.mode === 'bike' ? 2.4 : 2.1;
+      if (this.mode === 'car') {
+        const moveRatio = Math.min(1, Math.abs(this.speed) / 6);
+        const driftBoost = braking ? 1.45 : 1.0;
+        const dir = this.speed >= -0.2 ? 1 : -1;
+        this.yaw += turnIn * dir * turnRate * moveRatio * driftBoost * clampedDt;
+      } else {
+        this.yaw += turnIn * turnRate * clampedDt;
+      }
+
+      const prevX = this.position.x;
+      const prevZ = this.position.z;
+      const nx = prevX + Math.sin(this.yaw) * this.speed * clampedDt;
+      const nz = prevZ + Math.cos(this.yaw) * this.speed * clampedDt;
+
+      const sup = getSupportHeight(nx, nz, this.position.y);
+      if (sup.surface === 'water') {
+        // Prevent driving straight into deep river (except on bridges!)
+        this.speed *= -0.25;
+      } else {
+        this.position.x = nx;
+        this.position.z = nz;
+
+        // Jumping for walk mode, smooth vertical slope following for bridges & ramps!
+        if (this.mode === 'walk') {
+          if (space && Math.abs(this.position.y - sup.y) < 0.15) {
+            this.vy = 7.5;
+          }
+          this.vy -= 21 * clampedDt;
+          this.position.y += this.vy * clampedDt;
+          if (this.position.y <= sup.y) {
+            this.position.y = sup.y;
+            this.vy = 0;
+          }
+        } else {
+          this.position.y = THREE.MathUtils.lerp(this.position.y, sup.y, Math.min(1, clampedDt * 18));
+        }
+      }
+
+      this._resolveBuildingCollisions(this.mode === 'car' ? 2.3 : 1.0);
+    }
+
+    // Keep inside world bounds
+    const limit = WORLD_HALF - 40;
+    this.position.x = THREE.MathUtils.clamp(this.position.x, -limit, limit);
+    this.position.z = THREE.MathUtils.clamp(this.position.z, -limit, limit);
+
+    // Sync 3D model transform & animations
+    this.root.position.copy(this.position);
+    this.root.rotation.y = this.yaw;
+
+    const currentModel = this.models[this.mode];
+    const braking = this.mode === 'car' && (space || fwdIn < 0);
+    currentModel.animate(clampedDt, this.speed, this.steer, time, braking, heliPitch, heliRoll);
+
+    // Headlight spotlight intensity scales at night
+    if (this.models.car.headSpot) {
+      this.models.car.headSpot.intensity = this.mode === 'car' ? nightFactor * 4.5 : 0;
+    }
+
+    // Gently re-center camera orbit offset when driving forward without dragging
+    if (!this.isDragging && this.cameraMode === 'chase' && Math.abs(this.speed) > 2) {
+      this.camYawOffset = THREE.MathUtils.lerp(this.camYawOffset, 0, Math.min(1, clampedDt * 2.2));
+    }
+
+    // Update Camera Pose
+    this._updateCamera(clampedDt, time, meta, currentModel);
+
+    // Update Procedural Web Audio Soundscape
+    // Compass bearing clockwise from North (yaw=PI => 0° N, yaw=+PI/2 => 90° E, yaw=0 => 180° S)
+    const headingDeg = (((180 - (this.yaw * 180) / Math.PI) % 360) + 360) % 360;
+    const speedKmh = Math.round(Math.abs(this.speed) * 3.6);
+    this.soundEngine?.update({
+      mode: this.mode,
+      speed: Math.abs(this.speed),
+      altitude: Math.max(0, this.position.y - WATER_Y),
+      nearWater: Math.abs(this.position.x - getRiverBanks(this.position.z).center) < 190
+    });
+
+    return {
+      speedKmh,
+      altitude: Math.max(0, Math.round(this.position.y - WATER_Y)),
+      headingDeg
+    };
+  }
+
+  _updateCamera(dt, time, meta, currentModel) {
+    if (this.cameraMode === 'first') {
+      // Hide own avatar in 1st-person for clean unobstructed windshield/POV view
+      currentModel.group.visible = false;
+      const eyeY = this.position.y + currentModel.eyeHeight;
+      const forwardOffset = this.mode === 'car' ? 0.6 : this.mode === 'heli' ? 1.8 : 0.25;
+      const lookYaw = this.yaw + this.camYawOffset;
+      this.camera.position.set(
+        this.position.x + Math.sin(this.yaw) * forwardOffset,
+        eyeY,
+        this.position.z + Math.cos(this.yaw) * forwardOffset
+      );
+      const lookTarget = new THREE.Vector3(
+        this.camera.position.x + Math.sin(lookYaw) * Math.cos(this.camPitch - 0.15) * 40,
+        this.camera.position.y - Math.sin(this.camPitch - 0.15) * 40,
+        this.camera.position.z + Math.cos(lookYaw) * Math.cos(this.camPitch - 0.15) * 40
+      );
+      this.camera.lookAt(lookTarget);
+      return;
+    }
+
+    currentModel.group.visible = true;
+
+    let orbitYaw = this.yaw + this.camYawOffset;
+    if (this.cameraMode === 'orbit') {
+      orbitYaw = time * 0.32 + this.camYawOffset;
+    }
+
+    const dist = meta.camDist * this.camDistScale;
+    const height = meta.camHeight * this.camDistScale;
+    const desiredPos = new THREE.Vector3(
+      this.position.x - Math.sin(orbitYaw) * Math.cos(this.camPitch) * dist,
+      Math.max(WATER_Y + 1.4, this.position.y + height + Math.sin(this.camPitch) * dist * 0.85),
+      this.position.z - Math.cos(orbitYaw) * Math.cos(this.camPitch) * dist
+    );
+
+    const lookAhead = this.mode === 'heli' ? 14 : 8;
+    const desiredLook = new THREE.Vector3(
+      this.position.x + Math.sin(this.yaw) * lookAhead,
+      this.position.y + currentModel.eyeHeight + 0.6,
+      this.position.z + Math.cos(this.yaw) * lookAhead
+    );
+
+    const smooth = Math.min(1, dt * 8.5);
+    this.camPos.lerp(desiredPos, smooth);
+    this.camLook.lerp(desiredLook, smooth);
+    this.camera.position.copy(this.camPos);
+    this.camera.lookAt(this.camLook);
+  }
+}

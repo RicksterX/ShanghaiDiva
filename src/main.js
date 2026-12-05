@@ -1,0 +1,135 @@
+import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+
+import { buildTerrainAndRiver } from './world/terrain.js';
+import { buildRoadsAndBridges } from './world/roadsAndBridges.js';
+import { buildLandmarks } from './world/landmarks.js';
+import { buildCityBuildings } from './world/cityBuildings.js';
+import { buildCityTraffic } from './world/traffic.js';
+import { buildAtmosphere } from './world/atmosphere.js';
+import { buildGiantDiva } from './world/giantDiva.js';
+import { buildPedestrians } from './world/pedestrians.js';
+import { VehicleController } from './vehicles/vehicleController.js';
+import { SoundEngine } from './audio/soundEngine.js';
+import { DivaSongEngine } from './audio/divaSong.js';
+import { setupHUD } from './ui/hud.js';
+
+// 1. Renderer Setup with Filmic Tone Mapping & Shadows
+const container = document.getElementById('canvas-container');
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  powerPreference: 'high-performance'
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+container.appendChild(renderer.domElement);
+
+// 2. Scene & Perspective Camera
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, 4200);
+
+// 3. Post-Processing Pipeline (UnrealBloomPass for Authentic Shanghai Neon & Dusk Glow)
+const composer = new EffectComposer(renderer);
+const renderPass = new RenderPass(scene, camera);
+composer.addPass(renderPass);
+
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  0.52, // strength
+  0.65, // radius
+  0.72  // threshold
+);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+// 4. Construct the Complete 3D Shanghai Metropolis
+const atmosphere = buildAtmosphere(scene, renderer);
+const terrain = buildTerrainAndRiver(scene);
+const roads = buildRoadsAndBridges(scene);
+const landmarks = buildLandmarks(scene);
+const buildings = buildCityBuildings(scene);
+const traffic = buildCityTraffic(scene);
+const giantDiva = buildGiantDiva(scene);
+
+// 5. Soundscape, Diva Song Synthesizer, Street Pedestrians, Multi-Vehicle Controller & HUD
+const soundEngine = new SoundEngine();
+const divaSong = new DivaSongEngine();
+const pedestrians = buildPedestrians(scene, soundEngine);
+const controller = new VehicleController(scene, camera, renderer.domElement, soundEngine);
+const hud = setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaSong, pedestrians });
+
+// Handle window resize smoothly
+window.addEventListener('resize', () => {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  composer.setSize(w, h);
+});
+
+// 6. Main Simulation Loop
+const clock = new THREE.Clock();
+let elapsed = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  elapsed += dt;
+
+  // Update dynamic sky, lighting, rain & get night/rain factors
+  const { nightFactor, rainFactor } = atmosphere.update(dt, elapsed, camera.position);
+
+  // Subtle HDR bloom scaling: luminous Shanghai neon at night, crisp natural glare by day
+  bloomPass.strength = THREE.MathUtils.lerp(0.16, 0.58, nightFactor) + rainFactor * 0.14;
+  bloomPass.threshold = THREE.MathUtils.lerp(0.88, 0.68, nightFactor);
+
+  // Update world systems
+  terrain.update(
+    elapsed,
+    atmosphere.sunDir,
+    atmosphere.sunCol,
+    atmosphere.horizonCol,
+    atmosphere.zenithCol,
+    nightFactor,
+    rainFactor
+  );
+  roads.update(nightFactor, rainFactor);
+  landmarks.update(elapsed, nightFactor);
+  buildings.update(nightFactor);
+  traffic.update(dt, elapsed, nightFactor);
+
+  // Update Giant Superstar Diva, her multi-genre song, dance choreography & eye-contact with helicopter!
+  const distToDiva = giantDiva.isActive() ? camera.position.distanceTo(giantDiva.getPosition()) : 9999;
+  const perfState = divaSong.updateSpatial(dt, distToDiva);
+  giantDiva.update(dt, elapsed, perfState, {
+    pos: controller.position,
+    isHeli: controller.mode === 'heli',
+    isOrbiting: controller.isDivaOrbiting()
+  });
+
+  // Update vehicle physics, camera & HUD telemetry
+  const telemetry = controller.update(dt, elapsed, nightFactor);
+
+  // Update Shanghai street pedestrians (proximity Chinese speech & vehicle knockdown physics)
+  pedestrians.update(dt, elapsed, {
+    pos: controller.position,
+    yaw: controller.yaw,
+    speed: controller.speed,
+    mode: controller.mode,
+    active: controller.active
+  });
+
+  hud.update(dt, elapsed, telemetry);
+
+  composer.render();
+}
+
+animate();

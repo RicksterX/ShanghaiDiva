@@ -1,0 +1,188 @@
+import {
+  WORLD_HALF,
+  getRiverBanks,
+  NANPU_BRIDGE,
+  SUZHOU_CREEK_Z,
+  NAMED_POIS,
+  isOverWater,
+  GROUND_Y,
+  WATER_Y
+} from '../world/config.js';
+
+export class Minimap {
+  constructor(canvas, onTeleport) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.onTeleport = onTeleport;
+    this.size = canvas.width;
+    this.range = 820; // covers core Shanghai [-820, +820]
+
+    // Pre-render static Shanghai base map onto an offscreen canvas for 60FPS performance
+    this.baseCanvas = document.createElement('canvas');
+    this.baseCanvas.width = this.size;
+    this.baseCanvas.height = this.size;
+    this._renderStaticBase();
+
+    this.canvas.addEventListener('click', (e) => {
+      const rect = this.canvas.getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / rect.width;
+      const nz = (e.clientY - rect.top) / rect.height;
+      const wx = (nx * 2 - 1) * this.range;
+      const wz = (nz * 2 - 1) * this.range;
+      const water = isOverWater(wx, wz);
+      this.onTeleport?.(wx, water ? WATER_Y : GROUND_Y, wz, water);
+    });
+  }
+
+  worldToMap(x, z) {
+    return {
+      mx: ((x / this.range) * 0.5 + 0.5) * this.size,
+      mz: ((z / this.range) * 0.5 + 0.5) * this.size
+    };
+  }
+
+  _renderStaticBase() {
+    const ctx = this.baseCanvas.getContext('2d');
+    const s = this.size;
+
+    // Dark obsidian urban background
+    ctx.fillStyle = '#0d1526';
+    ctx.fillRect(0, 0, s, s);
+
+    // Subtle city grid
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= s; i += s / 8) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i, s);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, i);
+      ctx.lineTo(s, i);
+      ctx.stroke();
+    }
+
+    // Draw Huangpu River polygon accurately from config
+    ctx.fillStyle = '#103b5c';
+    ctx.beginPath();
+    const steps = 60;
+    for (let i = 0; i <= steps; i++) {
+      const z = -this.range + (i / steps) * this.range * 2;
+      const { west } = getRiverBanks(z);
+      const p = this.worldToMap(west, z);
+      if (i === 0) ctx.moveTo(p.mx, p.mz);
+      else ctx.lineTo(p.mx, p.mz);
+    }
+    for (let i = steps; i >= 0; i--) {
+      const z = -this.range + (i / steps) * this.range * 2;
+      const { east } = getRiverBanks(z);
+      const p = this.worldToMap(east, z);
+      ctx.lineTo(p.mx, p.mz);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // Draw Suzhou Creek
+    ctx.strokeStyle = '#103b5c';
+    ctx.lineWidth = 5.5;
+    ctx.beginPath();
+    const pCreekStart = this.worldToMap(-this.range, SUZHOU_CREEK_Z);
+    const pCreekEnd = this.worldToMap(getRiverBanks(SUZHOU_CREEK_Z).west + 12, SUZHOU_CREEK_Z);
+    ctx.moveTo(pCreekStart.mx, pCreekStart.mz);
+    ctx.lineTo(pCreekEnd.mx, pCreekEnd.mz);
+    ctx.stroke();
+
+    // Draw Nanpu Bridge
+    const b1 = this.worldToMap(NANPU_BRIDGE.xStart, NANPU_BRIDGE.z);
+    const b2 = this.worldToMap(NANPU_BRIDGE.xEnd, NANPU_BRIDGE.z);
+    ctx.strokeStyle = '#f0c27b';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(b1.mx, b1.mz);
+    ctx.lineTo(b2.mx, b2.mz);
+    ctx.stroke();
+
+    // Draw Nanjing Road & Yan'an Road lines
+    ctx.strokeStyle = 'rgba(255, 110, 170, 0.45)';
+    ctx.lineWidth = 2;
+    const nj1 = this.worldToMap(-185, -60);
+    const nj2 = this.worldToMap(-800, -60);
+    ctx.beginPath();
+    ctx.moveTo(nj1.mx, nj1.mz);
+    ctx.lineTo(nj2.mx, nj2.mz);
+    ctx.stroke();
+
+    // Draw Key Landmark Dots
+    for (const poi of NAMED_POIS) {
+      const p = this.worldToMap(poi.x, poi.z);
+      ctx.fillStyle = poi.x > 0 ? '#38e8ff' : '#f0c27b';
+      ctx.beginPath();
+      ctx.arc(p.mx, p.mz, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // District watermark labels
+    ctx.font = 'bold 10px -apple-system, sans-serif';
+    ctx.fillStyle = 'rgba(240, 194, 123, 0.72)';
+    ctx.fillText('浦西·外滩', 14, s * 0.5);
+    ctx.fillStyle = 'rgba(56, 232, 255, 0.78)';
+    ctx.fillText('浦东·陆家嘴', s - 64, s * 0.5);
+  }
+
+  update(playerPos, playerYaw, divaPos = null) {
+    const ctx = this.ctx;
+    ctx.drawImage(this.baseCanvas, 0, 0);
+
+    // Draw Giant Superstar Diva live pulsing beacon on minimap when active!
+    if (divaPos) {
+      const dp = this.worldToMap(
+        Math.max(-this.range, Math.min(this.range, divaPos.x)),
+        Math.max(-this.range, Math.min(this.range, divaPos.z))
+      );
+      const pulse = 7 + Math.sin(performance.now() * 0.008) * 3;
+      ctx.strokeStyle = 'rgba(255, 79, 163, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(dp.mx, dp.mz, pulse, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ff4fa3';
+      ctx.beginPath();
+      ctx.arc(dp.mx, dp.mz, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffe596';
+      ctx.font = 'bold 9px -apple-system, sans-serif';
+      ctx.fillText('★DIVA', dp.mx + 6, dp.mz + 3);
+    }
+
+    const p = this.worldToMap(
+      Math.max(-this.range, Math.min(this.range, playerPos.x)),
+      Math.max(-this.range, Math.min(this.range, playerPos.z))
+    );
+
+    // Pulsing radar ring
+    ctx.strokeStyle = 'rgba(56, 232, 255, 0.5)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(p.mx, p.mz, 8, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Player heading arrow (forward is +Z at yaw=0, +X at yaw=PI/2)
+    ctx.save();
+    ctx.translate(p.mx, p.mz);
+    // On canvas +X is right, +Y is down (+Z in world), so heading vector is (sin(yaw), cos(yaw))
+    const angle = Math.atan2(Math.cos(playerYaw), Math.sin(playerYaw));
+    ctx.rotate(angle);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(6.5, 0);
+    ctx.lineTo(-4.5, -4);
+    ctx.lineTo(-2.5, 0);
+    ctx.lineTo(-4.5, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+}

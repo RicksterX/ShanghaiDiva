@@ -1,0 +1,304 @@
+// Shanghai 3D World Geography, Coordinate System & Surface Queries
+// Coordinate conventions:
+//   -Z = North, +Z = South
+//   +X = East (Pudong / Lujiazui), -X = West (Puxi / The Bund)
+//   Y = 0 is Huangpu River water surface; GROUND_Y = 1.6m is dry embankment level
+
+export const WORLD_HALF = 1100;
+export const GROUND_Y = 1.6;
+export const WATER_Y = 0.0;
+
+// Huangpu River iconic curve (flowing north, curving east around Lujiazui peninsula)
+export function getRiverCenterX(z) {
+  const gentle = 55 * Math.sin(z * 0.0021);
+  const northBend = z < -220 ? Math.pow((-220 - z) / 310, 2) * 195 : 0;
+  const southBend = z > 520 ? -Math.pow((z - 520) / 420, 2) * 85 : 0;
+  return gentle + northBend + southBend;
+}
+
+export function getRiverHalfWidth(z) {
+  return 126 + 14 * Math.sin(z * 0.0035 + 0.6);
+}
+
+export function getRiverBanks(z) {
+  const cx = getRiverCenterX(z);
+  const hw = getRiverHalfWidth(z);
+  return { center: cx, halfWidth: hw, west: cx - hw, east: cx + hw };
+}
+
+// Suzhou Creek enters from Puxi west side around z = -340
+export const SUZHOU_CREEK_Z = -340;
+export const SUZHOU_CREEK_HALF_W = 22;
+
+export function isInSuzhouCreek(x, z) {
+  const { west } = getRiverBanks(z);
+  if (x >= west + 4) return false;
+  const creekCenterZ = SUZHOU_CREEK_Z + Math.sin(x * 0.008) * 14;
+  return Math.abs(z - creekCenterZ) < SUZHOU_CREEK_HALF_W;
+}
+
+export function isOverWater(x, z) {
+  const { center, halfWidth } = getRiverBanks(z);
+  if (Math.abs(x - center) < halfWidth - 1.5) return true;
+  if (isInSuzhouCreek(x, z)) return true;
+  return false;
+}
+
+// Nanpu Cable-Stayed Bridge spans Huangpu River at z = 460
+export const NANPU_BRIDGE = {
+  z: 460,
+  halfWidth: 15,
+  xStart: -290,
+  xEnd: 380,
+  peakHeight: 30.0
+};
+
+export function getNanpuBridgeHeight(x, z) {
+  if (Math.abs(z - NANPU_BRIDGE.z) > NANPU_BRIDGE.halfWidth) return null;
+  if (x < NANPU_BRIDGE.xStart || x > NANPU_BRIDGE.xEnd) return null;
+  const t = (x - NANPU_BRIDGE.xStart) / (NANPU_BRIDGE.xEnd - NANPU_BRIDGE.xStart);
+  return GROUND_Y + (NANPU_BRIDGE.peakHeight - GROUND_Y) * Math.pow(Math.sin(t * Math.PI), 1.45);
+}
+
+// Waibaidu Steel Truss Bridge spans Suzhou Creek along The Bund
+export const WAIBAIDU_BRIDGE = {
+  x: -168,
+  halfWidth: 11,
+  zStart: -380,
+  zEnd: -300,
+  peakHeight: 3.8
+};
+
+export function getWaibaiduBridgeHeight(x, z) {
+  if (Math.abs(x - WAIBAIDU_BRIDGE.x) > WAIBAIDU_BRIDGE.halfWidth) return null;
+  if (z < WAIBAIDU_BRIDGE.zStart || z > WAIBAIDU_BRIDGE.zEnd) return null;
+  const t = (z - WAIBAIDU_BRIDGE.zStart) / (WAIBAIDU_BRIDGE.zEnd - WAIBAIDU_BRIDGE.zStart);
+  return GROUND_Y + (WAIBAIDU_BRIDGE.peakHeight - GROUND_Y) * Math.sin(t * Math.PI);
+}
+
+// Yan'an Elevated Highway on Puxi side (with drivable on-ramp from Bund boulevard)
+export const YANAN_ELEVATED = {
+  z: 165,
+  halfWidth: 10.5,
+  xRampEnd: -195,
+  xRampStart: -335,
+  xFarWest: -980,
+  deckHeight: 11.2
+};
+
+export function getYananElevatedHeight(x, z) {
+  if (Math.abs(z - YANAN_ELEVATED.z) > YANAN_ELEVATED.halfWidth) return null;
+  if (x > YANAN_ELEVATED.xRampEnd || x < YANAN_ELEVATED.xFarWest) return null;
+  if (x <= YANAN_ELEVATED.xRampStart) return YANAN_ELEVATED.deckHeight;
+  const t = (YANAN_ELEVATED.xRampEnd - x) / (YANAN_ELEVATED.xRampEnd - YANAN_ELEVATED.xRampStart);
+  const smooth = t * t * (3 - 2 * t);
+  return GROUND_Y + (YANAN_ELEVATED.deckHeight - GROUND_Y) * smooth;
+}
+
+// Lujiazui Elevated Pedestrian Ring around Mingzhu Roundabout
+export const LUJIAZUI_RING = {
+  cx: 285,
+  cz: -35,
+  radius: 56,
+  halfWidth: 5.5,
+  height: 7.6
+};
+
+// Unified ground/bridge/road height query for ground vehicles & walking
+export function getSupportHeight(x, z, currentY = GROUND_Y) {
+  const nanpu = getNanpuBridgeHeight(x, z);
+  if (nanpu !== null) return { y: nanpu, surface: 'bridge' };
+
+  const waibaidu = getWaibaiduBridgeHeight(x, z);
+  if (waibaidu !== null) return { y: waibaidu, surface: 'bridge' };
+
+  // Elevated road: snap onto it if on ramp or already elevated near deck height
+  const yanan = getYananElevatedHeight(x, z);
+  if (yanan !== null && (x > YANAN_ELEVATED.xRampStart + 10 || currentY > 6.5)) {
+    return { y: yanan, surface: 'elevated' };
+  }
+
+  // Lujiazui Ring skywalk (if player is near its elevation)
+  const dr = Math.hypot(x - LUJIAZUI_RING.cx, z - LUJIAZUI_RING.cz);
+  if (Math.abs(dr - LUJIAZUI_RING.radius) < LUJIAZUI_RING.halfWidth && currentY > 5.0) {
+    return { y: LUJIAZUI_RING.height, surface: 'skywalk' };
+  }
+
+  if (isOverWater(x, z)) {
+    return { y: WATER_Y, surface: 'water' };
+  }
+
+  return { y: GROUND_Y, surface: 'land' };
+}
+
+// Shared collision registry for buildings (2D AABBs with height)
+export const buildingColliders = [];
+
+export function registerCollider(cx, cz, halfW, halfD, height) {
+  buildingColliders.push({
+    minX: cx - halfW,
+    maxX: cx + halfW,
+    minZ: cz - halfD,
+    maxZ: cz + halfD,
+    height
+  });
+}
+
+// Iconic Landmarks & Teleport Points
+// Yaw convention: forward = (sin(yaw), cos(yaw))
+//   0 = South (+Z), PI/2 = East (+X, Pudong), PI = North (-Z), -PI/2 = West (-X, Puxi)
+export const LANDMARKS = [
+  {
+    id: 'bund',
+    name: '外滩观景台',
+    en: 'The Bund',
+    x: -162,
+    z: 10,
+    y: GROUND_Y,
+    yaw: Math.PI * 0.52,
+    preferredVehicle: 'car',
+    district: '浦西 · 外滩万国建筑群'
+  },
+  {
+    id: 'lujiazui',
+    name: '陆家嘴核心区',
+    en: 'Lujiazui CBD',
+    x: 285,
+    z: 95,
+    y: GROUND_Y,
+    yaw: Math.PI * 0.85,
+    preferredVehicle: 'car',
+    district: '浦东 · 陆家嘴金融城'
+  },
+  {
+    id: 'pearl',
+    name: '东方明珠塔',
+    en: 'Oriental Pearl',
+    x: 235,
+    z: -45,
+    y: GROUND_Y,
+    yaw: Math.PI * 0.92,
+    preferredVehicle: 'walk',
+    district: '浦东 · 陆家嘴明珠广场'
+  },
+  {
+    id: 'river',
+    name: '黄浦江江心',
+    en: 'Huangpu River',
+    x: 0,
+    z: 120,
+    y: WATER_Y,
+    yaw: Math.PI * 0.92,
+    preferredVehicle: 'boat',
+    district: '黄浦江 · 核心观光水域'
+  },
+  {
+    id: 'nanpu',
+    name: '南浦大桥',
+    en: 'Nanpu Bridge',
+    x: -145,
+    z: 460,
+    y: 17,
+    yaw: Math.PI * 0.5,
+    preferredVehicle: 'car',
+    district: '黄浦江 · 南浦大桥跨江段'
+  },
+  {
+    id: 'nanjing',
+    name: '南京路步行街',
+    en: 'Nanjing Road',
+    x: -375,
+    z: -60,
+    y: GROUND_Y,
+    yaw: Math.PI * 0.5,
+    preferredVehicle: 'bike',
+    district: '浦西 · 南京东路霓虹商圈'
+  },
+  {
+    id: 'skyline',
+    name: '高空云端俯瞰',
+    en: 'Skyline Aerial',
+    x: -55,
+    z: 215,
+    y: 175,
+    yaw: Math.PI * 0.67,
+    preferredVehicle: 'heli',
+    district: '上海低空 · 陆家嘴天际线空域'
+  },
+  {
+    id: 'swfc_gap',
+    name: '穿行环球中心',
+    en: 'SWFC Sky Portal',
+    x: 335,
+    z: -15,
+    y: 266,
+    yaw: Math.PI * 0.5,
+    preferredVehicle: 'heli',
+    district: '陆家嘴高空 · 环球金融中心云端'
+  }
+];
+
+export const NAMED_POIS = [
+  { name: '上海中心大厦 (632m)', x: 430, z: 95 },
+  { name: '上海环球金融中心 (492m)', x: 485, z: -15 },
+  { name: '金茂大厦 (420m)', x: 390, z: -55 },
+  { name: '东方明珠广播电视塔', x: 255, z: -115 },
+  { name: '国金中心双子塔 IFC', x: 315, z: 30 },
+  { name: '震旦大厦 & 花旗大厦', x: 185, z: 10 },
+  { name: '和平饭店 · 沙逊大厦', x: -206, z: -58 },
+  { name: '江海关大楼 · 大钟楼', x: -206, z: 22 },
+  { name: '浦发银行大楼 (原汇丰)', x: -206, z: 75 },
+  { name: '外白渡桥 & 英雄纪念塔', x: -168, z: -335 },
+  { name: '南京东路霓虹商圈', x: -420, z: -60 },
+  { name: '南浦大桥', x: 45, z: 460 },
+  { name: '延安东路高架', x: -450, z: 165 }
+];
+
+export function getDistrictAndNearestPOI(x, y, z) {
+  let district = '上海市区';
+  const { west, east } = getRiverBanks(z);
+
+  if (y > 95) {
+    district = x > west ? '上海低空 · 陆家嘴天际线空域' : '上海低空 · 外滩浦西空域';
+  } else if (Math.abs(z - NANPU_BRIDGE.z) < 28 && x > -290 && x < 380) {
+    district = '黄浦江 · 南浦大桥跨江段';
+  } else if (isOverWater(x, z)) {
+    district = isInSuzhouCreek(x, z) ? '苏州河 · 外白渡桥水域' : '黄浦江 · 浦江游览航道';
+  } else if (x >= east) {
+    if (z > -220 && z < 240 && x < 620) {
+      district = '浦东 · 陆家嘴金融城';
+    } else if (x < east + 45) {
+      district = '浦东 · 陆家嘴滨江大道';
+    } else {
+      district = '浦东新区 · 世纪大道片区';
+    }
+  } else {
+    if (x > west - 110 && z > -320 && z < 280) {
+      district = '浦西 · 外滩万国建筑群';
+    } else if (Math.abs(z + 60) < 75 && x < west - 90) {
+      district = '浦西 · 南京东路商圈';
+    } else if (Math.abs(z - YANAN_ELEVATED.z) < 30) {
+      district = '浦西 · 延安东路高架走廊';
+    } else if (z < -340) {
+      district = '浦西 · 北外滩虹口片区';
+    } else {
+      district = '浦西 · 黄浦核心城区';
+    }
+  }
+
+  let nearest = NAMED_POIS[0];
+  let bestDist = Infinity;
+  for (const poi of NAMED_POIS) {
+    const d = Math.hypot(x - poi.x, z - poi.z);
+    if (d < bestDist) {
+      bestDist = d;
+      nearest = poi;
+    }
+  }
+
+  return {
+    district,
+    nearestName: nearest.name,
+    nearestDist: Math.round(bestDist)
+  };
+}

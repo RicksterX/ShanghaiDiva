@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SHANGHAI 3D · 魔都立体漫游模拟器</title>
+  <link rel="stylesheet" href="/src/styles/main.css" />
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Launch / Welcome Overlay -->
+  <div id="welcome-overlay">
+    <div class="welcome-card">
+      <div class="welcome-badge">3D INTERACTIVE METROPOLIS · 31.2304° N, 121.4737° E</div>
+      <h1 class="welcome-title">
+        <span class="cn">上海 · 魔都立体漫游</span>
+        <span class="en">SHANGHAI 3D METROPOLIS</span>
+      </h1>
+      <p class="welcome-desc">
+        自由穿梭于陆家嘴天际线、外滩万国建筑群、黄浦江碧波与南浦大桥之间。<br />
+        切换步行、共享单车、电动超跑、浦江游艇与观光直升机，沉浸式感受不同时刻的魔都魅力。
+      </p>
+      <div class="welcome-modes">
+        <span>🚶 步行漫游</span>
+        <span>🚲 共享单车</span>
+        <span>🏎️ 电动超跑</span>
+        <span>🚤 浦江游艇</span>
+        <span>🚁 观光直升机</span>
+      </div>
+      <button id="start-btn" class="primary-btn">
+        <span>进入上海 · START EXPLORING</span>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M5 12h14M13 5l7 7-7 7" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Main HUD -->
+  <div id="hud" class="hud-hidden">
+    <!-- Top Left: Location & Minimap -->
+    <div class="hud-top-left">
+      <div class="glass-panel location-card">
+        <div class="location-dot"></div>
+        <div class="location-text">
+          <div id="district-name" class="district-cn">浦东 · 陆家嘴金融城</div>
+          <div id="landmark-nearby" class="district-sub">靠近：东方明珠广播电视塔</div>
+        </div>
+      </div>
+      <div class="glass-panel minimap-wrap" title="点击小地图快速传送">
+        <canvas id="minimap-canvas" width="210" height="210"></canvas>
+        <div class="minimap-label">点击地图传送 · N↑</div>
+      </div>
+    </div>
+
+    <!-- Top Right: Environment & Quick Controls -->
+    <div class="hud-top-right">
+      <div class="glass-panel env-panel">
+        <div class="panel-row">
+          <span class="panel-label">时刻</span>
+          <div class="time-presets">
+            <button class="chip" data-time="6.5">清晨</button>
+            <button class="chip" data-time="13.5">晴日</button>
+            <button class="chip" data-time="17.8">黄昏</button>
+            <button class="chip active" data-time="20.8">夜景</button>
+          </div>
+        </div>
+        <div class="panel-row slider-row">
+          <input id="time-slider" type="range" min="0" max="24" step="0.05" value="20.8" />
+          <span id="time-display" class="mono-val">20:48</span>
+        </div>
+        <div class="panel-row toggles-row">
+          <button id="rain-btn" class="icon-chip" title="切换微雨霓虹">🌧️ 雨夜</button>
+          <button id="cam-btn" class="icon-chip" title="切换视角 (V)">🎥 追随视角</button>
+          <button id="audio-btn" class="icon-chip active" title="开关城市声景">🔊 声景</button>
+          <button id="photo-btn" class="icon-chip" title="隐藏界面拍照 (U)">📷 纯净</button>
+        </div>
+        <div class="diva-actions">
+          <button id="diva-btn" class="diva-btn" title="召唤摩天大楼高的女巨星 Diva 一边高歌一边巡游 (G)">
+            <span class="diva-sparkle">🎤</span>
+            <span id="diva-btn-label">召唤摩天女巨星 Diva</span>
+          </button>
+          <div id="diva-tracks-wrap" class="diva-tracks-wrap hidden">
+            <div class="diva-tracks-grid" id="diva-tracks-grid"></div>
+            <button id="diva-goto-btn" class="diva-goto-btn" title="驾驶直升机缓慢环绕 Diva 全身欣赏唱跳并与她眼神互动">
+              🚁 环绕欣赏 Diva 全身唱跳
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fast Travel Landmarks -->
+      <div class="glass-panel teleport-panel">
+        <div class="panel-title">地标瞬移 · TELEPORT</div>
+        <div class="teleport-grid" id="teleport-grid"></div>
+      </div>
+    </div>
+
+    <!-- Center Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <!-- Bottom Center: Vehicle Selector Dock -->
+    <div class="hud-bottom-center">
+      <div class="glass-panel vehicle-dock" id="vehicle-dock">
+        <button class="vehicle-btn" data-vehicle="walk">
+          <span class="v-key">1</span>
+          <span class="v-icon">🚶</span>
+          <span class="v-name">步行</span>
+        </button>
+        <button class="vehicle-btn" data-vehicle="bike">
+          <span class="v-key">2</span>
+          <span class="v-icon">🚲</span>
+          <span class="v-name">单车</span>
+        </button>
+        <button class="vehicle-btn active" data-vehicle="car">
+          <span class="v-key">3</span>
+          <span class="v-icon">🏎️</span>
+          <span class="v-name">超跑</span>
+        </button>
+        <button class="vehicle-btn" data-vehicle="boat">
+          <span class="v-key">4</span>
+          <span class="v-icon">🚤</span>
+          <span class="v-name">游艇</span>
+        </button>
+        <button class="vehicle-btn" data-vehicle="heli">
+          <span class="v-key">5</span>
+          <span class="v-icon">🚁</span>
+          <span class="v-name">直升机</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Left: Compact Controls Guide -->
+    <div class="hud-bottom-left">
+      <div class="glass-panel controls-hint" id="controls-hint">
+        <div class="hint-line"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动/驾驶 &nbsp; <kbd>Shift</kbd> 加速</div>
+        <div class="hint-line"><kbd>鼠标拖拽</kbd> 环顾视角 &nbsp; <kbd>滚轮</kbd> 缩放</div>
+        <div class="hint-line" id="vehicle-specific-hint"><kbd>Space</kbd> 手刹漂移 &nbsp; <kbd>H</kbd> 鸣笛 &nbsp; <kbd>V</kbd> 视角</div>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Telemetry -->
+    <div class="hud-bottom-right">
+      <div class="glass-panel telemetry-panel">
+        <div class="tele-main">
+          <span id="speed-val" class="speed-num">0</span>
+          <span class="speed-unit">KM/H</span>
+        </div>
+        <div class="tele-sub">
+          <div class="tele-item">
+            <span class="tele-lbl">ALT</span>
+            <span id="alt-val" class="mono-val">2 m</span>
+          </div>
+          <div class="tele-item">
+            <span class="tele-lbl">HDG</span>
+            <span id="hdg-val" class="mono-val">N 000°</span>
+          </div>
+          <div class="tele-item">
+            <span class="tele-lbl">FPS</span>
+            <span id="fps-val" class="mono-val">60</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Photo mode restore pill -->
+  <button id="restore-hud-btn" class="restore-hud-btn hidden">按 U 或点击恢复界面</button>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
