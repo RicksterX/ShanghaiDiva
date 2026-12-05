@@ -421,18 +421,18 @@ export const LANDMARKS = [
   {
     id: 'club_gemini',
     name: 'Club Gemini',
-    en: 'Club Gemini 5F',
-    x: -214,
+    en: 'JR Lifestyle · Club Gemini',
+    x: -210,
     z: -274,
     y: GROUND_Y,
     yaw: -Math.PI * 0.5,
     preferredVehicle: 'walk',
-    district: '浦西 · 外白渡桥 Club Gemini'
+    district: 'JR Lifestyle · Club Gemini 🏳️‍🌈'
   }
 ];
 
 export const NAMED_POIS = [
-  { name: 'Club Gemini (5F 中华田园犬)', x: -246, z: -274 },
+  { name: 'JR Lifestyle · Club Gemini (Jacky Yu & Ricky Xin)', x: -246, z: -274 },
   { name: '上海中心大厦 (632m)', x: 470, z: 212 },
   { name: '上海环球金融中心 (492m)', x: 536, z: 122 },
   { name: '金茂大厦 (420m)', x: 462, z: 84 },
@@ -459,7 +459,7 @@ export function getDistrictAndNearestPOI(x, y, z) {
   if (clubZone) {
     return {
       district: clubZone.label,
-      nearestName: 'Club Gemini (外白渡桥)',
+      nearestName: 'JR Lifestyle · Jacky Yu & Ricky Xin',
       nearestDist: 0
     };
   }

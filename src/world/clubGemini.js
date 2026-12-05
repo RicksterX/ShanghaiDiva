@@ -1,6 +1,176 @@
 import * as THREE from 'three';
 import { GROUND_Y, CLUB_GEMINI, registerCollider } from './config.js';
 
+// Helper: crisp Progress Pride Flag texture (6 rainbow stripes + inclusive trans/BIPOC chevron!)
+function createProgressPrideFlagTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 320;
+  const ctx = c.getContext('2d');
+
+  const stripes = ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#750787'];
+  const sh = c.height / stripes.length;
+  stripes.forEach((col, i) => {
+    ctx.fillStyle = col;
+    ctx.fillRect(0, i * sh, c.width, sh + 1);
+  });
+
+  // Inclusive Progress Pride hoist chevron layers (outer -> inner)
+  const chevrons = [
+    { col: '#111111', tip: 225 },
+    { col: '#613915', tip: 192 },
+    { col: '#5bcefa', tip: 159 },
+    { col: '#f5a9b8', tip: 126 },
+    { col: '#ffffff', tip: 93 }
+  ];
+  for (const ch of chevrons) {
+    ctx.fillStyle = ch.col;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(ch.tip, c.height * 0.5);
+    ctx.lineTo(0, c.height);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Helper: Luxury Black-Gold & Rainbow JR Lifestyle Group & Founders Plaque (Jacky Yu & Ricky Xin)
+function createJRLifestylePlaqueTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 640;
+  const ctx = c.getContext('2d');
+
+  // Deep obsidian luxury velvet background
+  const bg = ctx.createLinearGradient(0, 0, 0, 640);
+  bg.addColorStop(0, '#0e0a18');
+  bg.addColorStop(0.55, '#181024');
+  bg.addColorStop(1, '#0b0812');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 512, 640);
+
+  // Champagne-gold luxury double border
+  ctx.strokeStyle = '#f2cc78';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(14, 14, 484, 612);
+  ctx.strokeStyle = 'rgba(242, 204, 120, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(26, 26, 460, 588);
+
+  // JR Luxury Gold Crest Monogram
+  ctx.strokeStyle = '#ffd982';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(256, 118, 56, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = '#ffbe4a';
+  ctx.shadowBlur = 16;
+  ctx.fillStyle = '#ffe59c';
+  ctx.font = 'bold 54px Georgia, serif';
+  ctx.fillText('JR', 256, 120);
+
+  ctx.shadowBlur = 10;
+  ctx.fillStyle = '#f8d788';
+  ctx.font = 'bold 34px -apple-system, sans-serif';
+  ctx.fillText('JR LIFESTYLE', 256, 214);
+
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#bfa980';
+  ctx.font = '600 17px -apple-system, sans-serif';
+  ctx.fillText('SHANGHAI LIFESTYLE & NIGHTLIFE GROUP', 256, 248);
+
+  // Subtle gold divider line
+  ctx.fillStyle = '#f2cc78';
+  ctx.fillRect(96, 276, 320, 2);
+
+  // Flagship Club Title
+  ctx.shadowColor = '#ff4da6';
+  ctx.shadowBlur = 14;
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 42px -apple-system, "PingFang SC", sans-serif';
+  ctx.fillText('CLUB GEMINI ♊', 256, 330);
+
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#ff9be0';
+  ctx.font = 'bold 20px -apple-system, "PingFang SC", sans-serif';
+  ctx.fillText('JR LIFESTYLE 旗下旗舰 QUEER CLUB', 256, 372);
+
+  // Founders Section (Jacky Yu & Ricky Xin)
+  ctx.fillStyle = '#f2cc78';
+  ctx.font = 'bold 20px -apple-system, "PingFang SC", sans-serif';
+  ctx.fillText('FOUNDERS · 联合主理人', 256, 434);
+
+  ctx.shadowColor = '#ffd978';
+  ctx.shadowBlur = 12;
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 34px -apple-system, sans-serif';
+  ctx.fillText('JACKY YU', 256, 482);
+  ctx.fillStyle = '#ff72c6';
+  ctx.font = 'bold 24px -apple-system, sans-serif';
+  ctx.fillText('×', 256, 514);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 34px -apple-system, sans-serif';
+  ctx.fillText('RICKY XIN', 256, 546);
+
+  // Pride Rainbow Bottom Bar
+  const stripes = ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#750787'];
+  const sw = 440 / stripes.length;
+  stripes.forEach((col, i) => {
+    ctx.fillStyle = col;
+    ctx.fillRect(36 + i * sw, 586, sw + 1, 14);
+  });
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Helper: 1F Founders' Signature Cocktail Menu Texture
+function createFoundersCocktailMenuTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 384;
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#140c1c';
+  ctx.fillRect(0, 0, 512, 384);
+  ctx.strokeStyle = '#ffbe55';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(10, 10, 492, 364);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffe08a';
+  ctx.font = 'bold 28px -apple-system, "PingFang SC", sans-serif';
+  ctx.fillText('JR LIFESTYLE · 主理人特调酒单', 256, 54);
+
+  ctx.textAlign = 'left';
+  const drinks = [
+    { name: "★ Jacky's Sunset Negroni", desc: '主理人 Jacky Yu 招牌落日内格罗尼', col: '#ff8a4c' },
+    { name: "★ Ricky's Electric Gimlet", desc: '主理人 Ricky Xin 霓虹青柠金汤力', col: '#48e5ff' },
+    { name: '🌈 Gemini Pride Rainbow Spritz', desc: '双子彩虹限定气泡特调 · Love Wins', col: '#ff66cc' }
+  ];
+  drinks.forEach((d, idx) => {
+    const y = 122 + idx * 82;
+    ctx.fillStyle = d.col;
+    ctx.font = 'bold 25px -apple-system, sans-serif';
+    ctx.fillText(d.name, 42, y);
+    ctx.fillStyle = '#dfd4eb';
+    ctx.font = '500 19px -apple-system, "PingFang SC", sans-serif';
+    ctx.fillText(d.desc, 42, y + 32);
+  });
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 // Helper: crisp neon signage texture on canvas
 function createNeonSignTexture(title, subtitle, borderColors = ['#ff2e63', '#ffe600', '#00e5ff'], bg = '#12081c') {
   const c = document.createElement('canvas');
@@ -23,15 +193,15 @@ function createNeonSignTexture(title, subtitle, borderColors = ['#ff2e63', '#ffe
   ctx.shadowColor = borderColors[0];
   ctx.shadowBlur = 18;
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 54px -apple-system, "PingFang SC", sans-serif';
-  ctx.fillText(title, 256, 76);
+  ctx.font = 'bold 50px -apple-system, "PingFang SC", sans-serif';
+  ctx.fillText(title, 256, 76, 468);
 
   if (subtitle) {
     ctx.shadowColor = borderColors[borderColors.length - 1];
     ctx.shadowBlur = 12;
     ctx.fillStyle = '#ffe8a8';
-    ctx.font = 'bold 28px -apple-system, "PingFang SC", sans-serif';
-    ctx.fillText(subtitle, 256, 138);
+    ctx.font = 'bold 26px -apple-system, "PingFang SC", sans-serif';
+    ctx.fillText(subtitle, 256, 138, 468);
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -250,13 +420,115 @@ export function buildClubGemini(scene) {
   plaza.receiveShadow = true;
   root.add(plaza);
 
-  // Red-carpet Pride welcome strip leading straight into Floor 1!
-  const carpet = new THREE.Mesh(
-    new THREE.BoxGeometry(12, 0.26, 4.6),
-    new THREE.MeshStandardMaterial({ color: 0xc81d5c, roughness: 0.8 })
+  // Glowing 6-Stripe Rainbow Pride Walkway Carpet leading straight into Floor 1!
+  const prideCarpetColors = [0xe40303, 0xff8c00, 0xffed00, 0x008026, 0x004dff, 0x750787];
+  const stripeW = 5.4 / prideCarpetColors.length;
+  prideCarpetColors.forEach((col, i) => {
+    const strip = new THREE.Mesh(
+      new THREE.BoxGeometry(13.5, 0.27, stripeW),
+      new THREE.MeshStandardMaterial({
+        color: col,
+        emissive: col,
+        emissiveIntensity: 0.42,
+        roughness: 0.55
+      })
+    );
+    strip.position.set(halfW + 6.0, 0.135, -2.7 + (i + 0.5) * stripeW);
+    root.add(strip);
+  });
+
+  // Grand Semi-Circular 6-Band Glowing 3D Rainbow Arch spanning over the Front Entrance Plaza!
+  for (let i = 0; i < prideCarpetColors.length; i++) {
+    const archR = 4.6 + i * 0.24;
+    const archMat = new THREE.MeshStandardMaterial({
+      color: prideCarpetColors[i],
+      emissive: prideCarpetColors[i],
+      emissiveIntensity: 1.5,
+      roughness: 0.2
+    });
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(archR, 0.11, 8, 32, Math.PI), archMat);
+    arch.rotation.y = Math.PI / 2;
+    arch.position.set(halfW + 9.2, 0.25, 0);
+    root.add(arch);
+  }
+
+  // Animated Waving Progress Pride Flags & JR Lifestyle Founder Monolith on the Front Plaza!
+  const prideFlagTex = createProgressPrideFlagTexture();
+  const prideFlagMat = new THREE.MeshStandardMaterial({
+    map: prideFlagTex,
+    emissiveMap: prideFlagTex,
+    emissive: new THREE.Color(0xffffff),
+    emissiveIntensity: 0.35,
+    roughness: 0.55,
+    side: THREE.DoubleSide
+  });
+  const chromePoleMat = new THREE.MeshStandardMaterial({ color: 0xdce4ee, metalness: 0.88, roughness: 0.2 });
+  const wavingFlags = [];
+
+  function addPrideFlagPole(lx, ly, lz, poleH = 8.2, flagW = 3.4, flagH = 2.15) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, poleH, 10), chromePoleMat);
+    pole.position.set(lx, ly + poleH * 0.5, lz);
+    const finial = new THREE.Mesh(
+      new THREE.SphereGeometry(0.18, 10, 10),
+      new THREE.MeshStandardMaterial({ color: 0xffd770, metalness: 0.85, roughness: 0.2 })
+    );
+    finial.position.set(lx, ly + poleH + 0.12, lz);
+    root.add(pole, finial);
+
+    const pivot = new THREE.Group();
+    pivot.position.set(lx, ly + poleH - flagH * 0.52, lz);
+    const fGeo = new THREE.PlaneGeometry(flagW, flagH, 8, 2);
+    fGeo.translate(flagW * 0.5, 0, 0);
+    const flagMesh = new THREE.Mesh(fGeo, prideFlagMat);
+    pivot.add(flagMesh);
+    root.add(pivot);
+    wavingFlags.push({ pivot, geo: fGeo, phase: lx * 0.3 + lz * 0.5 });
+  }
+
+  // Twin tall Progress Pride Flagpoles flanking the Rainbow Entrance Plaza!
+  addPrideFlagPole(halfW + 11.4, 0.2, -7.2, 8.8, 3.6, 2.25);
+  addPrideFlagPole(halfW + 11.4, 0.2, 7.2, 8.8, 3.6, 2.25);
+
+  // Luxury Black-Gold "JR LIFESTYLE · 主理人 Jacky Yu & Ricky Xin" VIP Monolith Totem at South Plaza Entrance!
+  const jrPlaqueTex = createJRLifestylePlaqueTexture();
+  const jrPlaqueMat = new THREE.MeshStandardMaterial({
+    map: jrPlaqueTex,
+    emissiveMap: jrPlaqueTex,
+    emissive: new THREE.Color(0xffffff),
+    emissiveIntensity: 0.85,
+    roughness: 0.25
+  });
+  const jrTotemBase = new THREE.Mesh(new THREE.BoxGeometry(0.55, 3.85, 2.55), dogDarkMat);
+  jrTotemBase.position.set(halfW + 11.6, 2.05, 4.4);
+  jrTotemBase.rotation.y = -0.22;
+  const jrTotemFace = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 3.0), jrPlaqueMat);
+  jrTotemFace.position.set(0.29, 0.2, 0);
+  jrTotemFace.rotation.y = Math.PI / 2;
+  jrTotemBase.add(jrTotemFace);
+  root.add(jrTotemBase);
+  registerCollider(cx + halfW + 11.6, cz + 4.4, 0.65, 1.35, 3.8, GROUND_Y);
+
+  // Glowing Queer Pride "LOVE IS LOVE 🌈" Photo Check-In Neon Sign at North Plaza Entrance!
+  const queerSignTex = createNeonSignTexture('LOVE IS LOVE 🌈', 'QUEER PRIDE · BE YOURSELF', [
+    '#ff2e63',
+    '#ff9100',
+    '#ffe600',
+    '#00e676',
+    '#00c8ff',
+    '#a855f7'
+  ]);
+  const queerStand = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.2, 3.4), dogDarkMat);
+  queerStand.position.set(halfW + 11.6, 1.72, -4.5);
+  queerStand.rotation.y = 0.22;
+  const queerFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.2, 1.35),
+    new THREE.MeshBasicMaterial({ map: queerSignTex, side: THREE.DoubleSide })
   );
-  carpet.position.set(halfW + 5.5, 0.13, 0);
-  root.add(carpet);
+  queerFace.position.set(0.25, 0.55, 0);
+  queerFace.rotation.y = Math.PI / 2;
+  queerStand.add(queerFace);
+  root.add(queerStand);
+  registerCollider(cx + halfW + 11.6, cz - 4.5, 0.65, 1.75, 3.2, GROUND_Y);
 
   // Solid Exterior Shell Walls (Thick 0.8m walls so exterior is yellow dog, interior is club!)
   // West Rear Wall (all 5 floors)
@@ -443,8 +715,16 @@ export function buildClubGemini(scene) {
     root.add(archTop);
   }
 
-  // Giant Illuminated Neon Marquee Signs: "CLUB GEMINI ♊" (Front Entrance + Rooftop!)
-  const mainSignTex = createNeonSignTexture('CLUB GEMINI ♊', '1F清吧·2F蹦迪·3F暗室·4F/5F TECHNO·露台现场', [
+  // Giant Illuminated Neon Marquee Signs: "JR LIFESTYLE · CLUB GEMINI ♊" (Front Entrance + Rooftop!)
+  const mainSignTex = createNeonSignTexture('CLUB GEMINI ♊', 'JR LIFESTYLE · 主理人 JACKY YU & RICKY XIN', [
+    '#ff2e63',
+    '#ff9100',
+    '#ffe600',
+    '#00e676',
+    '#00c8ff',
+    '#a855f7'
+  ]);
+  const roofSignTex = createNeonSignTexture('JR LIFESTYLE · CLUB GEMINI ♊', 'QUEER PRIDE · JACKY YU × RICKY XIN', [
     '#ff2e63',
     '#ff9100',
     '#ffe600',
@@ -459,13 +739,20 @@ export function buildClubGemini(scene) {
     emissiveIntensity: 1.55,
     roughness: 0.25
   });
-  // Entrance marquee facing East
-  const entSign = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.3, 8.8), mainSignMat);
-  entSign.position.set(halfW + 1.15, 5.2, 0);
+  const roofSignMat = new THREE.MeshStandardMaterial({
+    map: roofSignTex,
+    emissiveMap: roofSignTex,
+    emissive: new THREE.Color(0xffffff),
+    emissiveIntensity: 1.6,
+    roughness: 0.25
+  });
+  // Entrance marquee cleanly framed inside the open 1F doorway header (zero cheek/tongue clipping!)
+  const entSign = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.55, 6.4), mainSignMat);
+  entSign.position.set(halfW + 0.95, 4.45, 0);
   root.add(entSign);
 
   // Giant Rooftop Crown Billboard facing East & North (clearly readable from Waibaidu Bridge!)
-  const roofSign = new THREE.Mesh(new THREE.BoxGeometry(0.7, 4.4, 14.5), mainSignMat);
+  const roofSign = new THREE.Mesh(new THREE.BoxGeometry(0.7, 4.5, 15.2), roofSignMat);
   roofSign.position.set(1.5, totalH + 2.6, 0);
   root.add(roofSign);
 
@@ -678,12 +965,46 @@ export function buildClubGemini(scene) {
       root.add(guest.group);
     });
 
-    // 1F Lounge Bar glowing wall sign
-    const s1Tex = createNeonSignTexture('1F · 清吧 LOUNGE', 'COCKTAILS & CHILL VIBES', ['#ffb347', '#ff6b6b']);
+    // 1F Lounge Bar glowing wall sign + Progress Pride Flag + JR Lifestyle Founders Wall & Signature Cocktail Menu!
+    const s1Tex = createNeonSignTexture('1F · 清吧 LOUNGE', 'JR LIFESTYLE · QUEER COCKTAIL BAR', [
+      '#ff2e63',
+      '#ffb347',
+      '#00e5ff'
+    ]);
     const s1 = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.9), new THREE.MeshBasicMaterial({ map: s1Tex }));
-    s1.position.set(-15.2, y0 + 3.8, 3.2);
+    s1.position.set(-15.2, y0 + 4.15, 3.2);
     s1.rotation.y = Math.PI / 2;
     root.add(s1);
+
+    // Progress Pride Flag hanging proudly beside the 1F bar!
+    const barPrideFlag = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.1), prideFlagMat);
+    barPrideFlag.position.set(-15.15, y0 + 2.75, -4.2);
+    barPrideFlag.rotation.y = Math.PI / 2;
+    root.add(barPrideFlag);
+
+    // 1F South Wall: JR Lifestyle Luxury Founder Honor Plaque (Jacky Yu & Ricky Xin) + Signature Cocktail Menu!
+    const jrWallPlaque = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 3.85), jrPlaqueMat);
+    jrWallPlaque.position.set(2.5, y0 + 2.55, halfD - 0.55);
+    jrWallPlaque.rotation.y = Math.PI;
+    root.add(jrWallPlaque);
+
+    const cocktailMenuTex = createFoundersCocktailMenuTexture();
+    const cocktailMenu = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.4, 3.3),
+      new THREE.MeshBasicMaterial({ map: cocktailMenuTex })
+    );
+    cocktailMenu.position.set(-3.2, y0 + 2.55, halfD - 0.55);
+    cocktailMenu.rotation.y = Math.PI;
+    root.add(cocktailMenu);
+
+    // Glowing Rainbow Pride Neon Bar Accent along the 1F South wall
+    const prideBarNeon = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.2, 1.6),
+      new THREE.MeshBasicMaterial({ map: queerSignTex })
+    );
+    prideBarNeon.position.set(8.8, y0 + 2.7, halfD - 0.55);
+    prideBarNeon.rotation.y = Math.PI;
+    root.add(prideBarNeon);
   }
 
   // =========================================================================
@@ -755,13 +1076,38 @@ export function buildClubGemini(scene) {
     }
     root.add(mirrorSpotGroup);
 
-    // Elevated West DJ Booth + Equalizer Sign + Live DJ
+    // Elevated West DJ Booth + Equalizer Sign + JR Lifestyle Front Banner + Overhead Pride Rainbow Ceiling Ribbons!
     addLocalWall(-13.2, y2, 3.2, 2.2, 1.35, 5.6, interiorDarkWallMat, true);
-    const djSignTex = createNeonSignTexture('2F · 蹦迪舞池', 'DISCO & PRIDE ANTHEMS', ['#ff2e97', '#38e8ff']);
-    const djWall = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 2.4), new THREE.MeshBasicMaterial({ map: djSignTex }));
+    const djSignTex = createNeonSignTexture('2F · 蹦迪舞池 🌈', 'JR LIFESTYLE · QUEER PRIDE ANTHEMS', [
+      '#ff2e63',
+      '#ffe600',
+      '#00e676',
+      '#38e8ff',
+      '#a855f7'
+    ]);
+    const djWall = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 2.45), new THREE.MeshBasicMaterial({ map: djSignTex }));
     djWall.position.set(-15.2, y2 + 3.1, 3.2);
     djWall.rotation.y = Math.PI / 2;
     root.add(djWall);
+
+    // Front glowing DJ booth fascia: JR LIFESTYLE × JACKY YU & RICKY XIN
+    const djFrontTex = createNeonSignTexture('JR LIFESTYLE', 'JACKY YU × RICKY XIN · CLUB GEMINI', ['#ff4da6', '#ffd257', '#38e8ff']);
+    const djFront = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.15), new THREE.MeshBasicMaterial({ map: djFrontTex }));
+    djFront.position.set(-12.05, y2 + 0.72, 3.2);
+    djFront.rotation.y = Math.PI / 2;
+    root.add(djFront);
+
+    // 6 Overhead Hanging Rainbow Pride Ceiling Ribbons spanning the 2F dancefloor!
+    for (let i = 0; i < rainbowMats.length; i++) {
+      const ribbon = new THREE.Mesh(new THREE.BoxGeometry(20.5, 0.1, 0.55), rainbowMats[i]);
+      ribbon.position.set(1.5, y2 + floorH - 0.42, -2.5 + i * 2.2);
+      root.add(ribbon);
+    }
+    // Progress Pride Flag hanging on 2F South wall
+    const flag2F = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.6), prideFlagMat);
+    flag2F.position.set(1.5, y2 + 2.75, halfD - 0.55);
+    flag2F.rotation.y = Math.PI;
+    root.add(flag2F);
 
     const dj2 = createClubFigure(0xff2e97, 0x161622, 0xf2c8a2, true);
     dj2.group.position.set(-14.4, y2 + 0.2, 3.2);
@@ -1068,12 +1414,33 @@ export function buildClubGemini(scene) {
     stageDeck.position.set(9.2, y5 + 0.275, 8.8);
     root.add(stageDeck);
 
-    // Glowing Pink & Gold Pop Stage Backdrop
-    const popTex = createNeonSignTexture('LIVE POP 🎤', 'GEMINI SKY TERRACE 流行现场', ['#ff52b8', '#ffd257', '#38e8ff'], '#210a2e');
-    const popBack = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 2.6), new THREE.MeshBasicMaterial({ map: popTex, side: THREE.DoubleSide }));
-    popBack.position.set(9.2, y5 + 2.35, 11.4);
+    // Glowing Pink, Gold & Rainbow Pop Stage Backdrop crediting JR Lifestyle & Founders Jacky Yu & Ricky Xin!
+    const popTex = createNeonSignTexture('LIVE POP 🎤 · JR LIFESTYLE', 'JACKY YU & RICKY XIN · QUEER PRIDE TERRACE', [
+      '#ff2e63',
+      '#ff9100',
+      '#ffe600',
+      '#00e676',
+      '#38e8ff',
+      '#a855f7'
+    ], '#210a2e');
+    const popBack = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 2.75), new THREE.MeshBasicMaterial({ map: popTex, side: THREE.DoubleSide }));
+    popBack.position.set(9.2, y5 + 2.4, 11.4);
     popBack.rotation.y = Math.PI;
     root.add(popBack);
+
+    // Twin Waving Progress Pride Flags flying on the 5F Open-Air Sky Terrace waterfront corners!
+    addPrideFlagPole(halfW - 0.8, y5, -11.4, 5.4, 2.8, 1.75);
+    addPrideFlagPole(halfW - 0.8, y5, 11.4, 5.4, 2.8, 1.75);
+
+    // Glowing Rainbow Pride Arch & "LOVE IS LOVE" Check-In Frame on 5F Sky Terrace North-East corner!
+    for (let i = 0; i < 3; i++) {
+      const tArch = new THREE.Mesh(
+        new THREE.TorusGeometry(2.1 + i * 0.16, 0.06, 8, 28, Math.PI),
+        rainbowMats[i * 2]
+      );
+      tArch.position.set(11.6, y5 + 0.25, -4.5);
+      root.add(tArch);
+    }
 
     // Warm Pink/Gold Stage Spotlights
     const popSpot = new THREE.PointLight(0xff74c6, 26, 18, 1.3);
@@ -1155,8 +1522,18 @@ export function buildClubGemini(scene) {
   return {
     group: root,
     update(dt, time, beatEnergy = 0.5) {
-      // 1. Exterior happy dog tail gentle wag!
+      // 1. Exterior happy dog tail gentle wag + Waving Progress Pride Flags in the Huangpu breeze!
       tailPivot.rotation.z = Math.sin(time * 2.4) * 0.14;
+      for (let i = 0; i < wavingFlags.length; i++) {
+        const wf = wavingFlags[i];
+        wf.pivot.rotation.y = Math.sin(time * 1.9 + wf.phase) * 0.26;
+        const pos = wf.geo.attributes.position;
+        for (let v = 0; v < pos.count; v++) {
+          const vx = pos.getX(v);
+          pos.setZ(v, Math.sin(vx * 2.1 - time * 5.2 + wf.phase) * 0.14 * (vx / 3.2));
+        }
+        pos.needsUpdate = true;
+      }
 
       // 2. 2F Disco RGB Floor Tiles + Spinning Mirrorball + Dancers!
       for (let i = 0; i < discoTiles.length; i++) {
