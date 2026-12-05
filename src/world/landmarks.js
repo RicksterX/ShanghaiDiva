@@ -758,159 +758,440 @@ export function buildLandmarks(scene) {
   }
 
   // =========================================================================
-  // 6. THE BUND HERITAGE ROW (外滩万国建筑博览群 — West Bank facing Lujiazui)
+  // 6. THE BUND HERITAGE ROW (外滩万国建筑博览群 — Photorealistic Reference Rebuild!)
   // =========================================================================
   {
     const bundWallMat = trackNightMat(
       new THREE.MeshStandardMaterial({
         map: bundTex.map,
         emissiveMap: bundTex.emissiveMap,
-        emissive: new THREE.Color(0xffb85c),
-        emissiveIntensity: 1.15,
+        emissive: new THREE.Color(0xffbd59),
+        emissiveIntensity: 1.55,
         bumpMap: bundTex.bumpMap,
-        bumpScale: 0.65,
-        roughness: 0.74,
-        metalness: 0.12
+        bumpScale: 0.72,
+        roughness: 0.7,
+        metalness: 0.1
       }),
-      0.04,
-      1.35
+      0.03,
+      1.65
     );
 
-    const copperRoofMat = new THREE.MeshStandardMaterial({
-      color: 0x2e7d67,
-      emissive: 0x164a3b,
-      emissiveIntensity: 0.35,
-      roughness: 0.42,
-      metalness: 0.55
+    // Rusticated warm granite ground-floor plinth material
+    const plinthMat = trackNightMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x9b8c76,
+        emissive: new THREE.Color(0x9a6220),
+        emissiveIntensity: 0.75,
+        roughness: 0.82,
+        metalness: 0.06
+      }),
+      0.02,
+      0.95
+    );
+
+    // Warm golden-lit carved stone columns, pediments, balustrades & cornices (matches Photo #2!)
+    const graniteTrimMat = trackNightMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xcabaa2,
+        emissive: new THREE.Color(0xd99232),
+        emissiveIntensity: 0.85,
+        roughness: 0.62,
+        metalness: 0.1
+      }),
+      0.02,
+      1.15
+    );
+
+    // Iconic Peace Hotel Emerald-Green Oxidized Copper Roof (glowing vividly like Photo #1!)
+    const emeraldCopperMat = trackNightMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x1e8f5a,
+        emissive: new THREE.Color(0x1fd46e),
+        emissiveIntensity: 1.45,
+        roughness: 0.35,
+        metalness: 0.45
+      }),
+      0.08,
+      1.65
+    );
+
+    // Classic Oxidized Verdigris Copper Roof & Domes
+    const copperRoofMat = trackNightMat(
+      new THREE.MeshStandardMaterial({
+        color: 0x3a7d68,
+        emissive: new THREE.Color(0x286652),
+        emissiveIntensity: 0.6,
+        roughness: 0.4,
+        metalness: 0.55
+      }),
+      0.04,
+      0.75
+    );
+
+    // Iconic HSBC Golden-Illuminated Neoclassical Dome (glows bright amber gold like Photo #1!)
+    const goldenDomeMat = trackNightMat(
+      new THREE.MeshStandardMaterial({
+        color: 0xd4b686,
+        emissive: new THREE.Color(0xffba4a),
+        emissiveIntensity: 1.85,
+        roughness: 0.32,
+        metalness: 0.52
+      }),
+      0.05,
+      2.1
+    );
+
+    // Bank of China Shanghai Traditional Chinese Roof & Warm Cream Art Deco Facade
+    const bocMat = trackNightMat(
+      new THREE.MeshStandardMaterial({
+        map: bundTex.map,
+        emissiveMap: bundTex.emissiveMap,
+        color: 0xd6c7ae,
+        emissive: new THREE.Color(0xffc970),
+        emissiveIntensity: 1.5,
+        bumpMap: bundTex.bumpMap,
+        bumpScale: 0.65,
+        roughness: 0.66
+      }),
+      0.03,
+      1.6
+    );
+
+    const flagMat = new THREE.MeshStandardMaterial({
+      color: 0xd91c24,
+      emissive: 0x801015,
+      emissiveIntensity: 0.5,
+      side: THREE.DoubleSide
     });
 
-    const graniteTrimMat = new THREE.MeshStandardMaterial({
-      color: 0xb6a890,
-      emissive: 0x5c3e18,
-      emissiveIntensity: 0.4,
-      roughness: 0.68
-    });
-    trackNightMat(graniteTrimMat, 0.0, 0.55);
-    trackNightMat(copperRoofMat, 0.05, 0.55);
+    // Helper: meter-scaled UV Bund heritage block with rusticated plinth, 3D columns, pediments & rooftop balustrade!
+    function buildBundPalace(bx, bz, w, h, d, wallMaterial, opts = {}) {
+      const pg = new THREE.Group();
+      pg.position.set(bx, GROUND_Y, bz);
 
+      // 1. Rusticated Stone Ground-Floor Plinth (height ~7.5m)
+      const plinthH = 7.5;
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(w + 1.4, plinthH, d + 1.2), plinthMat);
+      plinth.position.y = plinthH * 0.5;
+      plinth.castShadow = true;
+      plinth.receiveShadow = true;
+      pg.add(plinth);
+
+      // Horizontal string-course stone belt above plinth
+      const belt1 = new THREE.Mesh(new THREE.BoxGeometry(w + 2.2, 1.1, d + 2.0), graniteTrimMat);
+      belt1.position.y = plinthH + 0.4;
+      pg.add(belt1);
+
+      // 2. Main Classical Body with Meter-Scaled UVs
+      const bodyH = h - plinthH;
+      const bodyGeo = new THREE.BoxGeometry(w, bodyH, d);
+      const uv = bodyGeo.attributes.uv;
+      const norm = bodyGeo.attributes.normal;
+      for (let i = 0; i < uv.count; i++) {
+        if (Math.abs(norm.getY(i)) > 0.5) uv.setXY(i, 0.02, 0.01);
+        else if (Math.abs(norm.getX(i)) > 0.5) uv.setXY(i, uv.getX(i) * (d / 28), uv.getY(i) * (bodyH / 26));
+        else uv.setXY(i, uv.getX(i) * (w / 28), uv.getY(i) * (bodyH / 26));
+      }
+      const body = new THREE.Mesh(bodyGeo, wallMaterial);
+      body.position.y = plinthH + bodyH * 0.5;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      pg.add(body);
+
+      // 3. Protruding 3D Fluted Corinthian Stone Columns along East Waterfront Facade (+X)!
+      const colCount = Math.max(4, Math.floor(d / 6.2));
+      const colH = bodyH * 0.72;
+      const colBaseY = plinthH + 1.2;
+      for (let i = 0; i <= colCount; i++) {
+        const cz = -d * 0.46 + (i / colCount) * (d * 0.92);
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.72, colH, 10), graniteTrimMat);
+        col.position.set(w * 0.5 + 0.55, colBaseY + colH * 0.5, cz);
+        pg.add(col);
+
+        // Carved classical column capital
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.9, 1.65), graniteTrimMat);
+        cap.position.set(w * 0.5 + 0.55, colBaseY + colH + 0.35, cz);
+        pg.add(cap);
+      }
+
+      // 4. Grand Classical Triangular Entrance Pediment (山花) facing East (+X)
+      if (opts.pediment !== false) {
+        const pedW = Math.min(18, d * 0.42);
+        const ped = new THREE.Mesh(new THREE.ConeGeometry(pedW * 0.62, 4.6, 3), graniteTrimMat);
+        ped.rotation.y = Math.PI / 6;
+        ped.scale.set(0.28, 1, 1.15);
+        ped.position.set(w * 0.5 + 1.1, h + 2.2, 0);
+        pg.add(ped);
+      }
+
+      // 5. Elaborate Multi-Tiered Roof Cornice & Carved Balustrade Parapet!
+      const cornice1 = new THREE.Mesh(new THREE.BoxGeometry(w + 2.6, 1.4, d + 2.6), graniteTrimMat);
+      cornice1.position.y = h + 0.5;
+      pg.add(cornice1);
+
+      const cornice2 = new THREE.Mesh(new THREE.BoxGeometry(w + 3.4, 0.9, d + 3.4), graniteTrimMat);
+      cornice2.position.y = h + 1.5;
+      pg.add(cornice2);
+
+      // Rooftop balustrade parapet rim + corner stone urns/finials
+      const balH = 1.9;
+      const balWall = new THREE.Mesh(new THREE.BoxGeometry(1.1, balH, d + 1.4), graniteTrimMat);
+      balWall.position.set(w * 0.5 + 0.4, h + 2.6, 0);
+      pg.add(balWall);
+
+      for (const sz of [-1, 1]) {
+        const finial = new THREE.Mesh(new THREE.BoxGeometry(1.8, 3.2, 1.8), graniteTrimMat);
+        finial.position.set(w * 0.5 + 0.5, h + 3.2, sz * (d * 0.48));
+        pg.add(finial);
+      }
+
+      // Optional iconic red flag on rooftop flagpole (visible in Photo #2!)
+      if (opts.flag) {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 11, 6), graniteTrimMat);
+        pole.position.set(w * 0.35, h + 7.5, 0);
+        pg.add(pole);
+        const flag = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 2.4), flagMat);
+        flag.position.set(w * 0.35 - 1.9, h + 11.4, 0);
+        pg.add(flag);
+      }
+
+      group.add(pg);
+      registerCollider(bx, bz, w / 2 + 1.4, d / 2 + 1.2, h);
+      return pg;
+    }
+
+    // Continuous Shoulder-to-Shoulder Bund Heritage Panorama (North -> South, matching Photo #1!)
     const bundBuildings = [
-      // Peace Hotel (和平饭店 / 沙逊大厦) — Iconic Art Deco green copper pyramid!
-      { z: -60, w: 38, d: 44, h: 48, style: 'peace' },
-      // Bank of China Shanghai (中国银行大楼)
-      { z: -12, w: 36, d: 40, h: 52, style: 'pagodaRoof' },
-      // Customs House (江海关大楼) — Iconic Illuminated Clock Tower!
-      { z: 34, w: 38, d: 44, h: 42, style: 'customs' },
-      // HSBC / SPD Bank Building (浦发银行大楼) — Iconic Neoclassical Copper Dome!
-      { z: 88, w: 42, d: 54, h: 38, style: 'hsbc' },
-      // North Bund Heritage Blocks
-      { z: -115, w: 36, d: 48, h: 36, style: 'classical' },
-      { z: -170, w: 38, d: 48, h: 34, style: 'domeSmall' },
-      { z: -224, w: 36, d: 44, h: 32, style: 'classical' },
-      // South Bund Heritage Blocks
-      { z: 146, w: 38, d: 46, h: 36, style: 'classical' },
-      { z: 202, w: 38, d: 48, h: 40, style: 'domeSmall' },
-      { z: 256, w: 36, d: 44, h: 34, style: 'classical' },
-      { z: 308, w: 38, d: 46, h: 38, style: 'classical' }
+      // North Bund Heritage Mansions
+      { z: -222, w: 38, d: 44, h: 32, style: 'classical', flag: false },
+      { z: -176, w: 38, d: 46, h: 36, style: 'domeSmall', flag: true },
+      { z: -128, w: 38, d: 48, h: 38, style: 'classical', flag: false },
+      // Bank of China Shanghai (中国银行大楼 — Tall Art Deco Tower w/ Chinese Green-Gold Roof!)
+      { z: -84, w: 38, d: 38, h: 66, style: 'boc', flag: false },
+      // Peace Hotel / Sassoon House (和平饭店北楼 — Iconic Bright Emerald Green Copper Pyramid!)
+      { z: -42, w: 40, d: 42, h: 52, style: 'peace', flag: true },
+      // Palace Hotel / Peace South & Jardine Matheson / AIA Palaces
+      { z: 0, w: 38, d: 40, h: 34, style: 'turrets', flag: false },
+      // Customs House (江海关大楼 — Iconic Illuminated Big Ching Clock Tower!)
+      { z: 44, w: 40, d: 44, h: 46, style: 'customs', flag: true },
+      // HSBC / SPD Bank Building (浦发银行大楼 — Iconic Golden Illuminated Neoclassical Dome!)
+      { z: 96, w: 42, d: 56, h: 40, style: 'hsbc', flag: true },
+      // South Bund Palaces (Waldorf Astoria / Bund No. 2 / Bund No. 1)
+      { z: 148, w: 38, d: 46, h: 34, style: 'classical', flag: false },
+      { z: 196, w: 38, d: 48, h: 38, style: 'domeSmall', flag: true },
+      { z: 244, w: 38, d: 46, h: 34, style: 'turrets', flag: false },
+      { z: 292, w: 38, d: 46, h: 36, style: 'classical', flag: false }
     ];
 
     const clockMat = trackNightMat(
       new THREE.MeshStandardMaterial({
         map: clockTex,
         emissiveMap: clockTex,
-        emissive: new THREE.Color(0xffe7a8),
-        emissiveIntensity: 1.6
+        emissive: new THREE.Color(0xfff0c2),
+        emissiveIntensity: 2.1
       }),
       0.2,
-      1.9
+      2.4
     );
 
     for (const b of bundBuildings) {
       const { west } = getRiverBanks(b.z);
-      const bx = west - 74; // Right behind Zhongshan East 1st Road!
-
-      const body = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), bundWallMat);
-      body.position.set(bx, GROUND_Y + b.h / 2, b.z);
-      body.castShadow = true;
-      body.receiveShadow = true;
-      group.add(body);
-
-      // Decorative granite roofline cornice
-      const cornice = new THREE.Mesh(
-        new THREE.BoxGeometry(b.w + 2.2, 2.2, b.d + 2.2),
-        graniteTrimMat
-      );
-      cornice.position.set(bx, GROUND_Y + b.h + 1.0, b.z);
-      group.add(cornice);
+      const bx = west - 74;
+      const mat = b.style === 'boc' ? bocMat : bundWallMat;
+      const pg = buildBundPalace(bx, b.z, b.w, b.h, b.d, mat, {
+        pediment: b.style !== 'peace' && b.style !== 'boc',
+        flag: b.flag
+      });
 
       if (b.style === 'peace') {
-        // Art Deco stepped central tower + iconic steep green copper pyramid!
-        const step1 = new THREE.Mesh(new THREE.BoxGeometry(20, 14, 20), bundWallMat);
-        step1.position.set(bx + 6, GROUND_Y + b.h + 7, b.z);
-        group.add(step1);
+        // Iconic Peace Hotel Stepped Art Deco Tower + Vivid Emerald-Green Copper Pyramid Spire!
+        const step1 = new THREE.Mesh(new THREE.BoxGeometry(24, 14, 24), bundWallMat);
+        step1.position.set(5, b.h + 7, 0);
+        pg.add(step1);
 
-        const pyramid = new THREE.Mesh(new THREE.ConeGeometry(13.5, 22, 4), copperRoofMat);
+        const stepCornice = new THREE.Mesh(new THREE.BoxGeometry(26, 1.5, 26), graniteTrimMat);
+        stepCornice.position.set(5, b.h + 14.5, 0);
+        pg.add(stepCornice);
+
+        const pyramid = new THREE.Mesh(new THREE.ConeGeometry(16.5, 25, 4), emeraldCopperMat);
         pyramid.rotation.y = Math.PI / 4;
-        pyramid.position.set(bx + 6, GROUND_Y + b.h + 25, b.z);
-        group.add(pyramid);
-      } else if (b.style === 'customs') {
-        // Iconic Customs House Clock Tower!
-        const tower = new THREE.Mesh(new THREE.BoxGeometry(14, 24, 14), bundWallMat);
-        tower.position.set(bx + 8, GROUND_Y + b.h + 12, b.z);
-        group.add(tower);
+        pyramid.position.set(5, b.h + 27.5, 0);
+        pg.add(pyramid);
 
-        // 4 illuminated clock faces
-        const faceGeo = new THREE.CircleGeometry(4.6, 24);
+        // Corner emerald spire finials
+        for (const sz of [-15, 15]) {
+          const cap = new THREE.Mesh(new THREE.ConeGeometry(4.2, 8.5, 4), emeraldCopperMat);
+          cap.rotation.y = Math.PI / 4;
+          cap.position.set(12, b.h + 6, sz);
+          pg.add(cap);
+        }
+      } else if (b.style === 'boc') {
+        // Bank of China Shanghai Traditional 4-Eave Chinese Hipped Roof (matching Photo #1!)
+        const crownBase = new THREE.Mesh(new THREE.BoxGeometry(32, 6, 32), graniteTrimMat);
+        crownBase.position.set(0, b.h + 3, 0);
+        pg.add(crownBase);
+        const chineseRoof = new THREE.Mesh(new THREE.ConeGeometry(25, 10, 4), copperRoofMat);
+        chineseRoof.rotation.y = Math.PI / 4;
+        chineseRoof.position.set(0, b.h + 11, 0);
+        pg.add(chineseRoof);
+      } else if (b.style === 'customs') {
+        // Iconic Customs House Stepped Big Ching Clock Tower (matching Photo #1 & #2!)
+        const baseDrum = new THREE.Mesh(new THREE.BoxGeometry(20, 12, 20), bundWallMat);
+        baseDrum.position.set(8, b.h + 6, 0);
+        pg.add(baseDrum);
+
+        const clockShaft = new THREE.Mesh(new THREE.BoxGeometry(14.5, 22, 14.5), bundWallMat);
+        clockShaft.position.set(8, b.h + 22, 0);
+        pg.add(clockShaft);
+
+        const clockTrim = new THREE.Mesh(new THREE.BoxGeometry(16, 1.6, 16), graniteTrimMat);
+        clockTrim.position.set(8, b.h + 33.2, 0);
+        pg.add(clockTrim);
+
+        // 4 Brilliant Illuminated Clock Faces
+        const faceGeo = new THREE.CircleGeometry(4.8, 24);
         const offsets = [
-          { dx: 7.2, dz: 0, ry: Math.PI / 2 },
-          { dx: -7.2, dz: 0, ry: -Math.PI / 2 },
-          { dx: 0, dz: 7.2, ry: 0 },
-          { dx: 0, dz: -7.2, ry: Math.PI }
+          { dx: 7.45, dz: 0, ry: Math.PI / 2 },
+          { dx: -7.45, dz: 0, ry: -Math.PI / 2 },
+          { dx: 0, dz: 7.45, ry: 0 },
+          { dx: 0, dz: -7.45, ry: Math.PI }
         ];
         for (const o of offsets) {
           const cf = new THREE.Mesh(faceGeo, clockMat);
-          cf.position.set(bx + 8 + o.dx, GROUND_Y + b.h + 15, b.z + o.dz);
+          cf.position.set(8 + o.dx, b.h + 24, o.dz);
           cf.rotation.y = o.ry;
-          group.add(cf);
+          pg.add(cf);
         }
 
-        const cap = new THREE.Mesh(new THREE.ConeGeometry(9.5, 11, 4), copperRoofMat);
+        // Stepped golden lantern belfry & needle spire
+        const lantern = new THREE.Mesh(new THREE.BoxGeometry(9.5, 8, 9.5), graniteTrimMat);
+        lantern.position.set(8, b.h + 38, 0);
+        pg.add(lantern);
+
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(6.8, 9.5, 4), goldenDomeMat);
         cap.rotation.y = Math.PI / 4;
-        cap.position.set(bx + 8, GROUND_Y + b.h + 29.5, b.z);
-        group.add(cap);
+        cap.position.set(8, b.h + 46.5, 0);
+        pg.add(cap);
+
+        const needle = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.5, 11, 6), goldenDomeMat);
+        needle.position.set(8, b.h + 56, 0);
+        pg.add(needle);
       } else if (b.style === 'hsbc') {
-        // Iconic neoclassical dome & classical colonnade portico
-        const drum = new THREE.Mesh(new THREE.CylinderGeometry(12, 13, 8, 24), graniteTrimMat);
-        drum.position.set(bx + 4, GROUND_Y + b.h + 4, b.z);
-        group.add(drum);
+        // Iconic HSBC / SPD Bank Golden-Illuminated Neoclassical Drum & Grand Dome (matching Photo #1!)
+        const attic = new THREE.Mesh(new THREE.BoxGeometry(28, 7, 30), graniteTrimMat);
+        attic.position.set(4, b.h + 3.5, 0);
+        pg.add(attic);
 
-        const dome = new THREE.Mesh(
-          new THREE.SphereGeometry(12.2, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2),
-          copperRoofMat
-        );
-        dome.position.set(bx + 4, GROUND_Y + b.h + 8, b.z);
-        group.add(dome);
+        const drum = new THREE.Mesh(new THREE.CylinderGeometry(12.2, 13.4, 10, 28), graniteTrimMat);
+        drum.position.set(4, b.h + 11.5, 0);
+        pg.add(drum);
 
-        // Classical front columns facing East toward the Huangpu River
-        for (let ci = -3; ci <= 3; ci++) {
-          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 18, 10), graniteTrimMat);
-          col.position.set(bx + b.w / 2 + 1.2, GROUND_Y + 12, b.z + ci * 5.2);
-          group.add(col);
+        // Ring of classical miniature columns around dome drum
+        for (let k = 0; k < 12; k++) {
+          const a = (k / 12) * Math.PI * 2;
+          const dc = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 9.5, 8), graniteTrimMat);
+          dc.position.set(4 + Math.cos(a) * 13.1, b.h + 11.5, Math.sin(a) * 13.1);
+          pg.add(dc);
         }
-      } else if (b.style === 'pagodaRoof') {
-        const roof = new THREE.Mesh(new THREE.ConeGeometry(22, 10, 4), copperRoofMat);
-        roof.rotation.y = Math.PI / 4;
-        roof.position.set(bx, GROUND_Y + b.h + 6, b.z);
-        group.add(roof);
-      } else if (b.style === 'domeSmall') {
+
         const dome = new THREE.Mesh(
-          new THREE.SphereGeometry(8.5, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+          new THREE.SphereGeometry(12.4, 28, 18, 0, Math.PI * 2, 0, Math.PI / 2),
+          goldenDomeMat
+        );
+        dome.position.set(4, b.h + 16.5, 0);
+        pg.add(dome);
+
+        const lantern = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.4, 5.5, 12), goldenDomeMat);
+        lantern.position.set(4, b.h + 30.5, 0);
+        pg.add(lantern);
+      } else if (b.style === 'turrets') {
+        // Corner Baroque Twin Cupola Turrets (classic Palace Hotel / Bund mansions!)
+        for (const sz of [-1, 1]) {
+          const turDrum = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.6, 7.5, 16), graniteTrimMat);
+          turDrum.position.set(12, b.h + 5, sz * (b.d * 0.38));
+          pg.add(turDrum);
+          const turDome = new THREE.Mesh(
+            new THREE.SphereGeometry(4.3, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+            copperRoofMat
+          );
+          turDome.position.set(12, b.h + 8.6, sz * (b.d * 0.38));
+          pg.add(turDome);
+        }
+      } else if (b.style === 'domeSmall') {
+        const drum = new THREE.Mesh(new THREE.CylinderGeometry(7.8, 8.4, 6, 20), graniteTrimMat);
+        drum.position.set(6, b.h + 4, 0);
+        pg.add(drum);
+        const dome = new THREE.Mesh(
+          new THREE.SphereGeometry(8.0, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2),
           copperRoofMat
         );
-        dome.position.set(bx + 6, GROUND_Y + b.h + 1, b.z);
-        group.add(dome);
+        dome.position.set(6, b.h + 7, 0);
+        pg.add(dome);
+      }
+    }
+
+    // BONUS ICON FROM PHOTO #1: THE BUND CENTER (外滩中心 · 威斯汀金莲花皇冠大厦)!
+    // Towering right behind HSBC & Customs House with its unmistakable glowing Golden Lotus Crown!
+    {
+      const bcX = -355;
+      const bcZ = 82;
+      const bcH = 166;
+      const bcMat = trackNightMat(
+        new THREE.MeshStandardMaterial({
+          map: glassTex1.map,
+          emissiveMap: glassTex1.emissiveMap,
+          emissive: new THREE.Color(0xffe0a8),
+          emissiveIntensity: 0.9,
+          roughnessMap: glassTex1.roughnessMap,
+          bumpMap: glassTex1.bumpMap,
+          bumpScale: 0.45,
+          roughness: 0.35,
+          metalness: 0.72,
+          envMapIntensity: 1.4
+        }),
+        0.04,
+        1.0
+      );
+      const bcGeo = new THREE.BoxGeometry(34, bcH, 34);
+      const uv = bcGeo.attributes.uv;
+      const norm = bcGeo.attributes.normal;
+      for (let i = 0; i < uv.count; i++) {
+        if (Math.abs(norm.getY(i)) > 0.5) uv.setXY(i, 0.02, 0.01);
+        else uv.setXY(i, uv.getX(i) * (34 / 24), uv.getY(i) * (bcH / 36));
+      }
+      const bcBody = new THREE.Mesh(bcGeo, bcMat);
+      bcBody.position.set(bcX, GROUND_Y + bcH * 0.5, bcZ);
+      bcBody.castShadow = true;
+      group.add(bcBody);
+
+      // Iconic Glowing Golden Lotus Petal Crown (金莲花皇冠顶 — unmistakable in Photo #1!)
+      const lotusMat = trackNightMat(
+        new THREE.MeshStandardMaterial({
+          color: 0xffe096,
+          emissive: new THREE.Color(0xffb838),
+          emissiveIntensity: 2.3,
+          roughness: 0.25,
+          metalness: 0.7,
+          side: THREE.DoubleSide
+        }),
+        0.2,
+        2.5
+      );
+      const lotusCore = new THREE.Mesh(new THREE.CylinderGeometry(16.5, 11.5, 18, 12, 1, true), lotusMat);
+      lotusCore.position.set(bcX, GROUND_Y + bcH + 9, bcZ);
+      group.add(lotusCore);
+
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2;
+        const petal = new THREE.Mesh(new THREE.ConeGeometry(4.4, 21, 3), lotusMat);
+        petal.position.set(bcX + Math.cos(a) * 14.5, GROUND_Y + bcH + 11, bcZ + Math.sin(a) * 14.5);
+        petal.rotation.order = 'YXZ';
+        petal.rotation.y = -a;
+        petal.rotation.z = -0.32; // Flaring gracefully outward like lotus petals!
+        group.add(petal);
       }
 
-      registerCollider(bx, b.z, b.w / 2 + 1, b.d / 2 + 1, b.h);
+      registerCollider(bcX, bcZ, 18, 18, bcH + 22);
     }
 
     // Monument to the People's Heroes (上海市人民英雄纪念塔) at Huangpu Park tip

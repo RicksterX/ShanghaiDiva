@@ -35,7 +35,8 @@ const RESERVED_ZONES = [
   { x: 356, z: 22, r: 38 },
   { x: 355, z: -145, r: 74 },
   { x: LUJIAZUI_RING.cx, z: LUJIAZUI_RING.cz, r: 72 },
-  { x: -165, z: -278, r: 52 }
+  { x: -165, z: -278, r: 52 },
+  { x: -355, z: 82, r: 44 } // Bund Center Golden Lotus Tower
 ];
 
 function isBlockedSpot(x, z, halfW, halfD) {

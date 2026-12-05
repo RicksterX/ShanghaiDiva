@@ -197,9 +197,10 @@ export function createSkyscraperTextures(variant = 0) {
 }
 
 // Neo-classical granite & Art Deco limestone texture for The Bund Heritage Buildings
+// Matches the rich warm golden architectural floodlighting & carved classical arches in the reference photos!
 export function createBundFacadeTextures() {
-  const w = 512;
-  const h = 512;
+  const w = 1024;
+  const h = 1024;
   const colorCanvas = makeCanvas(w, h);
   const emissiveCanvas = makeCanvas(w, h);
   const bumpCanvas = makeCanvas(w, h);
@@ -208,18 +209,18 @@ export function createBundFacadeTextures() {
   const bCtx = bumpCanvas.getContext('2d');
   const rand = mulberry32(404);
 
-  // Warm sandstone/granite base
-  cCtx.fillStyle = '#a49680';
+  // Warm carved European sandstone/granite base
+  cCtx.fillStyle = '#b4a38a';
   cCtx.fillRect(0, 0, w, h);
-  bCtx.fillStyle = '#d0d0d0';
+  bCtx.fillStyle = '#d4d4d4';
   bCtx.fillRect(0, 0, w, h);
 
-  // Carved stone ashlar masonry blocks
-  cCtx.strokeStyle = 'rgba(55, 46, 36, 0.34)';
-  cCtx.lineWidth = 1.5;
-  bCtx.strokeStyle = '#707070';
-  bCtx.lineWidth = 2;
-  for (let y = 0; y < h; y += 16) {
+  // Ashlar stone masonry horizontal & vertical joints
+  cCtx.strokeStyle = 'rgba(65, 52, 38, 0.34)';
+  cCtx.lineWidth = 2;
+  bCtx.strokeStyle = '#686868';
+  bCtx.lineWidth = 2.5;
+  for (let y = 0; y < h; y += 24) {
     cCtx.beginPath();
     cCtx.moveTo(0, y);
     cCtx.lineTo(w, y);
@@ -230,66 +231,119 @@ export function createBundFacadeTextures() {
     bCtx.stroke();
   }
 
-  // Subtle warm architectural uplight gradient baked into emissive for night Bund glow!
+  // Iconic Bund Warm Golden-Amber Architectural Floodlighting (uplight beams + cornice wash!)
   const upGrad = eCtx.createLinearGradient(0, h, 0, 0);
-  upGrad.addColorStop(0, '#5a3a18');
-  upGrad.addColorStop(0.45, '#3b240d');
-  upGrad.addColorStop(0.85, '#241608');
-  upGrad.addColorStop(1, '#4c3214');
+  upGrad.addColorStop(0.0, '#c87e28'); // Bright warm golden ground uplights
+  upGrad.addColorStop(0.28, '#9e621c');
+  upGrad.addColorStop(0.65, '#7c4b14');
+  upGrad.addColorStop(0.92, '#b37424'); // Bright golden roofline cornice wash!
+  upGrad.addColorStop(1.0, '#d69436');
   eCtx.fillStyle = upGrad;
   eCtx.fillRect(0, 0, w, h);
 
-  // Deeply recessed arched / tall European stone windows
   const cols = 8;
-  const rows = 8;
+  const rows = 5; // Grand tall neoclassical stories!
   const cw = w / cols;
   const ch = h / rows;
 
   for (let r = 0; r < rows; r++) {
-    // Protruding granite cornice ledge between stories
-    cCtx.fillStyle = '#c4b69f';
-    cCtx.fillRect(0, r * ch, w, 6);
-    cCtx.fillStyle = '#6b5e4e';
-    cCtx.fillRect(0, r * ch + 6, w, 4);
+    const ry = r * ch;
+    const isGround = r === rows - 1;
+
+    // Protruding carved granite cornice & dental molding between every story
+    cCtx.fillStyle = '#d2c3aa';
+    cCtx.fillRect(0, ry, w, 12);
+    cCtx.fillStyle = '#6e5c47';
+    cCtx.fillRect(0, ry + 12, w, 7);
     bCtx.fillStyle = '#ffffff';
-    bCtx.fillRect(0, r * ch, w, 7);
+    bCtx.fillRect(0, ry, w, 14);
+    eCtx.fillStyle = '#e5a445';
+    eCtx.fillRect(0, ry + 2, w, 8);
 
     for (let c = 0; c < cols; c++) {
-      const wx = c * cw + 14;
-      const wy = r * ch + 14;
-      const ww = cw - 28;
-      const wh = ch - 22;
+      const cx = c * cw;
+      const wx = cx + 24;
+      const wy = ry + 34;
+      const ww = cw - 48;
+      const wh = ch - 52;
 
-      // Raised stone pilaster frame
-      cCtx.fillStyle = '#c4b69e';
-      cCtx.fillRect(wx - 4, wy - 4, ww + 8, wh + 8);
-      bCtx.fillStyle = '#ececec';
-      bCtx.fillRect(wx - 4, wy - 4, ww + 8, wh + 8);
+      // Fluted classical vertical stone pilaster between bays (catches bright golden uplight!)
+      cCtx.fillStyle = '#cabaa0';
+      cCtx.fillRect(cx - 8, ry + 16, 16, ch - 18);
+      bCtx.fillStyle = '#f8f8f8';
+      bCtx.fillRect(cx - 8, ry + 16, 16, ch - 18);
+      // Vertical golden uplight pillar wash
+      const pilGrad = eCtx.createLinearGradient(0, ry + ch, 0, ry);
+      pilGrad.addColorStop(0, '#f5ba56');
+      pilGrad.addColorStop(1, '#9c621c');
+      eCtx.fillStyle = pilGrad;
+      eCtx.fillRect(cx - 7, ry + 16, 14, ch - 18);
 
-      // Deeply recessed dark window glass
-      cCtx.fillStyle = '#1e242e';
-      cCtx.fillRect(wx, wy, ww, wh);
-      bCtx.fillStyle = '#141414';
-      bCtx.fillRect(wx, wy, ww, wh);
-
-      // Warm chandelier / interior glow
-      if (rand() < 0.62) {
-        eCtx.fillStyle = rand() < 0.7 ? '#ffcf80' : '#ffe6b5';
-        eCtx.globalAlpha = 0.55 + rand() * 0.4;
-        eCtx.fillRect(wx + 2, wy + 2, ww - 4, wh - 4);
-        eCtx.globalAlpha = 1;
-      } else {
-        eCtx.fillStyle = '#09090c';
-        eCtx.fillRect(wx + 1, wy + 1, ww - 2, wh - 2);
+      // Carved stone triangular pediment / arch lintel over windows (just like Photo #2!)
+      if (!isGround) {
+        cCtx.fillStyle = '#d6c7ae';
+        bCtx.fillStyle = '#ffffff';
+        eCtx.fillStyle = '#edb24e';
+        cCtx.beginPath();
+        cCtx.moveTo(wx - 8, wy - 2);
+        cCtx.lineTo(wx + ww * 0.5, wy - 20);
+        cCtx.lineTo(wx + ww + 8, wy - 2);
+        cCtx.closePath();
+        cCtx.fill();
+        bCtx.beginPath();
+        bCtx.moveTo(wx - 8, wy - 2);
+        bCtx.lineTo(wx + ww * 0.5, wy - 20);
+        bCtx.lineTo(wx + ww + 8, wy - 2);
+        bCtx.closePath();
+        bCtx.fill();
+        eCtx.beginPath();
+        eCtx.moveTo(wx - 6, wy - 2);
+        eCtx.lineTo(wx + ww * 0.5, wy - 18);
+        eCtx.lineTo(wx + ww + 6, wy - 2);
+        eCtx.closePath();
+        eCtx.fill();
       }
 
-      // Mullion crossbars
-      cCtx.fillStyle = '#3b352e';
-      cCtx.fillRect(wx + ww * 0.5 - 1, wy, 2, wh);
-      cCtx.fillRect(wx, wy + wh * 0.45, ww, 2);
+      // Deeply recessed arched European window
+      const archR = ww * 0.5;
+      cCtx.fillStyle = '#1b202a';
+      bCtx.fillStyle = '#121212';
+      cCtx.beginPath();
+      cCtx.arc(wx + archR, wy + archR, archR, Math.PI, 0);
+      cCtx.lineTo(wx + ww, wy + wh);
+      cCtx.lineTo(wx, wy + wh);
+      cCtx.closePath();
+      cCtx.fill();
+      bCtx.beginPath();
+      bCtx.arc(wx + archR, wy + archR, archR, Math.PI, 0);
+      bCtx.lineTo(wx + ww, wy + wh);
+      bCtx.lineTo(wx, wy + wh);
+      bCtx.closePath();
+      bCtx.fill();
+
+      // Warm ballroom / chandelier interior glow inside arched windows
+      if (rand() < 0.72) {
+        eCtx.fillStyle = rand() < 0.65 ? '#ffdc96' : '#ffbf5e';
+        eCtx.globalAlpha = 0.62 + rand() * 0.35;
+      } else {
+        eCtx.fillStyle = '#18100a';
+        eCtx.globalAlpha = 0.92;
+      }
+      eCtx.beginPath();
+      eCtx.arc(wx + archR, wy + archR, archR - 3, Math.PI, 0);
+      eCtx.lineTo(wx + ww - 3, wy + wh - 3);
+      eCtx.lineTo(wx + 3, wy + wh - 3);
+      eCtx.closePath();
+      eCtx.fill();
+      eCtx.globalAlpha = 1;
+
+      // Classical mullion crossbars
+      cCtx.fillStyle = '#3d3326';
+      cCtx.fillRect(wx + ww * 0.5 - 2, wy + 4, 4, wh - 4);
+      cCtx.fillRect(wx, wy + wh * 0.45, ww, 4);
       bCtx.fillStyle = '#999999';
-      bCtx.fillRect(wx + ww * 0.5 - 1, wy, 2, wh);
-      bCtx.fillRect(wx, wy + wh * 0.45, ww, 2);
+      bCtx.fillRect(wx + ww * 0.5 - 2, wy + 4, 4, wh - 4);
+      bCtx.fillRect(wx, wy + wh * 0.45, ww, 4);
     }
   }
 
@@ -300,45 +354,166 @@ export function createBundFacadeTextures() {
   };
 }
 
-// Road Asphalt with realistic lane markings
+// Road Asphalt with realistic tire tracks, crisp lane markings, arrows & wear
 export function createRoadTexture() {
-  const w = 256;
+  const w = 512;
   const h = 512;
   const c = makeCanvas(w, h);
   const ctx = c.getContext('2d');
   const rand = mulberry32(77);
 
-  ctx.fillStyle = '#252932';
+  ctx.fillStyle = '#262a33';
   ctx.fillRect(0, 0, w, h);
 
-  // Subtle asphalt grain
-  for (let i = 0; i < 4500; i++) {
+  // Subtle dark worn tire-track lanes (adds instant street-level realism!)
+  const laneCenters = [w * 0.16, w * 0.36, w * 0.64, w * 0.84];
+  for (const lx of laneCenters) {
+    for (const off of [-14, 14]) {
+      const grad = ctx.createLinearGradient(lx + off - 12, 0, lx + off + 12, 0);
+      grad.addColorStop(0, 'rgba(14, 16, 22, 0)');
+      grad.addColorStop(0.5, 'rgba(14, 16, 22, 0.34)');
+      grad.addColorStop(1, 'rgba(14, 16, 22, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(lx + off - 12, 0, 24, h);
+    }
+  }
+
+  // Realistic fine asphalt aggregate grain
+  for (let i = 0; i < 9000; i++) {
     const x = rand() * w;
     const y = rand() * h;
-    const v = 30 + Math.floor(rand() * 24);
+    const v = 28 + Math.floor(rand() * 28);
     ctx.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
     ctx.fillRect(x, y, 2, 2);
   }
 
-  // Sidewalks / white edge lines
-  ctx.fillStyle = '#d8dde6';
-  ctx.fillRect(10, 0, 4, h);
-  ctx.fillRect(w - 14, 0, 4, h);
+  // Raised concrete curb gutter strips at road edges
+  ctx.fillStyle = '#4e545e';
+  ctx.fillRect(0, 0, 14, h);
+  ctx.fillRect(w - 14, 0, 14, h);
+  ctx.fillStyle = '#181c24';
+  ctx.fillRect(14, 0, 4, h);
+  ctx.fillRect(w - 18, 0, 4, h);
 
-  // Double yellow center line
-  ctx.fillStyle = '#e8b638';
-  ctx.fillRect(w / 2 - 4, 0, 3, h);
-  ctx.fillRect(w / 2 + 1, 0, 3, h);
+  // Crisp white shoulder edge lines
+  ctx.fillStyle = '#e0e5ee';
+  ctx.fillRect(24, 0, 5, h);
+  ctx.fillRect(w - 29, 0, 5, h);
 
-  // Dashed white lane dividers
-  ctx.fillStyle = 'rgba(235, 240, 248, 0.85)';
-  for (let y = 16; y < h; y += 64) {
-    ctx.fillRect(w * 0.25, y, 3, 32);
-    ctx.fillRect(w * 0.75, y, 3, 32);
+  // Shanghai iconic solid double-yellow center divider
+  ctx.fillStyle = '#f0b832';
+  ctx.fillRect(w / 2 - 7, 0, 5, h);
+  ctx.fillRect(w / 2 + 2, 0, 5, h);
+
+  // Crisp dashed white lane dividers (4-lane boulevard feel)
+  ctx.fillStyle = 'rgba(238, 242, 250, 0.88)';
+  for (let y = 18; y < h; y += 72) {
+    ctx.fillRect(w * 0.26, y, 4, 34);
+    ctx.fillRect(w * 0.74, y, 4, 34);
   }
 
-  const tex = toTexture(c, 1, 1, true);
-  return tex;
+  // Subtle white forward lane directional arrows
+  ctx.fillStyle = 'rgba(232, 238, 248, 0.45)';
+  function drawArrow(cx, cy, dir) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (dir < 0) ctx.rotate(Math.PI);
+    ctx.fillRect(-3, -10, 6, 36);
+    ctx.beginPath();
+    ctx.moveTo(0, -28);
+    ctx.lineTo(-14, -8);
+    ctx.lineTo(14, -8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  drawArrow(w * 0.36, h * 0.5, 1);
+  drawArrow(w * 0.64, h * 0.5, -1);
+
+  return toTexture(c, 1, 1, true);
+}
+
+// Crisp Shanghai Intersection Pad with 4-Side Zebra Crosswalks (斑马线) & Stop Lines!
+export function createIntersectionTexture() {
+  const s = 512;
+  const c = makeCanvas(s, s);
+  const ctx = c.getContext('2d');
+  const rand = mulberry32(314);
+
+  ctx.fillStyle = '#252932';
+  ctx.fillRect(0, 0, s, s);
+
+  for (let i = 0; i < 6500; i++) {
+    const v = 30 + Math.floor(rand() * 22);
+    ctx.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
+    ctx.fillRect(rand() * s, rand() * s, 2, 2);
+  }
+
+  // Crisp white zebra crosswalk stripes on all 4 sides + stop bars (just like Reference Photo #2!)
+  ctx.fillStyle = 'rgba(242, 245, 250, 0.9)';
+  const stripeCount = 11;
+  const margin = 52;
+  const span = s - margin * 2;
+  const step = span / stripeCount;
+
+  for (let i = 0; i < stripeCount; i++) {
+    const pos = margin + i * step + 4;
+    // Top & Bottom crosswalks
+    ctx.fillRect(pos, 18, step * 0.52, 54);
+    ctx.fillRect(pos, s - 72, step * 0.52, 54);
+    // Left & Right crosswalks
+    ctx.fillRect(18, pos, 54, step * 0.52);
+    ctx.fillRect(s - 72, pos, 54, step * 0.52);
+  }
+
+  // Solid stop lines just behind crosswalks
+  ctx.fillStyle = 'rgba(240, 244, 250, 0.85)';
+  ctx.fillRect(margin, 82, span * 0.46, 5);
+  ctx.fillRect(margin + span * 0.54, s - 87, span * 0.46, 5);
+  ctx.fillRect(82, margin + span * 0.54, 5, span * 0.46);
+  ctx.fillRect(s - 87, margin, 5, span * 0.46);
+
+  // Subtle yellow box-junction diamond / center guide marks
+  ctx.strokeStyle = 'rgba(240, 186, 62, 0.25)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(120, 120, s - 240, s - 240);
+
+  return toTexture(c, 1, 1, true);
+}
+
+// Authentic Shanghai Blue-and-White Overhead Street Direction Gantry Sign (上海蓝底路牌)
+export function createShanghaiRoadSignTexture(cnTop, enTop, cnBot = '') {
+  const w = 512;
+  const h = 160;
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext('2d');
+
+  // Authentic Chinese expressway/urban blue sign board
+  ctx.fillStyle = '#0d4a8c';
+  ctx.fillRect(0, 0, w, h);
+
+  // Crisp white outer border
+  ctx.strokeStyle = '#f2f6fc';
+  ctx.lineWidth = 7;
+  ctx.strokeRect(8, 8, w - 16, h - 16);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 46px "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.fillText(cnTop, w / 2, cnBot ? 56 : 64);
+
+  ctx.font = '600 22px -apple-system, sans-serif';
+  ctx.fillStyle = '#dceaff';
+  ctx.fillText(enTop, w / 2, cnBot ? 98 : 114);
+
+  if (cnBot) {
+    ctx.font = 'bold 24px "PingFang SC", sans-serif';
+    ctx.fillStyle = '#ffe082';
+    ctx.fillText(cnBot, w / 2, 132);
+  }
+
+  return toTexture(c, 1, 1, true);
 }
 
 // Iconic Shanghai Media Facade ("I ♥ SH" on Citigroup Tower + Aurora LED wall)

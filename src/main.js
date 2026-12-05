@@ -101,7 +101,7 @@ function animate() {
     nightFactor,
     rainFactor
   );
-  roads.update(nightFactor, rainFactor);
+  roads.update(nightFactor, rainFactor, elapsed);
   landmarks.update(elapsed, nightFactor);
   buildings.update(nightFactor);
   traffic.update(dt, elapsed, nightFactor);

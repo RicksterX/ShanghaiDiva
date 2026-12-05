@@ -10,7 +10,11 @@ import {
   getYananElevatedHeight,
   LUJIAZUI_RING
 } from './config.js';
-import { createRoadTexture } from './textures.js';
+import {
+  createRoadTexture,
+  createIntersectionTexture,
+  createShanghaiRoadSignTexture
+} from './textures.js';
 
 export function buildRoadsAndBridges(scene) {
   const group = new THREE.Group();
@@ -131,6 +135,146 @@ export function buildRoadsAndBridges(scene) {
   roundMesh.position.set(LUJIAZUI_RING.cx, GROUND_Y + 0.12, LUJIAZUI_RING.cz);
   roundMesh.receiveShadow = true;
   group.add(roundMesh);
+
+  // =========================================================================
+  // 2B. AUTHENTIC SHANGHAI INTERSECTIONS, ZEBRA CROSSWALKS, TRAFFIC LIGHTS & SIGNS!
+  // =========================================================================
+  const interTex = createIntersectionTexture();
+  const interMat = new THREE.MeshStandardMaterial({
+    map: interTex,
+    roughness: 0.7,
+    metalness: 0.15
+  });
+  roadMaterials.push(interMat);
+
+  const signalPoleMat = new THREE.MeshStandardMaterial({ color: 0x2a303a, metalness: 0.72, roughness: 0.35 });
+  const signalBoxMat = new THREE.MeshStandardMaterial({ color: 0x14171e, roughness: 0.5 });
+  const greenLensMat = new THREE.MeshStandardMaterial({ color: 0x18ff68, emissive: 0x12ff60, emissiveIntensity: 2.8 });
+  const redLensMat = new THREE.MeshStandardMaterial({ color: 0xff263c, emissive: 0xff1e34, emissiveIntensity: 2.8 });
+  const yellowLensMat = new THREE.MeshStandardMaterial({ color: 0xffbe2e, emissive: 0xffae1e, emissiveIntensity: 0.2 });
+
+  const greenLensBMat = new THREE.MeshStandardMaterial({ color: 0x18ff68, emissive: 0x12ff60, emissiveIntensity: 0.2 });
+  const redLensBMat = new THREE.MeshStandardMaterial({ color: 0xff263c, emissive: 0xff1e34, emissiveIntensity: 2.8 });
+
+  function addIntersection(ix, iz, size = 25, addSignals = true) {
+    const pad = new THREE.Mesh(new THREE.PlaneGeometry(size, size), interMat);
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.set(ix, GROUND_Y + 0.14, iz);
+    pad.receiveShadow = true;
+    group.add(pad);
+
+    if (!addSignals) return;
+
+    // Pair of Shanghai Cantilever Overhead Traffic Signal Gantries (just like Reference Photo #2!)
+    const corners = [
+      { dx: -size * 0.52, dz: -size * 0.52, armRotY: 0, phaseA: true },
+      { dx: size * 0.52, dz: size * 0.52, armRotY: Math.PI, phaseA: false }
+    ];
+    for (const c of corners) {
+      const sg = new THREE.Group();
+      sg.position.set(ix + c.dx, GROUND_Y, iz + c.dz);
+      sg.rotation.y = c.armRotY;
+
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 7.6, 8), signalPoleMat);
+      pole.position.y = 3.8;
+      sg.add(pole);
+
+      // Horizontal cantilever arm reaching out over the traffic lanes
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 7.2, 8), signalPoleMat);
+      arm.rotation.z = Math.PI / 2;
+      arm.position.set(3.6, 7.1, 0);
+      sg.add(arm);
+
+      // Signal light housing + Red / Yellow / Green glowing lenses + traffic camera!
+      const box = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.65, 0.45), signalBoxMat);
+      box.position.set(5.4, 6.85, 0);
+      sg.add(box);
+
+      const lensGeo = new THREE.CircleGeometry(0.18, 10);
+      const rLens = new THREE.Mesh(lensGeo, c.phaseA ? redLensMat : redLensBMat);
+      rLens.position.set(4.95, 6.85, 0.24);
+      const yLens = new THREE.Mesh(lensGeo, yellowLensMat);
+      yLens.position.set(5.4, 6.85, 0.24);
+      const gLens = new THREE.Mesh(lensGeo, c.phaseA ? greenLensMat : greenLensBMat);
+      gLens.position.set(5.85, 6.85, 0.24);
+      sg.add(rLens, yLens, gLens);
+
+      // White CCTV traffic camera pod mounted on gantry arm
+      const cam = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.25, 0.55), new THREE.MeshStandardMaterial({ color: 0xd8dfe8 }));
+      cam.position.set(3.4, 7.38, 0.15);
+      sg.add(cam);
+
+      group.add(sg);
+    }
+  }
+
+  // Place crisp zebra-crosswalk intersections across key Bund, Puxi & Pudong junctions!
+  const bundCrossZs = [-210, -60, 40, 165, 320];
+  for (const cz of bundCrossZs) {
+    const bx = getRiverBanks(cz).west - 32;
+    addIntersection(bx, cz, 26, true);
+  }
+  // Puxi grid intersections (Nanjing Rd, Yan'an Rd, Fuzhou Rd × Sichuan/Jiangxi/Henan)
+  for (const px of [-320, -490, -680]) {
+    for (const pz of [-210, -60, 40, 165, 320]) {
+      addIntersection(px, pz, 23, pz === -60 || pz === 40 || pz === 165);
+    }
+  }
+  // Pudong Binjiang & Lujiazui intersections
+  for (const cz of [-210, -35, 165]) {
+    const ex = getRiverBanks(cz).east + 38;
+    addIntersection(ex, cz, 25, true);
+  }
+  for (const px of [285, 420, 585]) {
+    for (const pz of [-210, 165]) {
+      addIntersection(px, pz, 24, px !== 585);
+    }
+  }
+
+  // Raised Granite Sidewalk Curbs lining Zhongshan East 1st Road (Bund side) & Nanjing East Road
+  const curbMat = new THREE.MeshStandardMaterial({ color: 0x8e887d, roughness: 0.78 });
+  const njCurb1 = new THREE.Mesh(new THREE.BoxGeometry(740, 0.36, 3.2), curbMat);
+  njCurb1.position.set(-570, GROUND_Y + 0.18, -47.5);
+  const njCurb2 = new THREE.Mesh(new THREE.BoxGeometry(740, 0.36, 3.2), curbMat);
+  njCurb2.position.set(-570, GROUND_Y + 0.18, -72.5);
+  group.add(njCurb1, njCurb2);
+
+  // Iconic Shanghai Blue Overhead Road Direction Gantries (上海蓝底白字指路牌)
+  function addRoadSignGantry(x, z, rotY, cnTop, enTop, cnBot = '') {
+    const g = new THREE.Group();
+    g.position.set(x, GROUND_Y, z);
+    g.rotation.y = rotY;
+
+    const span = 24;
+    for (const sx of [-span / 2, span / 2]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 9.2, 8), signalPoleMat);
+      post.position.set(sx, 4.6, 0);
+      g.add(post);
+    }
+    const crossBar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, span + 0.6, 8), signalPoleMat);
+    crossBar.rotation.z = Math.PI / 2;
+    crossBar.position.y = 8.8;
+    g.add(crossBar);
+
+    const signTex = createShanghaiRoadSignTexture(cnTop, enTop, cnBot);
+    const signMat = new THREE.MeshStandardMaterial({
+      map: signTex,
+      emissiveMap: signTex,
+      emissive: new THREE.Color(0xdcf0ff),
+      emissiveIntensity: 0.55,
+      roughness: 0.35
+    });
+    const board = new THREE.Mesh(new THREE.BoxGeometry(9.6, 3.0, 0.26), signMat);
+    board.position.set(0, 7.35, 0.28); // Hung cleanly below & forward of crossbar so text is 100% unobstructed!
+    g.add(board);
+
+    group.add(g);
+  }
+
+  addRoadSignGantry(getRiverBanks(-15).west - 32, -15, 0, '中山东一路 · 外滩', 'Zhongshan East 1st Rd', '↑ 南京东路 / 外白渡桥');
+  addRoadSignGantry(getRiverBanks(115).west - 32, 115, 0, '延安东路高架', 'Yanan East Rd Elevated', '← 人民广场   南浦大桥 ↑');
+  addRoadSignGantry(getRiverBanks(10).east + 38, 10, 0, '陆家嘴滨江大道', 'Lujiazui Binjiang Ave', '↑ 东方明珠 / 陆家嘴环路');
+  addRoadSignGantry(450, 40, Math.atan2(635, 285), '世 纪 大 道', 'Century Avenue', '↑ 陆家嘴金融城');
 
   // =========================================================================
   // 3. NANPU CABLE-STAYED BRIDGE (南浦大桥) — Iconic Drivable Crossing!
@@ -538,12 +682,41 @@ export function buildRoadsAndBridges(scene) {
 
   return {
     group,
-    update(nightFactor, rainFactor) {
+    update(nightFactor, rainFactor, time = 0) {
       blueLedMat.emissiveIntensity = 0.25 + nightFactor * 2.4;
       bridgeLedMat.emissiveIntensity = 0.2 + nightFactor * 2.1;
       bulbMat.emissiveIntensity = 0.15 + nightFactor * 2.5;
       trussMat.emissiveIntensity = nightFactor * 1.0;
       cableMat.opacity = 0.45 + nightFactor * 0.45;
+
+      // Live Shanghai Traffic Signal Cycle (10s cycle: Green -> Yellow -> Red)
+      const cycle = time % 12;
+      if (cycle < 5.0) {
+        greenLensMat.emissiveIntensity = 3.2;
+        yellowLensMat.emissiveIntensity = 0.15;
+        redLensMat.emissiveIntensity = 0.15;
+        greenLensBMat.emissiveIntensity = 0.15;
+        redLensBMat.emissiveIntensity = 3.2;
+      } else if (cycle < 6.2) {
+        greenLensMat.emissiveIntensity = 0.15;
+        yellowLensMat.emissiveIntensity = 3.2;
+        redLensMat.emissiveIntensity = 0.15;
+        greenLensBMat.emissiveIntensity = 0.15;
+        redLensBMat.emissiveIntensity = 3.2;
+      } else if (cycle < 11.0) {
+        greenLensMat.emissiveIntensity = 0.15;
+        yellowLensMat.emissiveIntensity = 0.15;
+        redLensMat.emissiveIntensity = 3.2;
+        greenLensBMat.emissiveIntensity = 3.2;
+        redLensBMat.emissiveIntensity = 0.15;
+      } else {
+        greenLensMat.emissiveIntensity = 0.15;
+        yellowLensMat.emissiveIntensity = 3.2;
+        redLensMat.emissiveIntensity = 0.15;
+        greenLensBMat.emissiveIntensity = 0.15;
+        redLensBMat.emissiveIntensity = 3.2;
+      }
+
       // Wet asphalt sheen during rainy neon mode!
       const roadRough = THREE.MathUtils.lerp(0.72, 0.18, rainFactor);
       const roadMetal = THREE.MathUtils.lerp(0.14, 0.55, rainFactor);
