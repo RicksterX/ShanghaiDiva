@@ -5,7 +5,7 @@
 //   3F 'darkroom' : Uplifting 138 BPM Trance — Rolling Bassline & Euphoric Supersaw Arp!
 //   4F 'melodic'  : Afterlife-Style Driving Melodic Techno Arp & Rolling Bass (124 BPM)
 //   5F 'hard'     : Berlin-Style Industrial Hard Techno Pounding Kick & Acid Stab (148 BPM)
-//   5F 'pop'      : Bright Open-Air Live Pop Band Chords & Catchy Vocal-Synth Lead (118 BPM)
+//   5F 'pop'      : Real Looping Vocal Track "./songs/badboy.mp3" w/ Live Web Audio FFT Beat Sync!
 
 const ZONE_BPMS = {
   lounge: 92,
@@ -25,6 +25,14 @@ export class ClubAudioEngine {
     this.stepAccum = 0;
     this.stepIndex = 0;
     this.beatEnergy = 0;
+
+    // 5F Sky Terrace real looping MP3 track (./songs/badboy.mp3) + live FFT analyser!
+    this.terraceAudio = null;
+    this.terraceGain = null;
+    this.terraceAnalyser = null;
+    this.terraceFreq = null;
+    this.terraceActive = false;
+    this.terraceFadeTimer = 0;
   }
 
   _ensureNodes() {
@@ -41,6 +49,29 @@ export class ClubAudioEngine {
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
     return ctx;
+  }
+
+  _ensureTerraceAudio(ctx) {
+    if (this.terraceAudio) return;
+    const audio = new Audio('./songs/badboy.mp3');
+    audio.loop = true;
+    audio.preload = 'auto';
+    audio.crossOrigin = 'anonymous';
+
+    const src = ctx.createMediaElementSource(audio);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+
+    src.connect(analyser);
+    analyser.connect(gain);
+    gain.connect(ctx.destination);
+
+    this.terraceAudio = audio;
+    this.terraceAnalyser = analyser;
+    this.terraceFreq = new Uint8Array(analyser.frequencyBinCount);
+    this.terraceGain = gain;
   }
 
   _kick(ctx, time, punch = 150, endFreq = 42, dur = 0.22, gainVal = 0.45, hard = false) {
@@ -244,9 +275,52 @@ export class ClubAudioEngine {
     this.beatEnergy = Math.max(0, this.beatEnergy - dt * 3.4);
 
     const ctx = this._ensureNodes();
-    if (!ctx || !this.soundEngine?.enabled) return this.beatEnergy;
+    if (!ctx || !this.soundEngine?.enabled) {
+      if (this.terraceGain && ctx) {
+        this.terraceGain.gain.setTargetAtTime(0, ctx.currentTime, 0.12);
+      }
+      if (this.terraceAudio && !this.terraceAudio.paused) {
+        this.terraceAudio.pause();
+      }
+      return this.beatEnergy;
+    }
 
-    // Smooth spatial volume: loud inside Club Gemini, muffled club thump just outside on the plaza, silent far away!
+    const wantTerraceTrack = !suppressForDiva && zoneId === 'pop';
+
+    // Handle 5F Open-Air Terrace real looping MP3 ("Bad Boy") with smooth crossfade & live FFT beat!
+    if (wantTerraceTrack) {
+      this._ensureTerraceAudio(ctx);
+      if (ctx.state === 'suspended') ctx.resume();
+      if (this.terraceAudio.paused) {
+        this.terraceAudio.play().catch(() => {});
+      }
+      this.terraceGain.gain.setTargetAtTime(0.88, ctx.currentTime, 0.18);
+      this.masterGain.gain.setTargetAtTime(0, ctx.currentTime, 0.14);
+      this.terraceActive = true;
+      this.terraceFadeTimer = 0.6;
+
+      if (this.terraceAnalyser && this.terraceFreq) {
+        this.terraceAnalyser.getByteFrequencyData(this.terraceFreq);
+        let bassSum = 0;
+        for (let i = 1; i <= 10; i++) bassSum += this.terraceFreq[i];
+        this.beatEnergy = Math.min(1, bassSum / (10 * 190));
+      }
+      return this.beatEnergy;
+    }
+
+    // Fade out & pause 5F terrace MP3 cleanly when stepping away from the terrace
+    if (this.terraceAudio && this.terraceGain) {
+      this.terraceGain.gain.setTargetAtTime(0, ctx.currentTime, 0.16);
+      if (this.terraceActive) {
+        this.terraceFadeTimer -= dt;
+        if (this.terraceFadeTimer <= 0) {
+          this.terraceAudio.pause();
+          this.terraceActive = false;
+        }
+      }
+    }
+
+    // Smooth spatial volume for Floors 1-4 & 5F Hard Techno procedural soundtracks!
     let targetGain = 0;
     if (!suppressForDiva) {
       if (zoneId) {

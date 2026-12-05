@@ -1651,7 +1651,7 @@ export function buildClubGemini(scene) {
     root.add(stageDeck);
 
     // Glowing Pink, Gold & Rainbow Pop Stage Backdrop crediting JR Lifestyle & Founders Jacky Yu & Ricky Xin!
-    const popTex = createNeonSignTexture('LIVE POP 🎤 · JR LIFESTYLE', 'JACKY YU & RICKY XIN · QUEER PRIDE TERRACE', [
+    const popTex = createNeonSignTexture('LIVE POP 🎤 · 《BAD BOY》', 'JR LIFESTYLE · JACKY YU & RICKY XIN', [
       '#ff2e63',
       '#ff9100',
       '#ffe600',
