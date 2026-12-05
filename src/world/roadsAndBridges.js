@@ -447,17 +447,113 @@ export function buildRoadsAndBridges(scene) {
   deckMesh.receiveShadow = true;
   bridgeGroup.add(deckMesh);
 
-  const girderGeo = new THREE.BufferGeometry();
-  girderGeo.setAttribute('position', new THREE.Float32BufferAttribute(sidePos, 3));
-  girderGeo.setIndex(sideIdx);
-  girderGeo.computeVertexNormals();
   const concreteMat = new THREE.MeshStandardMaterial({
     color: 0xb8bec8,
-    roughness: 0.7,
-    metalness: 0.15,
+    roughness: 0.72,
+    metalness: 0.12,
     side: THREE.DoubleSide
   });
-  bridgeGroup.add(new THREE.Mesh(girderGeo, concreteMat));
+  const undersideConcreteMat = new THREE.MeshStandardMaterial({
+    color: 0x868e9a,
+    roughness: 0.86,
+    metalness: 0.08,
+    side: THREE.DoubleSide
+  });
+
+  // Reusable builder: generates solid opaque 3D concrete box girder (underside soffit + thick side fascia + raised parapet walls)
+  // for ANY straight, arched, sloped, or spiral bridge / elevated highway so it is NEVER transparent from any angle!
+  function buildSolidBoxGirder(samples, girderDepth = 1.5, parapetH = 1.0, parapetThick = 0.55) {
+    const gGroup = new THREE.Group();
+    const botPos = [];
+    const botIdx = [];
+    const wallPos = [];
+    const wallIdx = [];
+    const n = samples.length - 1;
+
+    for (let i = 0; i <= n; i++) {
+      const s = samples[i];
+      // Compute inward unit vector across deck width so parapet top has real thickness
+      const dx = s.rx - s.lx;
+      const dz = s.rz - s.lz;
+      const wLen = Math.hypot(dx, dz) || 1;
+      const ux = (dx / wLen) * parapetThick;
+      const uz = (dz / wLen) * parapetThick;
+
+      // 1. Solid underside concrete soffit belly (slightly inset at bottom for authentic trapezoidal box girder!)
+      const bIn = Math.min(parapetThick * 2.2, wLen * 0.12);
+      const bx = (dx / wLen) * bIn;
+      const bz = (dz / wLen) * bIn;
+      botPos.push(
+        s.lx + bx, s.ly - girderDepth, s.lz + bz,
+        s.rx - bx, s.ry - girderDepth, s.rz - bz
+      );
+
+      // 2. Left & right sloped girder side walls + raised solid concrete crash parapets (outer wall + top cap + inner wall)
+      // 8 vertices per station:
+      // 0: left bottom soffit, 1: left outer top parapet, 2: left inner top parapet, 3: left inner deck edge
+      // 4: right bottom soffit, 5: right outer top parapet, 6: right inner top parapet, 7: right inner deck edge
+      wallPos.push(
+        s.lx + bx, s.ly - girderDepth, s.lz + bz,
+        s.lx, s.ly + parapetH, s.lz,
+        s.lx + ux, s.ly + parapetH, s.lz + uz,
+        s.lx + ux, s.ly - 0.05, s.lz + uz,
+
+        s.rx - bx, s.ry - girderDepth, s.rz - bz,
+        s.rx, s.ry + parapetH, s.rz,
+        s.rx - ux, s.ry + parapetH, s.rz - uz,
+        s.rx - ux, s.ry - 0.05, s.rz - uz
+      );
+
+      if (i < n) {
+        const b = i * 2;
+        botIdx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
+
+        const w0 = i * 8;
+        const w1 = (i + 1) * 8;
+        // Left side: outer fascia (0-1), top parapet cap (1-2), inner parapet face (2-3)
+        for (let k = 0; k < 3; k++) {
+          wallIdx.push(w0 + k, w1 + k, w0 + k + 1, w0 + k + 1, w1 + k, w1 + k + 1);
+        }
+        // Right side: outer fascia (4-5), top parapet cap (5-6), inner parapet face (6-7)
+        for (let k = 4; k < 7; k++) {
+          wallIdx.push(w0 + k, w0 + k + 1, w1 + k, w0 + k + 1, w1 + k + 1, w1 + k);
+        }
+      }
+    }
+
+    const botGeo = new THREE.BufferGeometry();
+    botGeo.setAttribute('position', new THREE.Float32BufferAttribute(botPos, 3));
+    botGeo.setIndex(botIdx);
+    botGeo.computeVertexNormals();
+    const botMesh = new THREE.Mesh(botGeo, undersideConcreteMat);
+    botMesh.castShadow = true;
+    botMesh.receiveShadow = true;
+    gGroup.add(botMesh);
+
+    const wallGeo = new THREE.BufferGeometry();
+    wallGeo.setAttribute('position', new THREE.Float32BufferAttribute(wallPos, 3));
+    wallGeo.setIndex(wallIdx);
+    wallGeo.computeVertexNormals();
+    const wallMesh = new THREE.Mesh(wallGeo, concreteMat);
+    wallMesh.castShadow = true;
+    wallMesh.receiveShadow = true;
+    gGroup.add(wallMesh);
+
+    return gGroup;
+  }
+
+  // Solid underside soffit & parapets for Nanpu Cable-Stayed Bridge!
+  const nanpuSamples = [];
+  for (let i = 0; i <= bridgeSteps; i++) {
+    const t = i / bridgeSteps;
+    const x = NANPU_BRIDGE.xStart + t * (NANPU_BRIDGE.xEnd - NANPU_BRIDGE.xStart);
+    const y = getNanpuBridgeHeight(x, NANPU_BRIDGE.z);
+    nanpuSamples.push({
+      lx: x, ly: y, lz: NANPU_BRIDGE.z - NANPU_BRIDGE.halfWidth,
+      rx: x, ry: y, rz: NANPU_BRIDGE.z + NANPU_BRIDGE.halfWidth
+    });
+  }
+  bridgeGroup.add(buildSolidBoxGirder(nanpuSamples, 2.2, 1.05, 0.6));
 
   // Twin H-shaped Cable-Stayed Pylons
   const pylonXs = [-95, 185];
@@ -542,8 +638,7 @@ export function buildRoadsAndBridges(scene) {
     const spPos = [];
     const spUvs = [];
     const spIdx = [];
-    const spSidePos = [];
-    const spSideIdx = [];
+    const spSamples = [];
 
     const rIn = NANPU_SPIRAL.radius - NANPU_SPIRAL.halfWidth;
     const rOut = NANPU_SPIRAL.radius + NANPU_SPIRAL.halfWidth;
@@ -562,22 +657,16 @@ export function buildRoadsAndBridges(scene) {
 
       spPos.push(xIn, y, zIn, xOut, y, zOut);
       spUvs.push(0, t * 24, 1, t * 24);
-
-      // Concrete parapet side barriers
-      spSidePos.push(xIn, y + 1.1, zIn, xIn, y - 1.3, zIn);
-      spSidePos.push(xOut, y + 1.1, zOut, xOut, y - 1.3, zOut);
+      spSamples.push({ lx: xIn, ly: y, lz: zIn, rx: xOut, ry: y, rz: zOut });
 
       if (i < spSegs) {
         const b = i * 2;
         spIdx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
-        const sb = i * 4;
-        spSideIdx.push(sb, sb + 1, sb + 4, sb + 1, sb + 5, sb + 4);
-        spSideIdx.push(sb + 2, sb + 6, sb + 3, sb + 3, sb + 6, sb + 7);
       }
 
       // Viaduct concrete support piers & golden spiral LED deck lights every few segments!
       if (i > 4 && i % 5 === 0) {
-        const pierH = Math.max(1, y - GROUND_Y);
+        const pierH = Math.max(1, y - GROUND_Y - 1.3);
         const pier = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.0, pierH, 10), concreteMat);
         pier.position.set(NANPU_SPIRAL.cx + cosA * NANPU_SPIRAL.radius, GROUND_Y + pierH * 0.5, NANPU_SPIRAL.cz + sinA * NANPU_SPIRAL.radius);
         spGroup.add(pier);
@@ -598,11 +687,8 @@ export function buildRoadsAndBridges(scene) {
     roadMaterials.push(spMat);
     spGroup.add(new THREE.Mesh(spGeo, spMat));
 
-    const spSideGeo = new THREE.BufferGeometry();
-    spSideGeo.setAttribute('position', new THREE.Float32BufferAttribute(spSidePos, 3));
-    spSideGeo.setIndex(spSideIdx);
-    spSideGeo.computeVertexNormals();
-    spGroup.add(new THREE.Mesh(spSideGeo, concreteMat));
+    // Solid opaque concrete underside & crash parapets for Nanpu Spiral Viaduct!
+    spGroup.add(buildSolidBoxGirder(spSamples, 1.55, 1.1, 0.55));
 
     // Lush green circular urban park planted inside the famous Nanpu Spiral eye!
     const spiralPark = new THREE.Mesh(
@@ -623,6 +709,7 @@ export function buildRoadsAndBridges(scene) {
   const wPos = [];
   const wUvs = [];
   const wIdx = [];
+  const wSamples = [];
   for (let i = 0; i <= wbdSteps; i++) {
     const t = i / wbdSteps;
     const z = WAIBAIDU_BRIDGE.zStart + t * (WAIBAIDU_BRIDGE.zEnd - WAIBAIDU_BRIDGE.zStart);
@@ -630,6 +717,10 @@ export function buildRoadsAndBridges(scene) {
     wPos.push(WAIBAIDU_BRIDGE.x - WAIBAIDU_BRIDGE.halfWidth, y, z);
     wPos.push(WAIBAIDU_BRIDGE.x + WAIBAIDU_BRIDGE.halfWidth, y, z);
     wUvs.push(0, t * 4, 1, t * 4);
+    wSamples.push({
+      lx: WAIBAIDU_BRIDGE.x - WAIBAIDU_BRIDGE.halfWidth, ly: y, lz: z,
+      rx: WAIBAIDU_BRIDGE.x + WAIBAIDU_BRIDGE.halfWidth, ry: y, rz: z
+    });
     if (i < wbdSteps) {
       const b = i * 2;
       wIdx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
@@ -641,6 +732,7 @@ export function buildRoadsAndBridges(scene) {
   wDeckGeo.setIndex(wIdx);
   wDeckGeo.computeVertexNormals();
   wbdGroup.add(new THREE.Mesh(wDeckGeo, makeRoadMaterial(1)));
+  wbdGroup.add(buildSolidBoxGirder(wSamples, 1.0, 0.55, 0.4));
 
   // Iconic double steel truss arches (illuminated at night!)
   const trussMat = new THREE.MeshStandardMaterial({
@@ -691,13 +783,14 @@ export function buildRoadsAndBridges(scene) {
   group.add(wbdGroup);
 
   // =========================================================================
-  // 5. YAN'AN ELEVATED HIGHWAY (延安东路高架 — Iconic Glowing Blue LED Underside!)
+  // 5. YAN'AN ELEVATED HIGHWAY (延安东路高架 — Solid Concrete Box Girder + Blue LED!)
   // =========================================================================
   const elevGroup = new THREE.Group();
   const elevSteps = 48;
   const ePos = [];
   const eUvs = [];
   const eIdx = [];
+  const eSamples = [];
 
   for (let i = 0; i <= elevSteps; i++) {
     const t = i / elevSteps;
@@ -707,6 +800,7 @@ export function buildRoadsAndBridges(scene) {
     const z2 = YANAN_ELEVATED.z + YANAN_ELEVATED.halfWidth;
     ePos.push(x, y, z1, x, y, z2);
     eUvs.push(0, t * 28, 1, t * 28);
+    eSamples.push({ lx: x, ly: y, lz: z1, rx: x, ry: y, rz: z2 });
     if (i < elevSteps) {
       const b = i * 2;
       eIdx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
@@ -719,7 +813,12 @@ export function buildRoadsAndBridges(scene) {
   eGeo.computeVertexNormals();
   const eMat = makeRoadMaterial(1);
   roadMaterials.push(eMat);
-  elevGroup.add(new THREE.Mesh(eGeo, eMat));
+  const eDeckMesh = new THREE.Mesh(eGeo, eMat);
+  eDeckMesh.receiveShadow = true;
+  elevGroup.add(eDeckMesh);
+
+  // Full solid opaque concrete box girder underside + safety parapets all along Yan'an Elevated & on-ramp!
+  elevGroup.add(buildSolidBoxGirder(eSamples, 1.65, 1.05, 0.55));
 
   // Concrete piers & Shanghai's famous electric-blue elevated highway neon bands!
   const blueLedMat = new THREE.MeshStandardMaterial({
@@ -732,23 +831,26 @@ export function buildRoadsAndBridges(scene) {
   const flatLen = YANAN_ELEVATED.xRampStart - YANAN_ELEVATED.xFarWest;
   const flatMidX = (YANAN_ELEVATED.xRampStart + YANAN_ELEVATED.xFarWest) / 2;
   for (const side of [-1, 1]) {
-    const blueStrip = new THREE.Mesh(new THREE.BoxGeometry(flatLen, 0.75, 0.55), blueLedMat);
+    const blueStrip = new THREE.Mesh(new THREE.BoxGeometry(flatLen, 0.65, 0.42), blueLedMat);
     blueStrip.position.set(
       flatMidX,
-      YANAN_ELEVATED.deckHeight - 0.65,
-      YANAN_ELEVATED.z + side * (YANAN_ELEVATED.halfWidth + 0.1)
+      YANAN_ELEVATED.deckHeight - 0.55,
+      YANAN_ELEVATED.z + side * (YANAN_ELEVATED.halfWidth + 0.16)
     );
     elevGroup.add(blueStrip);
   }
 
   for (let x = YANAN_ELEVATED.xFarWest + 30; x <= YANAN_ELEVATED.xRampStart; x += 48) {
     if (Math.abs(x - NORTH_SOUTH_ELEVATED.x) < 22) continue; // Center reserved for the iconic Dragon Pillar!
-    const pier = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.8, 2.2, YANAN_ELEVATED.deckHeight - GROUND_Y, 12),
-      concreteMat
-    );
-    pier.position.set(x, GROUND_Y + (YANAN_ELEVATED.deckHeight - GROUND_Y) / 2, YANAN_ELEVATED.z);
+    const pierH = YANAN_ELEVATED.deckHeight - GROUND_Y - 1.5;
+    const pier = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.2, pierH, 12), concreteMat);
+    pier.position.set(x, GROUND_Y + pierH * 0.5, YANAN_ELEVATED.z);
+    pier.castShadow = true;
     elevGroup.add(pier);
+    // Authentic Shanghai T-shaped concrete pier cap beam (盖梁) supporting the box girder!
+    const capBeam = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.35, YANAN_ELEVATED.halfWidth * 1.65), undersideConcreteMat);
+    capBeam.position.set(x, YANAN_ELEVATED.deckHeight - 2.1, YANAN_ELEVATED.z);
+    elevGroup.add(capBeam);
   }
   group.add(elevGroup);
 
@@ -772,23 +874,35 @@ export function buildRoadsAndBridges(scene) {
     nsDeck.position.set(nsX, nsY, nsMidZ);
     nsGroup.add(nsDeck);
 
-    // Concrete box girder & iconic Shanghai Electric-Blue underside LED strips!
-    const nsGirder = new THREE.Mesh(new THREE.BoxGeometry(NORTH_SOUTH_ELEVATED.halfWidth * 2, 1.5, nsLen), concreteMat);
-    nsGirder.position.set(nsX, nsY - 0.85, nsMidZ);
+    // Solid Concrete Box Girder + Raised Side Parapet Walls + Electric-Blue LED Strips!
+    const nsGirder = new THREE.Mesh(new THREE.BoxGeometry(NORTH_SOUTH_ELEVATED.halfWidth * 2, 1.75, nsLen), undersideConcreteMat);
+    nsGirder.position.set(nsX, nsY - 0.92, nsMidZ);
+    nsGirder.castShadow = true;
+    nsGirder.receiveShadow = true;
     nsGroup.add(nsGirder);
 
     for (const side of [-1, 1]) {
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.78, nsLen), blueLedMat);
-      strip.position.set(nsX + side * (NORTH_SOUTH_ELEVATED.halfWidth + 0.12), nsY - 0.75, nsMidZ);
+      const parapet = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.15, nsLen), concreteMat);
+      parapet.position.set(nsX + side * (NORTH_SOUTH_ELEVATED.halfWidth - 0.28), nsY + 0.55, nsMidZ);
+      nsGroup.add(parapet);
+
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.65, nsLen), blueLedMat);
+      strip.position.set(nsX + side * (NORTH_SOUTH_ELEVATED.halfWidth + 0.16), nsY - 0.65, nsMidZ);
       nsGroup.add(strip);
     }
 
-    // Viaduct piers along North-South Elevated
+    // Viaduct piers + T-shaped cap beams along North-South Elevated
     for (let z = NORTH_SOUTH_ELEVATED.zMin + 24; z <= NORTH_SOUTH_ELEVATED.zMax - 20; z += 54) {
       if (Math.abs(z - YANAN_ELEVATED.z) < 26) continue;
-      const pier = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.3, nsY - GROUND_Y - 1.2, 12), concreteMat);
-      pier.position.set(nsX, GROUND_Y + (nsY - GROUND_Y - 1.2) * 0.5, z);
+      const pH = nsY - GROUND_Y - 1.65;
+      const pier = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.3, pH, 12), concreteMat);
+      pier.position.set(nsX, GROUND_Y + pH * 0.5, z);
+      pier.castShadow = true;
       nsGroup.add(pier);
+
+      const capBeam = new THREE.Mesh(new THREE.BoxGeometry(NORTH_SOUTH_ELEVATED.halfWidth * 1.65, 1.4, 3.6), undersideConcreteMat);
+      capBeam.position.set(nsX, nsY - 2.25, z);
+      nsGroup.add(capBeam);
     }
 
     // 4 Sweeping Curved Cloverleaf / Interchange Ramps linking Yan'an (11.2m) <-> North-South (19.6m)!
@@ -803,6 +917,7 @@ export function buildRoadsAndBridges(scene) {
       const rPos = [];
       const rUvs = [];
       const rIdx = [];
+      const rSamples = [];
 
       // Each quadrant arc sweeps smoothly from Yan'an deck up to North-South deck!
       const startAng = sx > 0 ? Math.PI : 0;
@@ -813,16 +928,20 @@ export function buildRoadsAndBridges(scene) {
         const y = THREE.MathUtils.lerp(YANAN_ELEVATED.deckHeight, nsY, t * t * (3 - 2 * t));
         const r1 = rampRadius - rampHalfW;
         const r2 = rampRadius + rampHalfW;
-        rPos.push(rCx + Math.cos(a) * r1, y, rCz + Math.sin(a) * r1);
-        rPos.push(rCx + Math.cos(a) * r2, y, rCz + Math.sin(a) * r2);
+        const lx = rCx + Math.cos(a) * r1;
+        const lz = rCz + Math.sin(a) * r1;
+        const rx = rCx + Math.cos(a) * r2;
+        const rz = rCz + Math.sin(a) * r2;
+        rPos.push(lx, y, lz, rx, y, rz);
         rUvs.push(0, t * 4, 1, t * 4);
+        rSamples.push({ lx, ly: y, lz, rx, ry: y, rz });
         if (i < rSegs) {
           const b = i * 2;
           rIdx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
         }
         if (i === 11) {
-          const pH = y - GROUND_Y;
-          const rp = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, pH, 8), concreteMat);
+          const pH = y - GROUND_Y - 1.2;
+          const rp = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.35, pH, 8), concreteMat);
           rp.position.set(rCx + Math.cos(a) * rampRadius, GROUND_Y + pH * 0.5, rCz + Math.sin(a) * rampRadius);
           nsGroup.add(rp);
         }
@@ -836,6 +955,8 @@ export function buildRoadsAndBridges(scene) {
       rMat.side = THREE.DoubleSide;
       roadMaterials.push(rMat);
       nsGroup.add(new THREE.Mesh(rGeo, rMat));
+      // Solid opaque concrete box girder & side parapets for every cloverleaf ramp!
+      nsGroup.add(buildSolidBoxGirder(rSamples, 1.25, 0.92, 0.42));
     }
 
     // THE LEGENDARY CENTRAL GOLDEN DRAGON PILLAR (延安高架九龙柱 at x=-490, z=165!)
@@ -885,7 +1006,7 @@ export function buildRoadsAndBridges(scene) {
   }
 
   // =========================================================================
-  // 6. LUJIAZUI ELEVATED PEDESTRIAN RING (陆家嘴环形天桥)
+  // 6. LUJIAZUI ELEVATED PEDESTRIAN RING (陆家嘴环形天桥 — Solid 3D Box Ring!)
   // =========================================================================
   const ringGroup = new THREE.Group();
   const ringDeckGeo = new THREE.RingGeometry(
@@ -903,6 +1024,19 @@ export function buildRoadsAndBridges(scene) {
   const ringDeck = new THREE.Mesh(ringDeckGeo, ringDeckMat);
   ringDeck.position.set(LUJIAZUI_RING.cx, LUJIAZUI_RING.height, LUJIAZUI_RING.cz);
   ringGroup.add(ringDeck);
+
+  // Solid 3D underside slab & outer/inner concrete fascias + safety balustrades for Lujiazui Ring!
+  const ringSamples = [];
+  for (let i = 0; i <= 64; i++) {
+    const a = (i / 64) * Math.PI * 2;
+    const rIn = LUJIAZUI_RING.radius - LUJIAZUI_RING.halfWidth;
+    const rOut = LUJIAZUI_RING.radius + LUJIAZUI_RING.halfWidth;
+    ringSamples.push({
+      lx: LUJIAZUI_RING.cx + Math.cos(a) * rIn, ly: LUJIAZUI_RING.height, lz: LUJIAZUI_RING.cz + Math.sin(a) * rIn,
+      rx: LUJIAZUI_RING.cx + Math.cos(a) * rOut, ry: LUJIAZUI_RING.height, rz: LUJIAZUI_RING.cz + Math.sin(a) * rOut
+    });
+  }
+  ringGroup.add(buildSolidBoxGirder(ringSamples, 1.05, 0.95, 0.32));
 
   // Luminous cyan architectural trim ring
   const ringTrim = new THREE.Mesh(
