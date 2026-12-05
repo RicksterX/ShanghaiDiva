@@ -1221,39 +1221,39 @@ export function buildClubGemini(scene) {
   root.add(roofSign);
 
   // =========================================================================
-  // 2. FLOOR SLABS & ENCLOSED ARCHITECTURAL STAIRWELL (封闭式楼梯间 1F–5F!)
+  // 2. FLOOR SLABS & ENCLOSED ARCHITECTURAL STAIRWELL (封闭式楼梯间 B1 & 1F–5F!)
   // =========================================================================
   const floorSlabColors = [0x2a1f1b, 0x151126, 0x100a1c, 0x0b1022, 0x1b141a];
-  for (let f = 0; f < floors; f++) {
+  for (let f = -1; f < floors; f++) {
     const y = f * floorH;
     const slabMat = new THREE.MeshStandardMaterial({
-      color: floorSlabColors[f],
-      roughness: f === 0 ? 0.55 : 0.42,
-      metalness: f === 3 || f === 4 ? 0.35 : 0.15
+      color: f === -1 ? 0x12090c : floorSlabColors[f],
+      roughness: f === -1 ? 0.48 : f === 0 ? 0.55 : 0.42,
+      metalness: f === -1 || f === 3 || f === 4 ? 0.35 : 0.15
     });
 
-    if (f === 0) {
-      // 1F solid floor everywhere
-      const slab = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2 - 0.6, 0.24, halfD * 2 - 0.6), slabMat);
-      slab.position.set(0, 0.08, 0);
+    if (f === -1) {
+      // B1 solid underground concrete floor slab
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2 - 0.6, 0.28, halfD * 2 - 0.6), slabMat);
+      slab.position.set(0, y - 0.14, 0);
       slab.receiveShadow = true;
       root.add(slab);
     } else {
       // Main hall slab South of stairwell (lz in [-6.2, +12.7])
       const mainD = halfD - 0.3 - -6.2; // 18.9m
       const mainSlab = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2 - 0.6, 0.26, mainD), slabMat);
-      mainSlab.position.set(0, y - 0.12, -6.2 + mainD * 0.5);
+      mainSlab.position.set(0, f === 0 ? 0.04 : y - 0.12, -6.2 + mainD * 0.5);
       mainSlab.receiveShadow = true;
       root.add(mainSlab);
 
       // West Stair Landing (lx in [-15.7, -10.3], lz in [-12.7, -6.2])
       const westLand = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.26, 6.5), slabMat);
-      westLand.position.set(-13.0, y - 0.12, -9.45);
+      westLand.position.set(-13.0, f === 0 ? 0.04 : y - 0.12, -9.45);
       root.add(westLand);
 
       // East Stair Landing (lx in [+9.3, +15.7], lz in [-12.7, -6.2])
       const eastLand = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.26, 6.5), slabMat);
-      eastLand.position.set(12.5, y - 0.12, -9.45);
+      eastLand.position.set(12.5, f === 0 ? 0.04 : y - 0.12, -9.45);
       root.add(eastLand);
 
       // Solid slab on the NON-cutout lane of the stairwell!
@@ -1263,9 +1263,9 @@ export function buildClubGemini(scene) {
         stripB.position.set(-0.5, y - 0.12, -7.7);
         root.add(stripB);
       } else {
-        // Cutout is Ramp B (inner north); keep outer Ramp A lane solid!
+        // Cutout is Ramp B (inner north, incl. 1F->B1 descent); keep outer Ramp A lane solid!
         const stripA = new THREE.Mesh(new THREE.BoxGeometry(20.0, 0.26, 3.1), slabMat);
-        stripA.position.set(-0.5, y - 0.12, -10.9);
+        stripA.position.set(-0.5, f === 0 ? 0.04 : y - 0.12, -10.9);
         root.add(stripA);
       }
     }
@@ -1284,8 +1284,8 @@ export function buildClubGemini(scene) {
   });
   const stairCeilingLightMat = new THREE.MeshBasicMaterial({ color: 0xfff0d8 });
 
-  // 1) Center concrete dividing wall between Up (Ramp A) & Down (Ramp B) flights across Floors 1-4!
-  addLocalWall(-0.5, 0, -9.3, 19.6, floorH * 4, 0.32, stairwellWallMat, true);
+  // 1) Center concrete dividing wall between Up (Ramp A) & Down (Ramp B) flights across B1 & Floors 1-4!
+  addLocalWall(-0.5, -floorH, -9.3, 19.6, floorH * 5, 0.32, stairwellWallMat, true);
 
   // 2) 5F Rooftop Enclosed Stairwell Bulkhead (East wall, North East extension & Solid Roof over Stairwell!)
   addLocalWall(halfW * 0.54, floorH * 4, -halfD, halfW * 0.92, floorH, 0.9, dogYellowMat, true, true);
@@ -1295,13 +1295,20 @@ export function buildClubGemini(scene) {
   stairPenthouseRoof.castShadow = true;
   root.add(stairPenthouseRoof);
 
-  // 3) Full Floor-to-Ceiling Acoustic Separation Wall at lz = -6.0 on ALL 5 Floors with Framed Doorway Portals!
+  // 3) Full Floor-to-Ceiling Acoustic Separation Wall at lz = -6.0 on B1 & ALL 5 Floors with Framed Doorway Portals!
+  const crimsonAccentMat = new THREE.MeshStandardMaterial({
+    color: 0xd91026,
+    emissive: 0xcc0c22,
+    emissiveIntensity: 1.9,
+    roughness: 0.2
+  });
   const doorSpecs = [
-    { f: 0, side: 'east', hallTitle: '楼梯间 STAIRS', hallSub: '↑ 2F 蹦迪 · 3F 暗室 · 4F/5F', insideTitle: '1F 清吧 LOUNGE', insideSub: '← 出口 / 往 2F ↑' },
+    { f: -1, side: 'west', hallTitle: '楼梯间 STAIRS ↑', hallSub: '↑ 返回 1F 清吧 · 2F–5F', insideTitle: 'B1 暗红皮革地下室', insideSub: 'DARK TECHNO · LEATHER VAULT' },
+    { f: 0, side: 'east', hallTitle: '楼梯间 STAIRS', hallSub: '↑ 2F–5F · ↓ B1 皮革地下室', insideTitle: '1F 清吧 LOUNGE', insideSub: '← 出口 / ↑ 2F / ↓ B1' },
     { f: 1, side: 'west', hallTitle: '楼梯间 STAIRS', hallSub: '↑ 3F 迷宫 TRANCE · ↓ 1F', insideTitle: '2F 蹦迪舞池 🌈', insideSub: '进入舞池 → / 往 3F ↑' },
     { f: 2, side: 'east', hallTitle: '楼梯间 STAIRS', hallSub: '↑ 4F MELODIC · ↓ 2F', insideTitle: '3F 迷宫暗室 TRANCE', insideSub: '进入暗室 → / 往 4F ↑' },
     { f: 3, side: 'west', hallTitle: '楼梯间 STAIRS', hallSub: '↑ 5F HARD TECHNO & 露台', insideTitle: '4F MELODIC TECHNO', insideSub: '进入专场 → / 往 5F ↑' },
-    { f: 4, side: 'east', hallTitle: '楼梯间 STAIRS ↓', hallSub: '返回 1F–4F 各楼层', insideTitle: '5F 江景露台 & HARD TECHNO', insideSub: '走出露台流行现场 →' }
+    { f: 4, side: 'east', hallTitle: '楼梯间 STAIRS ↓', hallSub: '返回 1F–4F & B1 各楼层', insideTitle: '5F 江景露台 & HARD TECHNO', insideSub: '走出露台流行现场 →' }
   ];
 
   for (const ds of doorSpecs) {
@@ -1328,7 +1335,7 @@ export function buildClubGemini(scene) {
     root.add(lintel);
 
     // Sleek dark-steel architectural doorway frame + neon accent trim
-    const accentMat = rainbowMats[ds.f % rainbowMats.length];
+    const accentMat = ds.f === -1 ? crimsonAccentMat : rainbowMats[ds.f % rainbowMats.length];
     for (const sx of [-1, 1]) {
       const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.18, doorH, 0.52), doorFrameMat);
       jamb.position.set(doorCx + sx * (doorW * 0.5 + 0.06), fy + doorH * 0.5, -6.0);
@@ -1339,7 +1346,12 @@ export function buildClubGemini(scene) {
     root.add(frameTop);
 
     // Non-mirrored overhead directional sign facing INTO the Club Hall (+Z)!
-    const hallSignTex = createNeonSignTexture(ds.hallTitle, ds.hallSub, ['#38e8ff', '#ff52b8'], '#0f1222');
+    const hallSignTex = createNeonSignTexture(
+      ds.hallTitle,
+      ds.hallSub,
+      ds.f === -1 ? ['#ff2442', '#ff8899'] : ['#38e8ff', '#ff52b8'],
+      ds.f === -1 ? '#1a060a' : '#0f1222'
+    );
     const hallSign = new THREE.Mesh(
       new THREE.PlaneGeometry(3.3, 1.05),
       new THREE.MeshBasicMaterial({ map: hallSignTex })
@@ -1348,7 +1360,12 @@ export function buildClubGemini(scene) {
     root.add(hallSign);
 
     // Non-mirrored overhead exit sign facing INSIDE the Enclosed Stairwell (-Z)!
-    const inSignTex = createNeonSignTexture(ds.insideTitle, ds.insideSub, ['#00e676', '#38e8ff'], '#0d191e');
+    const inSignTex = createNeonSignTexture(
+      ds.insideTitle,
+      ds.insideSub,
+      ds.f === -1 ? ['#ff1e3c', '#ff6677'] : ['#00e676', '#38e8ff'],
+      ds.f === -1 ? '#1a060a' : '#0d191e'
+    );
     const inSign = new THREE.Mesh(
       new THREE.PlaneGeometry(3.3, 1.05),
       new THREE.MeshBasicMaterial({ map: inSignTex })
@@ -1357,8 +1374,14 @@ export function buildClubGemini(scene) {
     inSign.rotation.y = Math.PI;
     root.add(inSign);
 
-    // Bold Floor Level Graphic on North Stairwell Landing Wall (1F / 2F / 3F / 4F / 5F)
-    const lvlTex = createNeonSignTexture(`${ds.f + 1}F`, ds.insideTitle, ['#ffd257', '#38e8ff'], '#151828');
+    // Bold Floor Level Graphic on North Stairwell Landing Wall (B1 / 1F / 2F / 3F / 4F / 5F)
+    const lvlLabel = ds.f === -1 ? 'B1' : `${ds.f + 1}F`;
+    const lvlTex = createNeonSignTexture(
+      lvlLabel,
+      ds.insideTitle,
+      ds.f === -1 ? ['#ff1a35', '#cc1028'] : ['#ffd257', '#38e8ff'],
+      ds.f === -1 ? '#1a0508' : '#151828'
+    );
     const lvlSign = new THREE.Mesh(
       new THREE.PlaneGeometry(3.6, 1.4),
       new THREE.MeshBasicMaterial({ map: lvlTex })
@@ -1367,23 +1390,36 @@ export function buildClubGemini(scene) {
     root.add(lvlSign);
 
     // Bright recessed ceiling strip light inside every enclosed stairwell landing!
-    const lampFixture = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.12, 0.45), stairCeilingLightMat);
+    const lampFixture = new THREE.Mesh(
+      new THREE.BoxGeometry(2.4, 0.12, 0.45),
+      ds.f === -1 ? crimsonAccentMat : stairCeilingLightMat
+    );
     lampFixture.position.set(doorCx, fy + floorH - 0.3, -9.4);
     root.add(lampFixture);
-    const stairPt = new THREE.PointLight(0xffe8c8, 12, 16, 1.45);
+    const stairPt = new THREE.PointLight(ds.f === -1 ? 0xd91026 : 0xffe8c8, ds.f === -1 ? 14 : 12, 16, 1.45);
     stairPt.position.set(doorCx, fy + floorH - 0.65, -9.4);
     root.add(stairPt);
   }
 
-  // Build 4 Solid Enclosed Concrete Staircase Flights (with opaque sloped concrete undersides + neon nosing!)
+  // Crimson directional sign inside 1F stairwell pointing straight down Ramp B to B1 Leather Basement!
+  const b1DownTex = createNeonSignTexture('↓ B1 暗红皮革地下室', 'DARK TECHNO · LEATHER VAULT', ['#ff1e3a', '#ff7084'], '#1b0509');
+  const b1DownSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.1, 0.95),
+    new THREE.MeshBasicMaterial({ map: b1DownTex, side: THREE.DoubleSide })
+  );
+  b1DownSign.position.set(9.1, 3.15, -7.7);
+  b1DownSign.rotation.y = Math.PI * 0.5;
+  root.add(b1DownSign);
+
+  // Build 5 Solid Enclosed Concrete Staircase Flights (B1->1F + 1F->5F w/ opaque soffits + neon nosing!)
   const stepMat = new THREE.MeshStandardMaterial({ color: 0x262838, roughness: 0.58, metalness: 0.28 });
   const stairSoffitMat = new THREE.MeshStandardMaterial({ color: 0x1d1f2d, roughness: 0.82 });
 
-  for (let f = 0; f < 4; f++) {
+  for (let f = -1; f < 4; f++) {
     const isRampA = f === 0 || f === 2;
     const laneZ = isRampA ? -10.9 : -7.7;
     const stepsCount = 20;
-    const neonMat = rainbowMats[(f + 1) % rainbowMats.length];
+    const neonMat = f === -1 ? crimsonAccentMat : rainbowMats[(f + 1) % rainbowMats.length];
 
     // Solid opaque concrete sloped underside slab (soffit) under every stair flight!
     const rLen = Math.hypot(20.0, floorH);
@@ -1426,6 +1462,9 @@ export function buildClubGemini(scene) {
   const ravers5F = [];
   const popPerformers = [];
   const popNotes = [];
+  const b1Swings = [];
+  const b1Patrons = [];
+  const b1CrimsonLights = [];
   let mirrorBall = null;
   let mirrorSpotGroup = null;
   let melodicPortalRing = null;
@@ -2156,6 +2195,342 @@ export function buildClubGemini(scene) {
     }
   }
 
+  // =========================================================================
+  // 8. B1 BASEMENT — 暗红皮革地下室 · LEATHER VAULT · DARK TECHNO!
+  //    (Dim crimson lighting, glossy leather beds, hanging swings & hammocks,
+  //     wall-mounted whips & steel chains, and leather-clad techno patrons!)
+  // =========================================================================
+  {
+    const yB1 = -floorH;
+
+    const b1WallMat = new THREE.MeshStandardMaterial({ color: 0x160b0e, roughness: 0.72, metalness: 0.2 });
+    const leatherBlackMat = new THREE.MeshStandardMaterial({
+      color: 0x111014,
+      roughness: 0.24,
+      metalness: 0.32
+    });
+    const leatherCrimsonMat = new THREE.MeshStandardMaterial({
+      color: 0x5c0a16,
+      roughness: 0.3,
+      metalness: 0.22
+    });
+    const chainSteelMat = new THREE.MeshStandardMaterial({
+      color: 0x8f98a6,
+      roughness: 0.32,
+      metalness: 0.88
+    });
+    const darkSteelMat = new THREE.MeshStandardMaterial({
+      color: 0x1b1d24,
+      roughness: 0.42,
+      metalness: 0.78
+    });
+    const dimRedNeonMat = new THREE.MeshStandardMaterial({
+      color: 0xff1632,
+      emissive: 0xcc0a20,
+      emissiveIntensity: 1.7,
+      roughness: 0.25
+    });
+
+    // Enclosed B1 perimeter concrete walls on all 4 sides (collision active only at B1 elevation!)
+    addLocalWall(0, yB1, -halfD, halfW * 2, floorH, 0.9, b1WallMat, true);
+    addLocalWall(0, yB1, halfD, halfW * 2, floorH, 0.9, b1WallMat, true);
+    addLocalWall(-halfW, yB1, 0, 0.9, floorH, halfD * 2, b1WallMat, true);
+    addLocalWall(halfW, yB1, 0, 0.9, floorH, halfD * 2, b1WallMat, true);
+
+    // Industrial steel ceiling I-beams running across the B1 vault
+    for (let bx = -12; bx <= 12; bx += 6) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.38, 18.6), darkSteelMat);
+      beam.position.set(bx, yB1 + floorH - 0.32, 3.2);
+      root.add(beam);
+    }
+
+    // Dim Crimson Overhead & Wall Lighting (昏暗的红色灯光)
+    const redGlow1 = new THREE.PointLight(0xd90b24, 24, 24, 1.55);
+    redGlow1.position.set(-7.5, yB1 + floorH - 0.85, 3.5);
+    const redGlow2 = new THREE.PointLight(0xc2081e, 22, 24, 1.55);
+    redGlow2.position.set(6.5, yB1 + floorH - 0.85, 3.5);
+    const redGlow3 = new THREE.PointLight(0x9e0618, 16, 18, 1.6);
+    redGlow3.position.set(0, yB1 + floorH - 0.85, 9.8);
+    root.add(redGlow1, redGlow2, redGlow3);
+    b1CrimsonLights.push(redGlow1, redGlow2, redGlow3);
+
+    // Subtle crimson LED floor perimeter strips & glowing red wall sconces
+    for (const sx of [-halfW + 0.55, halfW - 0.55]) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 17.5), dimRedNeonMat);
+      strip.position.set(sx, yB1 + 0.08, 3.2);
+      root.add(strip);
+      for (const sz of [-2.0, 3.5, 9.0]) {
+        const sconce = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.6, 0.14), dimRedNeonMat);
+        sconce.position.set(sx, yB1 + 2.4, sz);
+        root.add(sconce);
+      }
+    }
+
+    // Main Neon Sign on South Wall: "B1 LEATHER VAULT · DARK TECHNO"
+    const b1SignTex = createNeonSignTexture('B1 · LEATHER VAULT', 'DARK TECHNO UNDERGROUND', ['#ff1632', '#b3001b'], '#140306');
+    const b1WallSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(7.2, 1.85),
+      new THREE.MeshBasicMaterial({ map: b1SignTex })
+    );
+    b1WallSign.position.set(0, yB1 + 3.45, halfD - 0.52);
+    b1WallSign.rotation.y = Math.PI;
+    root.add(b1WallSign);
+
+    // Helper: Build a vertical steel chain segment made of interlocking Torus links (铁链)
+    const linkGeo = new THREE.TorusGeometry(0.075, 0.022, 6, 10);
+    function addSteelChain(parent, cxL, topY, czL, length) {
+      const count = Math.max(3, Math.floor(length / 0.125));
+      for (let i = 0; i < count; i++) {
+        const link = new THREE.Mesh(linkGeo, chainSteelMat);
+        link.position.set(cxL, topY - i * 0.125, czL);
+        link.rotation.y = i % 2 === 0 ? 0 : Math.PI * 0.5;
+        parent.add(link);
+      }
+    }
+
+    // ── A. 3 Glossy Black-Leather Platform Beds (皮革床) ─────────────────────
+    const bedSpots = [
+      { x: -11.5, z: 2.2, rotY: Math.PI * 0.5 },
+      { x: -11.5, z: 8.8, rotY: Math.PI * 0.5 },
+      { x: 0.2, z: 9.8, rotY: 0 }
+    ];
+    for (const bs of bedSpots) {
+      const bed = new THREE.Group();
+      bed.position.set(bs.x, yB1, bs.z);
+      bed.rotation.y = bs.rotY;
+
+      // Heavy black-steel platform base + 4 corner steel anchor posts
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.38, 2.4), darkSteelMat);
+      frame.position.y = 0.22;
+      bed.add(frame);
+
+      // Glossy tufted black leather mattress + crimson leather accent bolster pillows
+      const mattress = new THREE.Mesh(new THREE.BoxGeometry(3.04, 0.36, 2.24), leatherBlackMat);
+      mattress.position.y = 0.56;
+      bed.add(mattress);
+
+      const headboard = new THREE.Mesh(new THREE.BoxGeometry(3.15, 1.35, 0.22), leatherBlackMat);
+      headboard.position.set(0, 0.92, -1.16);
+      bed.add(headboard);
+
+      // Crimson leather studs / trim along headboard
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.08, 0.25), leatherCrimsonMat);
+      trim.position.set(0, 1.48, -1.16);
+      bed.add(trim);
+
+      for (const px of [-0.72, 0.72]) {
+        const pillow = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.95, 10), leatherCrimsonMat);
+        pillow.rotation.z = Math.PI * 0.5;
+        pillow.position.set(px, 0.82, -0.78);
+        bed.add(pillow);
+      }
+
+      // 4 Corner steel canopy posts with silver tie-down rings
+      for (const sx of [-1.52, 1.52]) {
+        for (const sz of [-1.12, 1.12]) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.25, 8), darkSteelMat);
+          post.position.set(sx, 1.15, sz);
+          bed.add(post);
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.02, 6, 12), chainSteelMat);
+          ring.position.set(sx, 1.95, sz);
+          bed.add(ring);
+        }
+      }
+      root.add(bed);
+    }
+
+    // ── B. 2 Suspended Black-Leather Swings (铁链皮革秋千) ──────────────────
+    const swingSpots = [
+      { x: -3.2, z: 0.4, phase: 0.0 },
+      { x: 3.4, z: 0.4, phase: 1.9 }
+    ];
+    for (const sw of swingSpots) {
+      const pivot = new THREE.Group();
+      pivot.position.set(sw.x, yB1 + floorH - 0.35, sw.z);
+
+      // Ceiling steel anchor plate
+      const anchor = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 0.45), darkSteelMat);
+      pivot.add(anchor);
+
+      // Twin hanging industrial steel chains
+      addSteelChain(pivot, -0.58, -0.1, 0, 2.75);
+      addSteelChain(pivot, 0.58, -0.1, 0, 2.75);
+
+      // Curved glossy black leather swing seat + crimson side straps
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.14, 0.56), leatherBlackMat);
+      seat.position.set(0, -2.85, 0);
+      pivot.add(seat);
+      const backStrap = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.42, 0.08), leatherCrimsonMat);
+      backStrap.position.set(0, -2.42, -0.26);
+      pivot.add(backStrap);
+
+      root.add(pivot);
+      b1Swings.push({ pivot, phase: sw.phase, amp: 0.075 });
+    }
+
+    // ── C. 2 Suspended Leather Hammocks / Slings (铁链皮革吊床) ──────────────
+    const hammockSpots = [
+      { x: -3.8, z: 5.2, rotY: 0.18, phase: 0.9 },
+      { x: 4.0, z: 5.4, rotY: -0.22, phase: 2.7 }
+    ];
+    for (const hm of hammockSpots) {
+      const pivot = new THREE.Group();
+      pivot.position.set(hm.x, yB1 + floorH - 0.35, hm.z);
+      pivot.rotation.y = hm.rotY;
+
+      // 4-point steel chains supporting the leather hammock cradle
+      addSteelChain(pivot, -1.18, -0.1, -0.35, 2.45);
+      addSteelChain(pivot, -1.18, -0.1, 0.35, 2.45);
+      addSteelChain(pivot, 1.18, -0.1, -0.35, 2.45);
+      addSteelChain(pivot, 1.18, -0.1, 0.35, 2.45);
+
+      // Steel spreader bars at head & foot
+      for (const sx of [-1.18, 1.18]) {
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 8), chainSteelMat);
+        bar.rotation.x = Math.PI * 0.5;
+        bar.position.set(sx, -2.55, 0);
+        pivot.add(bar);
+      }
+
+      // Gently curved black-leather hammock bed (catenary sling curve)
+      const curvePts = [
+        new THREE.Vector3(-1.18, -2.55, 0),
+        new THREE.Vector3(-0.55, -2.86, 0),
+        new THREE.Vector3(0, -2.96, 0),
+        new THREE.Vector3(0.55, -2.86, 0),
+        new THREE.Vector3(1.18, -2.55, 0)
+      ];
+      const slingGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(curvePts), 16, 0.22, 8, false);
+      const sling = new THREE.Mesh(slingGeo, leatherBlackMat);
+      sling.scale.set(1, 0.42, 2.1);
+      pivot.add(sling);
+
+      // Crimson headrest pad
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.12, 0.72), leatherCrimsonMat);
+      pad.position.set(-0.78, -2.68, 0);
+      pad.rotation.z = -0.28;
+      pivot.add(pad);
+
+      root.add(pivot);
+      b1Swings.push({ pivot, phase: hm.phase, amp: 0.05 });
+    }
+
+    // ── D. Hanging Steel Chains & Wall-Mounted Leather Whips (铁链与皮鞭架) ──
+    const decorChains = [
+      [-8.5, -2.5, 3.2], [-6.8, -4.2, 2.6], [0.0, -3.5, 2.9],
+      [7.8, -3.2, 3.1], [9.5, 7.8, 3.4], [-7.2, 10.6, 2.8]
+    ];
+    for (const [cxL, czL, len] of decorChains) {
+      addSteelChain(root, cxL, yB1 + floorH - 0.3, czL, len);
+    }
+
+    // Wall-mounted Leather Whip Racks (皮鞭展示架) along East & South walls
+    function addWhipRack(rx, rz, rotY) {
+      const rack = new THREE.Group();
+      rack.position.set(rx, yB1 + 2.1, rz);
+      rack.rotation.y = rotY;
+
+      const board = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.24, 0.14), darkSteelMat);
+      board.position.y = 0.65;
+      rack.add(board);
+
+      for (let i = 0; i < 6; i++) {
+        const wx = -1.15 + i * 0.46;
+        // Braided leather whip handle
+        const handle = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.032, 0.024, 0.42, 8),
+          i % 2 === 0 ? leatherBlackMat : leatherCrimsonMat
+        );
+        handle.position.set(wx, 0.38, 0.09);
+        rack.add(handle);
+
+        // Curved hanging leather whip lash
+        const whipCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(wx, 0.18, 0.09),
+          new THREE.Vector3(wx + (i % 2 === 0 ? 0.08 : -0.08), -0.32, 0.12),
+          new THREE.Vector3(wx + (i % 2 === 0 ? -0.05 : 0.06), -0.82, 0.08),
+          new THREE.Vector3(wx + (i % 2 === 0 ? 0.06 : -0.05), -1.18, 0.1)
+        ]);
+        const lash = new THREE.Mesh(
+          new THREE.TubeGeometry(whipCurve, 10, 0.016, 6, false),
+          i % 3 === 0 ? leatherCrimsonMat : leatherBlackMat
+        );
+        rack.add(lash);
+      }
+      root.add(rack);
+    }
+    addWhipRack(7.5, halfD - 0.56, Math.PI);
+    addWhipRack(-6.5, halfD - 0.56, Math.PI);
+    addWhipRack(halfW - 0.56, 8.2, -Math.PI * 0.5);
+
+    // ── E. Dark Techno Underground DJ Booth & Subwoofer Stacks ───────────────
+    addLocalWall(11.8, yB1, 2.2, 2.2, 1.15, 4.8, darkSteelMat, true);
+    const djRedTrim = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 4.6), dimRedNeonMat);
+    djRedTrim.position.set(10.68, yB1 + 1.05, 2.2);
+    root.add(djRedTrim);
+
+    // Dual black industrial subwoofer stacks flanking the DJ booth
+    for (const sz of [-1.2, 5.6]) {
+      addLocalWall(12.2, yB1, sz, 1.5, 2.6, 1.5, darkSteelMat, true);
+      const subRing = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.05, 8, 18), dimRedNeonMat);
+      subRing.rotation.y = Math.PI * 0.5;
+      subRing.position.set(11.42, yB1 + 1.4, sz);
+      root.add(subRing);
+    }
+
+    // ── F. 8 Leather-Clad Underground Club Patrons + Leather DJ (全员皮革服装!) ─
+    function createLeatherPatron(skinCol, hasCap = true) {
+      const fig = createClubFigure(0x111014, 0x0d0c10, skinCol, false);
+      // Upgrade torso & legs to glossy black leather + metallic silver harness straps!
+      fig.group.traverse((m) => {
+        if (m.isMesh && m.material?.color) {
+          const hex = m.material.color.getHex();
+          if (hex === 0x111014 || hex === 0x0d0c10) {
+            m.material = leatherBlackMat;
+          }
+        }
+      });
+      // Iconic cross-chest leather harness & silver center O-ring
+      const strap1 = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.06, 0.28), leatherCrimsonMat);
+      strap1.position.set(0, 1.24, 0);
+      strap1.rotation.z = 0.58;
+      const strap2 = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.06, 0.28), leatherCrimsonMat);
+      strap2.position.set(0, 1.24, 0);
+      strap2.rotation.z = -0.58;
+      const chestRing = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.016, 6, 12), chainSteelMat);
+      chestRing.position.set(0, 1.24, 0.145);
+      fig.group.add(strap1, strap2, chestRing);
+
+      if (hasCap) {
+        // Sleek glossy black leather biker/club cap with visor
+        const capCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.145, 0.11, 12), leatherBlackMat);
+        capCrown.position.set(0, 1.76, 0);
+        const capBrim = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.03, 0.14), leatherBlackMat);
+        capBrim.position.set(0, 1.71, 0.13);
+        fig.group.add(capCrown, capBrim);
+      }
+      return fig;
+    }
+
+    const b1CrowdSpots = [
+      { x: 13.4, z: 2.2, yaw: -Math.PI * 0.5, skin: 0xe6ba95, cap: true, isDj: true },
+      { x: 7.4, z: 1.5, yaw: Math.PI * 0.45, skin: 0xd9a276, cap: true },
+      { x: 7.6, z: 3.6, yaw: Math.PI * 0.55, skin: 0xf2c9a5, cap: false },
+      { x: 5.5, z: -1.8, yaw: Math.PI * 0.35, skin: 0xc88d5e, cap: true },
+      { x: -0.2, z: -1.6, yaw: 0.2, skin: 0xebb994, cap: true },
+      { x: -6.8, z: 2.6, yaw: Math.PI * 0.65, skin: 0xf4cfa8, cap: false },
+      { x: -6.6, z: 6.2, yaw: -Math.PI * 0.45, skin: 0xd49b6c, cap: true },
+      { x: 1.8, z: 7.4, yaw: Math.PI * 0.85, skin: 0xe8bc96, cap: true }
+    ];
+    b1CrowdSpots.forEach((sp, i) => {
+      const pat = createLeatherPatron(sp.skin, sp.cap);
+      pat.group.position.set(sp.x, yB1, sp.z);
+      pat.group.rotation.y = sp.yaw;
+      root.add(pat.group);
+      b1Patrons.push({ fig: pat, baseY: yB1, phase: i * 0.9, isDj: Boolean(sp.isDj) });
+    });
+  }
+
   // Collect all 17 interior/entrance PointLights once for zero-cost distance culling!
   const clubPointLights = [];
   root.traverse((obj) => {
@@ -2363,6 +2738,22 @@ export function buildClubGemini(scene) {
         n.mesh.position.x = n.bx + Math.sin(time * 2.2 + n.phase) * 0.28;
         n.mesh.rotation.y = time * 2.5 + n.phase;
         n.mesh.material.opacity = Math.sin((cyc / 3.2) * Math.PI) * 0.9;
+      }
+
+      // 7. B1 Dark Techno Leather Vault: Swaying Chain Swings/Hammocks, Crimson Heartbeat & Leather Patrons!
+      const b1Pulse = 0.78 + beatEnergy * 0.48;
+      for (let i = 0; i < b1CrimsonLights.length; i++) {
+        b1CrimsonLights[i].intensity = (i === 2 ? 15 : 22) * b1Pulse;
+      }
+      for (const sw of b1Swings) {
+        sw.pivot.rotation.z = Math.sin(time * 1.15 + sw.phase) * sw.amp;
+        sw.pivot.rotation.x = Math.cos(time * 0.85 + sw.phase) * sw.amp * 0.6;
+      }
+      for (const p of b1Patrons) {
+        const groove = Math.sin(time * 6.8 + p.phase);
+        p.fig.group.position.y = p.baseY + Math.abs(groove) * (p.isDj ? 0.05 : 0.08);
+        p.fig.rightArm.rotation.x = p.isDj ? -0.95 + groove * 0.25 : -0.75 + groove * 0.45;
+        p.fig.leftArm.rotation.x = p.isDj ? -0.95 - groove * 0.25 : -0.45 - groove * 0.35;
       }
     }
   };

@@ -764,11 +764,12 @@ export class VehicleController {
     const indoors = inClub || inMall;
     const dist = (inClub ? 3.1 : inMall ? 3.8 : meta.camDist) * this.camDistScale;
     const height = (inClub ? 1.85 : inMall ? 2.15 : meta.camHeight) * this.camDistScale;
-    let camY = Math.max(WATER_Y + 1.4, this.position.y + height + Math.sin(this.camPitch) * dist * (indoors ? 0.36 : 0.85));
+    const minCamY = inClub ? this.position.y + 0.75 : WATER_Y + 1.4;
+    let camY = Math.max(minCamY, this.position.y + height + Math.sin(this.camPitch) * dist * (indoors ? 0.36 : 0.85));
     if (inClub) {
-      // Prevent 3rd-person camera from clipping through floor ceilings indoors (except open-air 5F terrace!)
+      // Prevent 3rd-person camera from clipping through floor ceilings indoors (B1..5F, except open-air 5F terrace!)
       const relY = this.position.y - GROUND_Y;
-      const floorIdx = Math.min(4, Math.max(0, Math.floor((relY + 1.0) / CLUB_GEMINI.floorH)));
+      const floorIdx = Math.min(4, Math.max(-1, Math.floor((relY + 1.0) / CLUB_GEMINI.floorH)));
       const onOpenTerrace =
         floorIdx === 4 &&
         this.position.x - CLUB_GEMINI.cx >= 1.0 &&

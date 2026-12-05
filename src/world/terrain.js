@@ -57,6 +57,21 @@ export function buildTerrainAndRiver(scene) {
     roughness: 0.88,
     metalness: 0.08
   });
+  // Surgical stairwell opening cutout for Club Gemini B1 Basement stairs (so descending from 1F is completely unobstructed!)
+  landMat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLandWorldPos;')
+      .replace(
+        '#include <worldpos_vertex>',
+        '#include <worldpos_vertex>\nvLandWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;'
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLandWorldPos;')
+      .replace(
+        '#include <dithering_fragment>',
+        `if (vLandWorldPos.x > -256.6 && vLandWorldPos.x < -237.1 && vLandWorldPos.z > -283.3 && vLandWorldPos.z < -280.1) discard;\n#include <dithering_fragment>`
+      );
+  };
   const landMesh = new THREE.Mesh(landGeo, landMat);
   landMesh.receiveShadow = true;
   group.add(landMesh);
@@ -489,6 +504,9 @@ export function buildTerrainAndRiver(scene) {
         float dist = length(cameraPosition - vWorldPos);
         float fogAmt = 1.0 - exp(-pow(dist * 0.00055, 2.0));
         waterCol = mix(waterCol, uSkyHorizon, clamp(fogAmt * 0.88, 0.0, 0.92));
+
+        // Keep water plane cleanly out of Club Gemini's underground B1 basement!
+        if (abs(vWorldPos.x + 246.0) < 16.5 && abs(vWorldPos.z + 274.0) < 14.0) discard;
 
         gl_FragColor = vec4(waterCol, 1.0);
       }

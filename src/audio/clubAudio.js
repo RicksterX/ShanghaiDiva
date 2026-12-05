@@ -8,6 +8,7 @@
 //   5F 'pop'      : Real Looping Vocal Track "./songs/badboy.mp3" w/ Live Web Audio FFT Beat Sync!
 
 const ZONE_BPMS = {
+  basement: 132,
   lounge: 92,
   disco: 126,
   darkroom: 138,
@@ -140,7 +141,33 @@ export class ClubAudioEngine {
     const s16 = step % 16;
     const bar = Math.floor(step / 16) % 4;
 
-    if (zone === 'lounge') {
+    if (zone === 'basement') {
+      // B1 暗红皮革地下室: Berlin Underground Dark Techno (132 BPM) — Deep Sub Rumble Kick + Hypnotic Industrial Lead!
+      if (s16 % 4 === 0) {
+        this._kick(ctx, now, 132, 34, 0.28, 0.56, true);
+        this.beatEnergy = 1.0;
+      } else if (s16 % 4 === 2 || s16 % 4 === 3) {
+        // Dark cavernous techno sub-bass rumble tail
+        this._note(ctx, now, 43.65, 0.13, 'sine', 0.16, 150);
+      }
+      // Crisp metallic off-beat hat & industrial percussion tick
+      if (s16 % 4 === 2) this._hat(ctx, now, 0.065, 0.13, 6200);
+      if (s16 % 2 === 1) this._hat(ctx, now, 0.025, 0.055, 8800);
+      if (s16 === 4 || s16 === 12) this._hat(ctx, now, 0.08, 0.11, 2100);
+
+      // Hypnotic Phrygian/tritone dark techno modular sequence (F2 / F#2 / B2 / C3)
+      const seq = [87.31, 0, 92.5, 87.31, 0, 123.47, 87.31, 0, 92.5, 0, 130.81, 87.31, 0, 92.5, 116.54, 0];
+      const f = seq[s16];
+      if (f > 0) {
+        const darkCutoff = 480 + Math.sin(step * 0.14) * 320 + (s16 % 4 === 2 ? 280 : 0);
+        this._note(ctx, now, f * 2, 0.14, 'sawtooth', 0.11, darkCutoff);
+      }
+      // Brooding dark warehouse drone chord on bar 0 & 2
+      if (s16 === 0 && bar % 2 === 0) {
+        this._note(ctx, now, 87.31, 1.5, 'sawtooth', 0.048, 340);
+        this._note(ctx, now, 92.5, 1.5, 'triangle', 0.036, 420);
+      }
+    } else if (zone === 'lounge') {
       // 1F 清吧: Smooth Warm Jazz-Lounge Rhodes Chords & Brushed Shaker
       const chords = [
         [220.0, 261.63, 329.63, 392.0], // Am7
