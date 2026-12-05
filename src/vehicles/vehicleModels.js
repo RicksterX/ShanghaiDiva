@@ -1,67 +1,324 @@
 import * as THREE from 'three';
 
+function createHeroFaceTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+
+  // Warm sun-kissed athletic skin base
+  const grad = ctx.createRadialGradient(128, 122, 18, 128, 128, 128);
+  grad.addColorStop(0, '#f0c4a0');
+  grad.addColorStop(0.7, '#dfa980');
+  grad.addColorStop(1, '#c98f66');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Subtle cheekbone & jawline definition
+  ctx.fillStyle = 'rgba(130, 74, 44, 0.16)';
+  ctx.beginPath();
+  ctx.ellipse(84, 154, 24, 14, -0.35, 0, Math.PI * 2);
+  ctx.ellipse(172, 154, 24, 14, 0.35, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Sharp masculine black eyebrows
+  ctx.strokeStyle = '#181418';
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(76, 98);
+  ctx.quadraticCurveTo(96, 91, 114, 98);
+  ctx.moveTo(180, 98);
+  ctx.quadraticCurveTo(160, 91, 142, 98);
+  ctx.stroke();
+
+  // Expressive dark eyes with crisp white catchlights
+  for (const ex of [96, 160]) {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(ex, 116, 13, 7.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#1c1514';
+    ctx.beginPath();
+    ctx.arc(ex, 116, 6.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(ex - 2.2, 113.8, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Defined nose bridge shadow
+  ctx.strokeStyle = 'rgba(135, 78, 48, 0.42)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(128, 108);
+  ctx.lineTo(125, 144);
+  ctx.quadraticCurveTo(128, 150, 135, 144);
+  ctx.stroke();
+
+  // Confident warm smile
+  ctx.strokeStyle = '#9c5246';
+  ctx.lineWidth = 5.5;
+  ctx.beginPath();
+  ctx.moveTo(106, 174);
+  ctx.quadraticCurveTo(128, 186, 150, 174);
+  ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Reusable Sculpted Protagonist: Black-Haired Muscular Gym Guy in Fitted Tank Top & Athletic Shorts!
+function buildGymHeroAvatar(faceTex) {
+  const root = new THREE.Group();
+
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe4b089, roughness: 0.52, metalness: 0.04 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x131317, roughness: 0.48, metalness: 0.14 });
+  const tankMat = new THREE.MeshStandardMaterial({ color: 0x1a2230, roughness: 0.58, metalness: 0.1 });
+  const tankTrimMat = new THREE.MeshStandardMaterial({
+    color: 0x38e8ff,
+    emissive: 0x1096cc,
+    emissiveIntensity: 0.45,
+    roughness: 0.35
+  });
+  const shortsMat = new THREE.MeshStandardMaterial({ color: 0x151822, roughness: 0.72 });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf4f6fa, roughness: 0.65 });
+  const shoeMat = new THREE.MeshStandardMaterial({ color: 0x222836, roughness: 0.48 });
+  const watchMat = new THREE.MeshStandardMaterial({ color: 0x14171f, metalness: 0.65, roughness: 0.3 });
+  const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.52 });
+
+  // --- UPPER BODY (V-Taper Muscular Torso + Racerback Gym Tank + Sculpted Shoulders/Traps) ---
+  const torsoGroup = new THREE.Group();
+  torsoGroup.position.y = 1.24;
+  root.add(torsoGroup);
+
+  // Broad muscular chest & tapered athletic waist inside fitted gym tank
+  const chestCore = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.175, 0.56, 16), tankMat);
+  chestCore.scale.set(1.06, 1, 0.76);
+  chestCore.castShadow = true;
+  torsoGroup.add(chestCore);
+
+  // Sculpted pectoral contour under tight compression tank
+  for (const sx of [-1, 1]) {
+    const pec = new THREE.Mesh(new THREE.SphereGeometry(0.118, 12, 10), tankMat);
+    pec.scale.set(1.12, 0.85, 0.75);
+    pec.position.set(sx * 0.105, 0.11, 0.125);
+    torsoGroup.add(pec);
+  }
+
+  // Racerback athletic tank cutout & neon-cyan side piping (looks awesome from behind in 3rd-person chase!)
+  for (const sx of [-1, 1]) {
+    // Exposed upper-back shoulder blade / rear-delt skin showing athletic V-back!
+    const scapSkin = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 10), skinMat);
+    scapSkin.scale.set(0.95, 1.05, 0.5);
+    scapSkin.position.set(sx * 0.155, 0.17, -0.13);
+    torsoGroup.add(scapSkin);
+
+    // Sleek vertical athletic piping stripe along side of tank
+    const pipe = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.48, 0.03), tankTrimMat);
+    pipe.position.set(sx * 0.225, -0.02, 0);
+    torsoGroup.add(pipe);
+  }
+  // Racerback center strap down upper spine
+  const backStrap = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.28, 0.045), tankMat);
+  backStrap.position.set(0, 0.16, -0.155);
+  torsoGroup.add(backStrap);
+
+  // Muscular trapezius muscles & strong neck (bare skin above tank neckline!)
+  const traps = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.21, 0.13, 14), skinMat);
+  traps.scale.set(1.12, 1, 0.78);
+  traps.position.set(0, 0.30, -0.01);
+  torsoGroup.add(traps);
+
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.082, 0.12, 12), skinMat);
+  neck.position.set(0, 0.38, 0.01);
+  torsoGroup.add(neck);
+
+  // --- HEAD & STYLISH SHORT BLACK HAIR ---
+  const headGroup = new THREE.Group();
+  headGroup.position.set(0, 0.54, 0.015);
+  torsoGroup.add(headGroup);
+
+  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.158, 16, 14), skinMat);
+  headMesh.scale.set(0.95, 1.08, 0.98);
+  headMesh.castShadow = true;
+  headGroup.add(headMesh);
+
+  // Crisp front facial plate
+  const facePlate = new THREE.Mesh(
+    new THREE.SphereGeometry(0.156, 16, 14, -Math.PI * 0.38, Math.PI * 0.76, Math.PI * 0.18, Math.PI * 0.64),
+    faceMat
+  );
+  facePlate.scale.set(0.96, 1.07, 0.99);
+  facePlate.rotation.y = Math.PI / 2;
+  headGroup.add(facePlate);
+
+  // Styled Jet-Black Hair: tapered undercut crown + voluminous textured front quiff!
+  const hairCap = new THREE.Mesh(
+    new THREE.SphereGeometry(0.165, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58),
+    hairMat
+  );
+  hairCap.scale.set(0.98, 1.04, 1.02);
+  hairCap.position.set(0, 0.025, -0.012);
+  headGroup.add(hairCap);
+
+  // Textured black hair top volume / front quiff sweep
+  const hairQuiff = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.095, 0.24), hairMat);
+  hairQuiff.position.set(0, 0.145, 0.03);
+  hairQuiff.rotation.x = -0.16;
+  headGroup.add(hairQuiff);
+
+  // Back fade hair taper so rear chase view has crisp black hair silhouette!
+  const hairBack = new THREE.Mesh(new THREE.CylinderGeometry(0.152, 0.115, 0.14, 12, 1, false, Math.PI * 0.65, Math.PI * 0.7), hairMat);
+  hairBack.position.set(0, -0.02, -0.018);
+  headGroup.add(hairBack);
+
+  // --- SCULPTED BARE MUSCULAR ARMS (Deltoids + Biceps + Forearms + Sport Watch) ---
+  function makeMuscularArm(side) {
+    const shoulder = new THREE.Group();
+    shoulder.position.set(side * 0.305, 0.20, 0);
+
+    // Rounded sculpted deltoid cap
+    const delt = new THREE.Mesh(new THREE.SphereGeometry(0.098, 12, 10), skinMat);
+    delt.scale.set(1.02, 1.08, 0.98);
+    delt.castShadow = true;
+    shoulder.add(delt);
+
+    // Defined bicep / upper arm
+    const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.064, 0.28, 12), skinMat);
+    upperArm.position.y = -0.16;
+    upperArm.castShadow = true;
+    shoulder.add(upperArm);
+
+    const bicepBump = new THREE.Mesh(new THREE.SphereGeometry(0.062, 10, 8), skinMat);
+    bicepBump.position.set(0, -0.15, 0.024);
+    shoulder.add(bicepBump);
+
+    // Tapered muscular forearm
+    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.060, 0.044, 0.27, 10), skinMat);
+    forearm.position.set(0, -0.40, 0.02);
+    forearm.rotation.x = -0.08;
+    shoulder.add(forearm);
+
+    // Sleek sport fitness watch on left wrist
+    if (side === -1) {
+      const watch = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.012, 6, 12), watchMat);
+      watch.rotation.x = Math.PI / 2;
+      watch.position.set(0, -0.49, 0.03);
+      shoulder.add(watch);
+    }
+
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), skinMat);
+    hand.position.set(0, -0.55, 0.035);
+    shoulder.add(hand);
+
+    torsoGroup.add(shoulder);
+    return shoulder;
+  }
+
+  const leftArm = makeMuscularArm(-1);
+  const rightArm = makeMuscularArm(1);
+
+  // --- ATHLETIC SHORTS & SCULPTED MUSCULAR LEGS ---
+  const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.195, 0.22, 14), shortsMat);
+  pelvis.scale.set(1.04, 1, 0.8);
+  pelvis.position.y = 0.88;
+  root.add(pelvis);
+
+  // Crisp white athletic waistband accent
+  const waistBand = new THREE.Mesh(new THREE.CylinderGeometry(0.188, 0.188, 0.04, 14), whiteMat);
+  waistBand.scale.set(1.04, 1, 0.81);
+  waistBand.position.y = 0.98;
+  root.add(waistBand);
+
+  function makeMuscularLeg(side) {
+    const hip = new THREE.Group();
+    hip.position.set(side * 0.125, 0.84, 0);
+
+    // Athletic short leg sleeve + crisp white side stripe
+    const shortLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.095, 0.26, 12), shortsMat);
+    shortLeg.position.y = -0.11;
+    shortLeg.castShadow = true;
+    hip.add(shortLeg);
+
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.24, 0.035), whiteMat);
+    stripe.position.set(side * 0.10, -0.11, 0);
+    hip.add(stripe);
+
+    // Sculpted bare quadriceps & knee
+    const quad = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.068, 0.26, 12), skinMat);
+    quad.position.y = -0.32;
+    quad.castShadow = true;
+    hip.add(quad);
+
+    // Sculpted calf muscle
+    const calf = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.048, 0.30, 12), skinMat);
+    calf.position.y = -0.58;
+    hip.add(calf);
+
+    // Crisp white crew athletic sock
+    const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.048, 0.15, 10), whiteMat);
+    sock.position.y = -0.71;
+    hip.add(sock);
+
+    // Athletic running sneaker (dark upper + white foam sole)
+    const shoeUpper = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.085, 0.24), shoeMat);
+    shoeUpper.position.set(0, -0.79, 0.045);
+    const shoeSole = new THREE.Mesh(new THREE.BoxGeometry(0.122, 0.032, 0.255), whiteMat);
+    shoeSole.position.set(0, -0.828, 0.045);
+    hip.add(shoeUpper, shoeSole);
+
+    root.add(hip);
+    return hip;
+  }
+
+  const leftLeg = makeMuscularLeg(-1);
+  const rightLeg = makeMuscularLeg(1);
+
+  return { root, torsoGroup, headGroup, pelvis, leftArm, rightArm, leftLeg, rightLeg };
+}
+
 export function createVehicleModels() {
   const models = {};
+  const heroFaceTex = createHeroFaceTexture();
 
   // =========================================================================
-  // 1. PEDESTRIAN / WALKER (步行漫游)
+  // 1. PROTAGONIST WALKER (步行漫游 — 黑发紧身背心短裤健身猛男!)
   // =========================================================================
   {
-    const g = new THREE.Group();
-    const coatMat = new THREE.MeshStandardMaterial({ color: 0x24344d, roughness: 0.65 });
-    const pantsMat = new THREE.MeshStandardMaterial({ color: 0x171b24, roughness: 0.8 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c7a5, roughness: 0.6 });
-    const accentMat = new THREE.MeshStandardMaterial({ color: 0x38e8ff, emissive: 0x1699cc, emissiveIntensity: 0.8 });
-
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.68, 0.28), coatMat);
-    torso.position.y = 1.12;
-    torso.castShadow = true;
-    g.add(torso);
-
-    const backpack = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.44, 0.16), pantsMat);
-    backpack.position.set(0, 1.15, -0.2);
-    g.add(backpack);
-    const packStrip = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.04, 0.02), accentMat);
-    packStrip.position.set(0, 1.25, -0.29);
-    g.add(packStrip);
-
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12), skinMat);
-    head.position.y = 1.64;
-    g.add(head);
-
-    const legGeo = new THREE.BoxGeometry(0.16, 0.72, 0.18);
-    legGeo.translate(0, -0.36, 0);
-    const leftLeg = new THREE.Mesh(legGeo, pantsMat);
-    leftLeg.position.set(-0.13, 0.78, 0);
-    const rightLeg = new THREE.Mesh(legGeo, pantsMat);
-    rightLeg.position.set(0.13, 0.78, 0);
-    g.add(leftLeg, rightLeg);
-
-    const armGeo = new THREE.BoxGeometry(0.13, 0.56, 0.14);
-    armGeo.translate(0, -0.26, 0);
-    const leftArm = new THREE.Mesh(armGeo, coatMat);
-    leftArm.position.set(-0.33, 1.38, 0);
-    const rightArm = new THREE.Mesh(armGeo, coatMat);
-    rightArm.position.set(0.33, 1.38, 0);
-    g.add(leftArm, rightArm);
-
+    const hero = buildGymHeroAvatar(heroFaceTex);
     models.walk = {
-      group: g,
-      eyeHeight: 1.72,
+      group: hero.root,
+      eyeHeight: 1.74,
       animate(dt, speed, steer, time) {
-        const stride = Math.min(1, Math.abs(speed) / 6);
-        const swing = Math.sin(time * (8 + Math.abs(speed) * 0.6)) * 0.55 * stride;
-        leftLeg.rotation.x = swing;
-        rightLeg.rotation.x = -swing;
-        leftArm.rotation.x = -swing * 0.8;
-        rightArm.rotation.x = swing * 0.8;
-        torso.position.y = 1.12 + Math.abs(Math.cos(time * 10)) * 0.04 * stride;
+        const absSpd = Math.abs(speed);
+        const stride = Math.min(1, absSpd / 5.5);
+        const isRunning = absSpd > 8.5;
+        const freq = isRunning ? 13.0 : 8.5 + absSpd * 0.5;
+        const amp = isRunning ? 0.82 : 0.56;
+        const swing = Math.sin(time * freq) * amp * stride;
+
+        hero.leftLeg.rotation.x = swing;
+        hero.rightLeg.rotation.x = -swing;
+        hero.leftArm.rotation.x = -swing * 0.85;
+        hero.rightArm.rotation.x = swing * 0.85;
+        hero.leftArm.rotation.z = -0.07;
+        hero.rightArm.rotation.z = 0.07;
+
+        // Athletic forward lean when sprinting + crisp bounce & subtle shoulder rotation
+        hero.torsoGroup.rotation.x = isRunning ? 0.16 * stride : 0.04 * stride;
+        hero.torsoGroup.rotation.y = Math.sin(time * freq) * 0.08 * stride;
+        hero.torsoGroup.position.y = 1.24 + Math.abs(Math.cos(time * freq)) * (isRunning ? 0.065 : 0.035) * stride;
       }
     };
   }
 
   // =========================================================================
-  // 2. SHANGHAI SHARED BIKE (共享单车 — 哈啰清新蓝白风格)
+  // 2. SHANGHAI SHARED BIKE (共享单车 — 哈啰蓝白 + 黑发背心健身主角骑行!)
   // =========================================================================
   {
     const g = new THREE.Group();
@@ -123,27 +380,36 @@ export function createVehicleModels() {
     rearLamp.position.set(0, 0.88, -0.92);
     g.add(rearLamp);
 
-    // Stylised cyclist torso on bike
-    const riderCoat = new THREE.MeshStandardMaterial({ color: 0x293b57, roughness: 0.7 });
-    const riderBody = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.62, 0.26), riderCoat);
-    riderBody.position.set(0, 1.5, -0.2);
-    riderBody.rotation.x = 0.25;
-    g.add(riderBody);
-    const riderHead = new THREE.Mesh(
-      new THREE.SphereGeometry(0.16, 12, 10),
-      new THREE.MeshStandardMaterial({ color: 0xf1c7a5 })
-    );
-    riderHead.position.set(0, 1.94, -0.08);
-    g.add(riderHead);
+    // Mount the same Black-Haired Muscular Gym Protagonist naturally onto the Shared Bike!
+    const rider = buildGymHeroAvatar(heroFaceTex);
+    rider.torsoGroup.position.set(0, 1.56, -0.22);
+    rider.torsoGroup.rotation.x = 0.28;
+    rider.pelvis.position.set(0, 1.20, -0.34);
+    rider.leftLeg.position.set(-0.13, 1.18, -0.34);
+    rider.rightLeg.position.set(0.13, 1.18, -0.34);
+    rider.leftArm.rotation.x = -1.08;
+    rider.rightArm.rotation.x = -1.08;
+    rider.leftArm.rotation.z = -0.08;
+    rider.rightArm.rotation.z = 0.08;
+    g.add(rider.root);
+
+    let pedalPhase = 0;
 
     models.bike = {
       group: g,
-      eyeHeight: 1.85,
+      eyeHeight: 1.92,
       animate(dt, speed, steer) {
         rearWheel.rotation.x += speed * dt * 2.2;
         frontWheel.rotation.x += speed * dt * 2.2;
         forkGroup.rotation.y = steer * 0.45;
         g.rotation.z = THREE.MathUtils.lerp(g.rotation.z, -steer * Math.min(1, Math.abs(speed) / 14) * 0.26, dt * 8);
+
+        // Live pedaling leg motion synced to bike speed!
+        pedalPhase += speed * dt * 1.15;
+        const pedalAmp = Math.min(1, Math.abs(speed) / 2.5);
+        rider.leftLeg.rotation.x = -0.36 + Math.sin(pedalPhase) * 0.56 * pedalAmp;
+        rider.rightLeg.rotation.x = -0.36 - Math.sin(pedalPhase) * 0.56 * pedalAmp;
+        rider.torsoGroup.rotation.y = steer * 0.14;
       }
     };
   }
