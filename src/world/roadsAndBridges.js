@@ -106,8 +106,8 @@ export function buildRoadsAndBridges(scene) {
 
   // Nanjing East Road (南京东路) running West from The Bund
   addStraightRoad(-185, -60, -960, -60, 22, GROUND_Y + 0.09);
-  // Yan'an East Road surface avenue underneath elevated highway
-  addStraightRoad(-185, 165, -960, 165, 24, GROUND_Y + 0.08);
+  // Yan'an East Road surface avenue underneath elevated highway (extending West to Hongqiao T2!)
+  addStraightRoad(-185, 165, -1085, 165, 24, GROUND_Y + 0.08);
   // Parallel Puxi North-South Avenues
   addStraightRoad(-320, -295, -320, 620, 18);
   addStraightRoad(-490, -295, -490, 620, 18);

@@ -4,9 +4,20 @@
 //   +X = East (Pudong / Lujiazui), -X = West (Puxi / The Bund)
 //   Y = 0 is Huangpu River water surface; GROUND_Y = 1.6m is dry embankment level
 
-export const WORLD_HALF = 1100;
+export const WORLD_HALF = 1600;
 export const GROUND_Y = 1.6;
 export const WATER_Y = 0.0;
+
+// Shanghai Hongqiao International Airport (上海虹桥国际机场 SHA — West Puxi along Yan'an Corridor!)
+export const HONGQIAO_AIRPORT = {
+  cx: -1260,
+  cz: 220,
+  terminalX: -1105,
+  runwayEastX: -1265, // Active Runway 36R / 18L (right in front of T2 Observation Deck!)
+  runwayWestX: -1395, // Parallel Runway 36L / 18R
+  zStart: -260,
+  zEnd: 700
+};
 
 // Huangpu River iconic curve (flowing north, curving east around Lujiazui peninsula)
 export function getRiverCenterX(z) {
@@ -429,11 +440,23 @@ export const LANDMARKS = [
     yaw: -Math.PI * 0.5,
     preferredVehicle: 'walk',
     district: 'JR Lifestyle · Club Gemini 🏳️‍🌈'
+  },
+  {
+    id: 'hongqiao',
+    name: '虹桥机场观机台',
+    en: 'Hongqiao Airport (SHA)',
+    x: -1178,
+    z: 195,
+    y: GROUND_Y,
+    yaw: -Math.PI * 0.48,
+    preferredVehicle: 'walk',
+    district: '浦西 · 上海虹桥国际机场 T2'
   }
 ];
 
 export const NAMED_POIS = [
-  { name: 'JR Lifestyle · Club Gemini (Jacky Yu & Ricky Xin)', x: -246, z: -274 },
+  { name: '上海虹桥国际机场 T2 (SHA)', x: -1150, z: 220 },
+  { name: 'Club Gemini (JR Lifestyle)', x: -246, z: -274 },
   { name: '上海中心大厦 (632m)', x: 470, z: 212 },
   { name: '上海环球金融中心 (492m)', x: 536, z: 122 },
   { name: '金茂大厦 (420m)', x: 462, z: 84 },
@@ -483,7 +506,9 @@ export function getDistrictAndNearestPOI(x, y, z) {
       district = '浦东新区 · 世纪大道片区';
     }
   } else {
-    if (x > west - 110 && z > -320 && z < 280) {
+    if (x < -1020 && z > -300 && z < 760) {
+      district = '浦西 · 上海虹桥国际机场 (SHA)';
+    } else if (x > west - 110 && z > -320 && z < 280) {
       district = '浦西 · 外滩万国建筑群';
     } else if (Math.abs(z + 60) < 75 && x < west - 90) {
       district = '浦西 · 南京东路商圈';

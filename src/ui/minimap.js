@@ -3,6 +3,7 @@ import {
   getRiverBanks,
   NANPU_BRIDGE,
   SUZHOU_CREEK_Z,
+  HONGQIAO_AIRPORT,
   NAMED_POIS,
   isOverWater,
   GROUND_Y,
@@ -15,7 +16,7 @@ export class Minimap {
     this.ctx = canvas.getContext('2d');
     this.onTeleport = onTeleport;
     this.size = canvas.width;
-    this.range = 820; // covers core Shanghai [-820, +820]
+    this.range = 1480; // covers Hongqiao Airport (West) through Bund & Lujiazui (East)!
 
     // Pre-render static Shanghai base map onto an offscreen canvas for 60FPS performance
     this.baseCanvas = document.createElement('canvas');
@@ -139,28 +140,46 @@ export class Minimap {
     ctx.strokeStyle = 'rgba(240, 194, 123, 0.42)';
     ctx.lineWidth = 2;
     const ya1 = this.worldToMap(-185, 165);
-    const ya2 = this.worldToMap(-800, 165);
+    const ya2 = this.worldToMap(-1100, 165);
     ctx.beginPath();
     ctx.moveTo(ya1.mx, ya1.mz);
     ctx.lineTo(ya2.mx, ya2.mz);
     ctx.stroke();
 
+    // Draw Hongqiao International Airport Twin Parallel Runways & T2 Terminal on West side!
+    ctx.strokeStyle = 'rgba(180, 228, 255, 0.72)';
+    ctx.lineWidth = 3;
+    for (const rx of [HONGQIAO_AIRPORT.runwayEastX, HONGQIAO_AIRPORT.runwayWestX]) {
+      const r1 = this.worldToMap(rx, HONGQIAO_AIRPORT.zStart);
+      const r2 = this.worldToMap(rx, HONGQIAO_AIRPORT.zEnd);
+      ctx.beginPath();
+      ctx.moveTo(r1.mx, r1.mz);
+      ctx.lineTo(r2.mx, r2.mz);
+      ctx.stroke();
+    }
+    const hqT2 = this.worldToMap(HONGQIAO_AIRPORT.terminalX, HONGQIAO_AIRPORT.cz);
+    ctx.fillStyle = '#38e8ff';
+    ctx.fillRect(hqT2.mx - 2.5, hqT2.mz - 8, 5, 16);
+
     // Draw Key Landmark Dots
     for (const poi of NAMED_POIS) {
       const p = this.worldToMap(poi.x, poi.z);
       const isGemini = poi.name.includes('Club Gemini');
-      ctx.fillStyle = isGemini ? '#ff52b8' : poi.x > 0 ? '#38e8ff' : '#f0c27b';
+      const isAirport = poi.name.includes('虹桥');
+      ctx.fillStyle = isGemini ? '#ff52b8' : isAirport ? '#ffe066' : poi.x > 0 ? '#38e8ff' : '#f0c27b';
       ctx.beginPath();
-      ctx.arc(p.mx, p.mz, isGemini ? 3.5 : 2.5, 0, Math.PI * 2);
+      ctx.arc(p.mx, p.mz, isGemini || isAirport ? 3.5 : 2.3, 0, Math.PI * 2);
       ctx.fill();
     }
 
     // District watermark labels
-    ctx.font = 'bold 10px -apple-system, sans-serif';
+    ctx.font = 'bold 9.5px -apple-system, sans-serif';
+    ctx.fillStyle = 'rgba(255, 224, 102, 0.85)';
+    ctx.fillText('✈虹桥机场', 6, s * 0.62);
     ctx.fillStyle = 'rgba(240, 194, 123, 0.72)';
-    ctx.fillText('浦西·外滩', 14, s * 0.5);
+    ctx.fillText('外滩', s * 0.36, s * 0.48);
     ctx.fillStyle = 'rgba(56, 232, 255, 0.78)';
-    ctx.fillText('浦东·陆家嘴', s - 64, s * 0.5);
+    ctx.fillText('陆家嘴', s * 0.62, s * 0.48);
   }
 
   update(playerPos, playerYaw, divaPos = null) {

@@ -9,6 +9,7 @@ import { buildRoadsAndBridges } from './world/roadsAndBridges.js';
 import { buildStreetProps } from './world/streetProps.js';
 import { buildLandmarks } from './world/landmarks.js';
 import { buildClubGemini } from './world/clubGemini.js';
+import { buildHongqiaoAirport } from './world/hongqiaoAirport.js';
 import { buildCityBuildings } from './world/cityBuildings.js';
 import { buildCityTraffic } from './world/traffic.js';
 import { buildAtmosphere } from './world/atmosphere.js';
@@ -64,8 +65,9 @@ const buildings = buildCityBuildings(scene);
 const traffic = buildCityTraffic(scene);
 const giantDiva = buildGiantDiva(scene);
 
-// 5. Soundscape, Club Gemini Floor Audio, Diva Song Synthesizer, Street Pedestrians, Multi-Vehicle Controller & HUD
+// 5. Soundscape, Club Gemini Floor Audio, Diva Song Synthesizer, Hongqiao Airport, Street Pedestrians, Multi-Vehicle Controller & HUD
 const soundEngine = new SoundEngine();
+const hongqiaoAirport = buildHongqiaoAirport(scene, soundEngine);
 const clubAudio = new ClubAudioEngine(soundEngine);
 const divaSong = new DivaSongEngine();
 const pedestrians = buildPedestrians(scene, soundEngine);
@@ -141,6 +143,9 @@ function animate() {
   const distToClub = Math.hypot(controller.position.x - CLUB_GEMINI.cx, controller.position.z - CLUB_GEMINI.cz);
   const clubBeat = clubAudio.update(dt, clubZone?.id ?? null, distToClub, giantDiva.isActive());
   clubGemini.update(dt, elapsed, clubBeat);
+
+  // Update Shanghai Hongqiao International Airport (live airliner takeoffs, landings & ATC radar!)
+  hongqiaoAirport.update(dt, elapsed, nightFactor, controller.position);
 
   // Update Shanghai street pedestrians (proximity Chinese speech & vehicle knockdown physics)
   pedestrians.update(dt, elapsed, {
