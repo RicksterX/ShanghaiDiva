@@ -397,12 +397,260 @@ export function buildStreetProps(scene) {
   buildMetroEntrance({ x: 232, z: -12, rotY: -Math.PI / 2, cn: '陆家嘴站 1号口', en: 'Lujiazui Station · Exit 1', lines: ljzLines });
   buildMetroEntrance({ x: 342, z: -8, rotY: Math.PI / 2, cn: '陆家嘴站 6号口', en: 'Lujiazui Station · Exit 6', lines: ljzLines });
 
+  // =========================================================================
+  // 6. CITY-WIDE SHANGHAI CANTILEVER STREETLAMPS (全城主次干道悬臂路灯 + 夜间光锥!)
+  // =========================================================================
+  const lampSpecs = [];
+  function addLampRowLine(x1, z1, x2, z2, spacing, offset, bothSides = true) {
+    const dx = x2 - x1;
+    const dz = z2 - z1;
+    const len = Math.hypot(dx, dz);
+    const steps = Math.max(1, Math.floor(len / spacing));
+    const ux = dx / len;
+    const uz = dz / len;
+    // Perpendicular left normal
+    const nx = -uz;
+    const nz = ux;
+    const baseAngle = Math.atan2(nx, nz);
+
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      const mx = x1 + dx * t;
+      const mz = z1 + dz * t;
+      // Avoid placing lamps directly inside intersections
+      const nearPuxiX = Math.abs(mx + 320) < 16 || Math.abs(mx + 490) < 26 || Math.abs(mx + 680) < 16;
+      const nearPuxiZ = Math.abs(mz + 210) < 16 || Math.abs(mz + 60) < 16 || Math.abs(mz - 40) < 16 || Math.abs(mz - 165) < 18 || Math.abs(mz - 320) < 16;
+      if (nearPuxiX && nearPuxiZ) continue;
+
+      // Side A: arm points inward (-normal)
+      lampSpecs.push({ x: mx + nx * offset, z: mz + nz * offset, rotY: baseAngle + Math.PI });
+      if (bothSides) {
+        // Side B: arm points inward (+normal)
+        lampSpecs.push({ x: mx - nx * offset, z: mz - nz * offset, rotY: baseAngle });
+      }
+    }
+  }
+
+  // Zhongshan East 1st Rd west sidewalk + Binjiang Ave east sidewalk
+  for (let z = -260; z <= 340; z += 36) {
+    if (isAtCrosswalkZ(z)) continue;
+    const { west, east } = getRiverBanks(z);
+    lampSpecs.push({ x: west - 44.5, z, rotY: Math.PI / 2 }); // Arm reaches East over road
+    lampSpecs.push({ x: east + 50.2, z, rotY: -Math.PI / 2 }); // Arm reaches West over road
+  }
+
+  // Puxi East-West Avenues (Nanjing Rd, Yan'an Rd, Beijing Rd, Fuzhou Rd, Jinling Rd)
+  addLampRowLine(-215, -60, -860, -60, 42, 12.2, true);
+  addLampRowLine(-215, 165, -860, 165, 44, 13.4, true);
+  addLampRowLine(-215, -210, -840, -210, 48, 9.2, true);
+  addLampRowLine(-215, 40, -840, 40, 48, 9.2, true);
+  addLampRowLine(-215, 320, -840, 320, 48, 9.8, true);
+
+  // Puxi North-South Avenues (Sichuan Rd, Henan/North-South, Xizang Rd)
+  addLampRowLine(-320, -275, -320, 430, 46, 10.6, true);
+  addLampRowLine(-490, -275, -490, 430, 50, 11.2, true);
+  addLampRowLine(-680, -275, -680, 430, 50, 10.6, true);
+
+  // Pudong Grand Boulevards (Century Ave, Lujiazui N-S & E-W Roads)
+  addLampRowLine(315, -22, 860, 224, 42, 15.6, true);
+  addLampRowLine(285, 25, 285, 440, 44, 12.2, true);
+  addLampRowLine(420, -270, 420, 440, 48, 11.4, true);
+  addLampRowLine(585, -300, 585, 440, 52, 11.4, true);
+  addLampRowLine(215, 165, 840, 165, 48, 11.4, true);
+  addLampRowLine(255, -210, 840, -210, 48, 10.4, true);
+
+  const lCount = lampSpecs.length;
+  const lampPoleMat = new THREE.MeshStandardMaterial({ color: 0x2d3542, roughness: 0.4, metalness: 0.72 });
+  const lampHeadMat = new THREE.MeshStandardMaterial({
+    color: 0xfff3d4,
+    emissive: 0xffcc6e,
+    emissiveIntensity: 2.6
+  });
+  const lampConeMat = new THREE.MeshBasicMaterial({
+    color: 0xffd584,
+    transparent: true,
+    opacity: 0.08,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+
+  const lPoleGeo = new THREE.CylinderGeometry(0.11, 0.18, 8.6, 6);
+  const lArmGeo = new THREE.CylinderGeometry(0.075, 0.095, 2.5, 6);
+  lArmGeo.rotateX(Math.PI / 2);
+  const lFixGeo = new THREE.BoxGeometry(0.45, 0.18, 0.92);
+  const lGlowGeo = new THREE.BoxGeometry(0.38, 0.08, 0.78);
+  const lConeGeo = new THREE.ConeGeometry(3.4, 8.4, 10, 1, true);
+
+  const lPoleInst = new THREE.InstancedMesh(lPoleGeo, lampPoleMat, lCount);
+  const lArmInst = new THREE.InstancedMesh(lArmGeo, lampPoleMat, lCount);
+  const lFixInst = new THREE.InstancedMesh(lFixGeo, lampPoleMat, lCount);
+  const lGlowInst = new THREE.InstancedMesh(lGlowGeo, lampHeadMat, lCount);
+  const lConeInst = new THREE.InstancedMesh(lConeGeo, lampConeMat, lCount);
+
+  lampSpecs.forEach((lp, i) => {
+    const sx = Math.sin(lp.rotY);
+    const sz = Math.cos(lp.rotY);
+    dummy.rotation.set(0, lp.rotY, 0);
+    dummy.scale.set(1, 1, 1);
+
+    dummy.position.set(lp.x, GROUND_Y + 4.3, lp.z);
+    dummy.updateMatrix();
+    lPoleInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(lp.x + sx * 1.2, GROUND_Y + 8.5, lp.z + sz * 1.2);
+    dummy.updateMatrix();
+    lArmInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(lp.x + sx * 2.35, GROUND_Y + 8.52, lp.z + sz * 2.35);
+    dummy.updateMatrix();
+    lFixInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(lp.x + sx * 2.35, GROUND_Y + 8.42, lp.z + sz * 2.35);
+    dummy.updateMatrix();
+    lGlowInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(lp.x + sx * 2.35, GROUND_Y + 4.2, lp.z + sz * 2.35);
+    dummy.updateMatrix();
+    lConeInst.setMatrixAt(i, dummy.matrix);
+  });
+  group.add(lPoleInst, lArmInst, lFixInst, lGlowInst, lConeInst);
+
+  // =========================================================================
+  // 7. ICONIC PARKED SHANGHAI BLUE (哈啰蓝) & YELLOW (美团黄) SHARED BIKES!
+  // =========================================================================
+  const bikeClusters = [
+    // Right outside East Nanjing Rd Metro Exits (2/10号线)
+    { x: -332, z: -45.2, dirX: 1, dirZ: 0, rotY: 0, count: 9 },
+    { x: -455, z: -74.8, dirX: 1, dirZ: 0, rotY: Math.PI, count: 9 },
+    // Right outside Lujiazui Metro Exits (2/14号线)
+    { x: 236, z: -22, dirX: 0, dirZ: -1, rotY: -Math.PI / 2, count: 9 },
+    { x: 344, z: -19, dirX: 0, dirZ: -1, rotY: Math.PI / 2, count: 9 },
+    // Along The Bund Heritage Sidewalk & Bus Stops
+    { x: getRiverBanks(-102).west - 46.2, z: -102, dirX: 0, dirZ: 1, rotY: Math.PI / 2, count: 8 },
+    { x: getRiverBanks(0).west - 46.2, z: 0, dirX: 0, dirZ: 1, rotY: Math.PI / 2, count: 8 },
+    { x: getRiverBanks(96).west - 46.2, z: 96, dirX: 0, dirZ: 1, rotY: Math.PI / 2, count: 8 },
+    // Near Bund Cruise Pier entrance & Nanjing Road shops
+    { x: getRiverBanks(115).west - 18.5, z: 126, dirX: 0, dirZ: 1, rotY: -Math.PI / 2, count: 7 },
+    { x: -275, z: -45.8, dirX: -1, dirZ: 0, rotY: 0, count: 8 },
+    { x: -405, z: -74.2, dirX: -1, dirZ: 0, rotY: Math.PI, count: 8 },
+    // Along Binjiang Avenue & Century Avenue
+    { x: getRiverBanks(-85).east + 51.8, z: -85, dirX: 0, dirZ: 1, rotY: -Math.PI / 2, count: 8 },
+    { x: getRiverBanks(65).east + 51.8, z: 65, dirX: 0, dirZ: 1, rotY: -Math.PI / 2, count: 8 },
+    { x: 444, z: 18, dirX: 0.91, dirZ: 0.41, rotY: Math.atan2(635, 285) - Math.PI / 2, count: 8 },
+    { x: -370, z: 152.2, dirX: -1, dirZ: 0, rotY: 0, count: 7 }
+  ];
+
+  const bikes = [];
+
+  for (const cl of bikeClusters) {
+    // Crisp white painted Shanghai sidewalk bike-parking bay!
+    const bayLen = cl.count * 0.92 + 0.8;
+    const bayLines = new THREE.Mesh(
+      new THREE.PlaneGeometry(bayLen, 2.0),
+      new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.16,
+        side: THREE.DoubleSide
+      })
+    );
+    bayLines.rotation.x = -Math.PI / 2;
+    bayLines.rotation.z = -Math.atan2(cl.dirZ, cl.dirX);
+    bayLines.position.set(
+      cl.x + cl.dirX * ((cl.count - 1) * 0.46),
+      GROUND_Y + 0.13,
+      cl.z + cl.dirZ * ((cl.count - 1) * 0.46)
+    );
+    group.add(bayLines);
+
+    for (let k = 0; k < cl.count; k++) {
+      // Mix of iconic Shanghai Hellobike Blue (#159eff) & Meituan Yellow (#ffcc00)!
+      const isBlue = (k + bikes.length) % 2 === 0;
+      bikes.push({
+        x: cl.x + cl.dirX * (k * 0.92),
+        z: cl.z + cl.dirZ * (k * 0.92),
+        rotY: cl.rotY + ((k % 3) - 1) * 0.06,
+        color: isBlue ? 0x159eff : 0xffcc00
+      });
+    }
+  }
+
+  const bkCount = bikes.length;
+  const bkFrameMat = new THREE.MeshStandardMaterial({ roughness: 0.28, metalness: 0.52 });
+  const bkTireMat = new THREE.MeshStandardMaterial({ color: 0x181b22, roughness: 0.85 });
+  const bkSilverMat = new THREE.MeshStandardMaterial({ color: 0xd6dee8, roughness: 0.3, metalness: 0.78 });
+
+  const bkWheelGeo = new THREE.TorusGeometry(0.36, 0.052, 8, 18);
+  bkWheelGeo.rotateY(Math.PI / 2);
+  const bkFrameGeo = new THREE.BoxGeometry(0.11, 0.54, 1.18);
+  const bkBasketGeo = new THREE.BoxGeometry(0.36, 0.28, 0.3);
+  const bkBarGeo = new THREE.CylinderGeometry(0.025, 0.025, 0.68, 6);
+  bkBarGeo.rotateZ(Math.PI / 2);
+  const bkSaddleGeo = new THREE.BoxGeometry(0.22, 0.08, 0.3);
+
+  const bkWheelsInst = new THREE.InstancedMesh(bkWheelGeo, bkTireMat, bkCount * 2);
+  const bkFrameInst = new THREE.InstancedMesh(bkFrameGeo, bkFrameMat, bkCount);
+  const bkBasketInst = new THREE.InstancedMesh(bkBasketGeo, bkFrameMat, bkCount);
+  const bkBarInst = new THREE.InstancedMesh(bkBarGeo, bkSilverMat, bkCount);
+  const bkSaddleInst = new THREE.InstancedMesh(bkSaddleGeo, bkTireMat, bkCount);
+
+  const bkCol = new THREE.Color();
+  bikes.forEach((bk, i) => {
+    const sinY = Math.sin(bk.rotY);
+    const cosY = Math.cos(bk.rotY);
+    const toW = (lx, ly, lz) => [
+      bk.x + lx * cosY + lz * sinY,
+      GROUND_Y + ly,
+      bk.z - lx * sinY + lz * cosY
+    ];
+
+    dummy.rotation.set(0, bk.rotY, 0);
+    dummy.scale.set(1, 1, 1);
+
+    // Front & Rear tires
+    dummy.position.set(...toW(0, 0.38, 0.58));
+    dummy.updateMatrix();
+    bkWheelsInst.setMatrixAt(i * 2, dummy.matrix);
+
+    dummy.position.set(...toW(0, 0.38, -0.58));
+    dummy.updateMatrix();
+    bkWheelsInst.setMatrixAt(i * 2 + 1, dummy.matrix);
+
+    // Colored shared-bike frame & matching iconic front basket!
+    dummy.position.set(...toW(0, 0.72, 0));
+    dummy.updateMatrix();
+    bkFrameInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(...toW(0, 0.96, 0.56));
+    dummy.updateMatrix();
+    bkBasketInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(...toW(0, 1.12, 0.44));
+    dummy.updateMatrix();
+    bkBarInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(...toW(0, 1.04, -0.34));
+    dummy.updateMatrix();
+    bkSaddleInst.setMatrixAt(i, dummy.matrix);
+
+    bkCol.setHex(bk.color);
+    bkFrameInst.setColorAt(i, bkCol);
+    bkBasketInst.setColorAt(i, bkCol);
+  });
+  bkFrameInst.instanceColor.needsUpdate = true;
+  bkBasketInst.instanceColor.needsUpdate = true;
+  group.add(bkWheelsInst, bkFrameInst, bkBasketInst, bkBarInst, bkSaddleInst);
+
   scene.add(group);
 
   return {
     group,
     update(nightFactor) {
       reflectMat.emissiveIntensity = 0.2 + nightFactor * 1.1;
+      lampHeadMat.emissiveIntensity = 0.15 + nightFactor * 2.8;
+      lampConeMat.opacity = nightFactor * 0.085;
+      lConeInst.visible = nightFactor > 0.22;
       for (const m of metroEmissiveMats) {
         m.emissiveIntensity = THREE.MathUtils.lerp(0.35, 1.65, nightFactor);
       }
