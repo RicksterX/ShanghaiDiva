@@ -94,9 +94,24 @@ export class VehicleController {
     this.lastMouseX = 0;
     this.lastMouseY = 0;
 
-    // Input state
+    // Input state (Keyboard + Mobile Touchscreen Virtual Joystick & Action Buttons)
     this.keys = new Set();
+    this.touchInput = {
+      fwd: 0,
+      turn: 0,
+      boost: false,
+      ascend: false,
+      descend: false,
+      space: false
+    };
     this.active = false; // becomes true once user clicks "Start Exploring"
+
+    // Touch camera drag & pinch-zoom state
+    this.cameraTouchId = null;
+    this.lastTouchX = 0;
+    this.lastTouchY = 0;
+    this.pinchStartDist = 0;
+    this.pinchStartScale = 1.0;
 
     // Cinematic Helicopter Orbit Mode around Giant Diva
     this.divaOrbitTarget = null;
@@ -157,6 +172,101 @@ export class VehicleController {
       },
       { passive: true }
     );
+
+    // =========================================================================
+    // TOUCHSCREEN CAMERA CONTROLS (Single-Finger Drag Look + Two-Finger Pinch Zoom)
+    // =========================================================================
+    this.domElement.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length === 1 && this.cameraTouchId === null) {
+          const t = e.touches[0];
+          this.cameraTouchId = t.identifier;
+          this.lastTouchX = t.clientX;
+          this.lastTouchY = t.clientY;
+          this.isDragging = true;
+        } else if (e.touches.length >= 2) {
+          // Two-finger pinch-to-zoom!
+          const t0 = e.touches[0];
+          const t1 = e.touches[1];
+          this.pinchStartDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+          this.pinchStartScale = this.camDistScale;
+          this.isDragging = true;
+        }
+      },
+      { passive: true }
+    );
+
+    this.domElement.addEventListener(
+      'touchmove',
+      (e) => {
+        if (e.touches.length >= 2 && this.pinchStartDist > 0) {
+          e.preventDefault();
+          const t0 = e.touches[0];
+          const t1 = e.touches[1];
+          const curDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+          if (curDist > 10) {
+            const ratio = this.pinchStartDist / curDist;
+            this.camDistScale = THREE.MathUtils.clamp(this.pinchStartScale * ratio, 0.55, 2.4);
+          }
+          return;
+        }
+
+        if (this.cameraTouchId !== null) {
+          for (let i = 0; i < e.touches.length; i++) {
+            const t = e.touches[i];
+            if (t.identifier === this.cameraTouchId) {
+              e.preventDefault();
+              const dx = t.clientX - this.lastTouchX;
+              const dy = t.clientY - this.lastTouchY;
+              this.lastTouchX = t.clientX;
+              this.lastTouchY = t.clientY;
+              this.camYawOffset -= dx * 0.0072;
+              this.camPitch = THREE.MathUtils.clamp(this.camPitch + dy * 0.0055, -0.14, 1.15);
+              break;
+            }
+          }
+        }
+      },
+      { passive: false }
+    );
+
+    const endTouch = (e) => {
+      if (e.touches.length < 2) {
+        this.pinchStartDist = 0;
+      }
+      let stillFound = false;
+      for (let i = 0; i < e.touches.length; i++) {
+        if (e.touches[i].identifier === this.cameraTouchId) {
+          stillFound = true;
+          break;
+        }
+      }
+      if (!stillFound) {
+        if (e.touches.length === 1) {
+          this.cameraTouchId = e.touches[0].identifier;
+          this.lastTouchX = e.touches[0].clientX;
+          this.lastTouchY = e.touches[0].clientY;
+        } else {
+          this.cameraTouchId = null;
+          this.isDragging = false;
+        }
+      }
+    };
+
+    this.domElement.addEventListener('touchend', endTouch, { passive: true });
+    this.domElement.addEventListener('touchcancel', endTouch, { passive: true });
+  }
+
+  setTouchStick(fwd, turn) {
+    this.touchInput.fwd = THREE.MathUtils.clamp(fwd, -1, 1);
+    this.touchInput.turn = THREE.MathUtils.clamp(turn, -1, 1);
+  }
+
+  setTouchAction(action, pressed) {
+    if (action in this.touchInput) {
+      this.touchInput[action] = Boolean(pressed);
+    }
   }
 
   setActive(isActive) {
@@ -362,14 +472,16 @@ export class VehicleController {
     }
 
     const meta = VEHICLE_META[this.mode];
-    const fwdIn = (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0) -
-                  (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0);
-    const turnIn = (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0) -
-                   (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0);
-    const boost = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
-    const space = this.keys.has('Space');
-    const ascend = space || this.keys.has('KeyE');
-    const descend = this.keys.has('KeyQ') || this.keys.has('KeyC') || this.keys.has('ControlLeft');
+    const keyFwd = (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0) -
+                   (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0);
+    const keyTurn = (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0) -
+                    (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0);
+    const fwdIn = Math.abs(this.touchInput.fwd) > 0.06 ? this.touchInput.fwd : keyFwd;
+    const turnIn = Math.abs(this.touchInput.turn) > 0.06 ? this.touchInput.turn : keyTurn;
+    const boost = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') || this.touchInput.boost;
+    const space = this.keys.has('Space') || this.touchInput.space;
+    const ascend = space || this.keys.has('KeyE') || this.touchInput.ascend;
+    const descend = this.keys.has('KeyQ') || this.keys.has('KeyC') || this.keys.has('ControlLeft') || this.touchInput.descend;
 
     // If orbiting Diva and user presses flight keys (or Diva dismissed), gracefully hand back manual control!
     if (this.divaOrbitTarget) {

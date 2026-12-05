@@ -30,7 +30,44 @@ export function setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaS
   const divaTracksWrap = document.getElementById('diva-tracks-wrap');
   const divaTracksGrid = document.getElementById('diva-tracks-grid');
   const divaGotoBtn = document.getElementById('diva-goto-btn');
+  const quickDivaBtn = document.getElementById('quick-diva-btn');
+  const menuToggleBtn = document.getElementById('menu-toggle-btn');
+  const menuToggleIcon = document.getElementById('menu-toggle-icon');
+  const menuToggleText = document.getElementById('menu-toggle-text');
+  const menuDrawer = document.getElementById('menu-drawer');
+  const minimapToggleBtn = document.getElementById('minimap-toggle-btn');
+  const minimapWrap = document.getElementById('minimap-wrap');
+  const touchJoystick = document.getElementById('touch-joystick');
+  const joystickKnob = document.getElementById('joystick-knob');
+  const touchUpBtn = document.getElementById('touch-up-btn');
+  const touchDownBtn = document.getElementById('touch-down-btn');
+  const touchBoostBtn = document.getElementById('touch-boost-btn');
+  const touchHornBtn = document.getElementById('touch-horn-btn');
   const toastEl = document.getElementById('toast');
+
+  const isCompactViewport = () => window.innerWidth <= 860;
+
+  // One-Tap Collapsible Menu Bar (auto-collapsed on phones for clean full-screen 3D view!)
+  let menuCollapsed = isCompactViewport();
+  function setMenuCollapsed(collapsed) {
+    menuCollapsed = collapsed;
+    menuDrawer.classList.toggle('collapsed', collapsed);
+    menuToggleBtn.classList.toggle('is-collapsed', collapsed);
+    menuToggleBtn.setAttribute('aria-expanded', String(!collapsed));
+    menuToggleIcon.textContent = collapsed ? '☰' : '✕';
+    menuToggleText.textContent = collapsed ? '菜单' : '收起';
+  }
+  setMenuCollapsed(menuCollapsed);
+  menuToggleBtn.addEventListener('click', () => setMenuCollapsed(!menuCollapsed));
+
+  // Mobile Minimap Collapse Toggle
+  let minimapCollapsed = isCompactViewport();
+  function setMinimapCollapsed(collapsed) {
+    minimapCollapsed = collapsed;
+    minimapWrap.classList.toggle('collapsed', collapsed);
+  }
+  setMinimapCollapsed(minimapCollapsed);
+  minimapToggleBtn.addEventListener('click', () => setMinimapCollapsed(!minimapCollapsed));
 
   const vehicleBtns = Array.from(document.querySelectorAll('.vehicle-btn'));
   const teleportGrid = document.getElementById('teleport-grid');
@@ -65,14 +102,47 @@ export function setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaS
     welcomeOverlay.classList.add('fade-out');
     hud.classList.remove('hud-hidden');
     controller.setActive(true);
-    showToast('欢迎来到上海 · 按 1-5 随时切换交通工具');
+    showToast(
+      isCompactViewport()
+        ? '欢迎来到上海 · 单指拖拽转动视角，左下摇杆移动'
+        : '欢迎来到上海 · 按 1-5 随时切换交通工具'
+    );
   });
 
-  // Vehicle Dock bindings
+  // Vehicle Dock bindings + Context-Aware Mobile Action Buttons
+  function syncTouchButtonsForVehicle(mode) {
+    if (mode === 'heli') {
+      touchUpBtn.classList.remove('hidden');
+      touchUpBtn.textContent = '⬆️';
+      touchDownBtn.classList.remove('hidden');
+      touchHornBtn.textContent = '📣';
+    } else if (mode === 'car') {
+      touchUpBtn.classList.remove('hidden');
+      touchUpBtn.textContent = '🛑';
+      touchDownBtn.classList.add('hidden');
+      touchHornBtn.textContent = '📣';
+    } else if (mode === 'walk') {
+      touchUpBtn.classList.remove('hidden');
+      touchUpBtn.textContent = '⬆️';
+      touchDownBtn.classList.add('hidden');
+      touchHornBtn.textContent = '📣';
+    } else if (mode === 'bike') {
+      touchUpBtn.classList.add('hidden');
+      touchDownBtn.classList.add('hidden');
+      touchHornBtn.textContent = '🔔';
+    } else {
+      touchUpBtn.classList.add('hidden');
+      touchDownBtn.classList.add('hidden');
+      touchHornBtn.textContent = '📣';
+    }
+  }
+  syncTouchButtonsForVehicle(controller.mode);
+
   function syncVehicleUI(mode) {
     vehicleBtns.forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.vehicle === mode);
     });
+    syncTouchButtonsForVehicle(mode);
     const meta = VEHICLE_META[mode];
     if (meta) {
       vehicleHintEl.innerHTML = meta.hint;
@@ -146,6 +216,7 @@ export function setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaS
       showToast('已退出环绕模式，恢复自由飞行');
     } else {
       controller.startDivaOrbit(giantDiva);
+      if (isCompactViewport()) setMenuCollapsed(true);
       showToast('🚁 直升机已进入缓慢环绕视角 · Diva 正在与你眼神互动！');
     }
   }
@@ -180,6 +251,7 @@ export function setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaS
     const next = !giantDiva.isActive();
     giantDiva.setActive(next);
     divaBtn.classList.toggle('active', next);
+    quickDivaBtn.classList.toggle('active', next);
     divaTracksWrap.classList.toggle('hidden', !next);
 
     if (next) {
@@ -187,7 +259,7 @@ export function setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaS
       divaSong.setMuted(!soundEngine.enabled);
       divaSong.start(soundEngine.ctx);
       const meta = divaSong.getTrackMeta();
-      showToast(`🎤✨ 摩天女巨星 Diva 降临！当前曲目：${meta.name} (${meta.genre})`);
+      showToast(`🎤✨ 摩天女巨星 Diva 降临！当前曲目：${meta.name}`);
     } else {
       divaBtnLabel.textContent = '召唤摩天女巨星 Diva';
       divaSong.stop();
@@ -196,6 +268,7 @@ export function setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaS
   }
 
   divaBtn.addEventListener('click', toggleGiantDiva);
+  quickDivaBtn.addEventListener('click', toggleGiantDiva);
   divaGotoBtn.addEventListener('click', toggleDivaOrbit);
   window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyG' && controller.active && e.target.tagName !== 'INPUT') {
@@ -224,10 +297,127 @@ export function setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaS
     btn.addEventListener('click', () => {
       soundEngine.init();
       controller.teleport(lm.x, lm.y, lm.z, lm.yaw, lm.preferredVehicle);
+      if (isCompactViewport()) setMenuCollapsed(true);
       showToast(`已传送至：${lm.name}`);
     });
     teleportGrid.appendChild(btn);
   }
+
+  // =========================================================================
+  // MOBILE VIRTUAL JOYSTICK & TOUCH ACTION BUTTONS (Dual-Thumb Independent!)
+  // =========================================================================
+  let joyTouchId = null;
+  let joyMouseDown = false;
+  const maxJoyR = 36;
+
+  function updateJoystickFromClient(clientX, clientY) {
+    const rect = touchJoystick.getBoundingClientRect();
+    const cx = rect.left + rect.width * 0.5;
+    const cy = rect.top + rect.height * 0.5;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxJoyR) {
+      dx = (dx / dist) * maxJoyR;
+      dy = (dy / dist) * maxJoyR;
+    }
+    joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    // Up (-dy) = forward (+1), Left (-dx) = turn left (+1) matching WASD!
+    controller.setTouchStick(-dy / maxJoyR, -dx / maxJoyR);
+  }
+
+  function resetJoystick() {
+    joyTouchId = null;
+    joyMouseDown = false;
+    joystickKnob.style.transform = 'translate(0px, 0px)';
+    controller.setTouchStick(0, 0);
+  }
+
+  touchJoystick.addEventListener(
+    'touchstart',
+    (e) => {
+      e.stopPropagation();
+      if (joyTouchId === null && e.changedTouches.length > 0) {
+        const t = e.changedTouches[0];
+        joyTouchId = t.identifier;
+        updateJoystickFromClient(t.clientX, t.clientY);
+      }
+    },
+    { passive: true }
+  );
+
+  touchJoystick.addEventListener(
+    'touchmove',
+    (e) => {
+      e.stopPropagation();
+      for (let i = 0; i < e.touches.length; i++) {
+        const t = e.touches[i];
+        if (t.identifier === joyTouchId) {
+          e.preventDefault();
+          updateJoystickFromClient(t.clientX, t.clientY);
+          break;
+        }
+      }
+    },
+    { passive: false }
+  );
+
+  const onJoyTouchEnd = (e) => {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === joyTouchId) {
+        resetJoystick();
+        break;
+      }
+    }
+  };
+  touchJoystick.addEventListener('touchend', onJoyTouchEnd, { passive: true });
+  touchJoystick.addEventListener('touchcancel', onJoyTouchEnd, { passive: true });
+
+  // Pointer/mouse fallback on joystick for testing in desktop mobile emulator
+  touchJoystick.addEventListener('mousedown', (e) => {
+    e.stopPropagation();
+    joyMouseDown = true;
+    updateJoystickFromClient(e.clientX, e.clientY);
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (joyMouseDown) updateJoystickFromClient(e.clientX, e.clientY);
+  });
+  window.addEventListener('mouseup', () => {
+    if (joyMouseDown) resetJoystick();
+  });
+
+  // Helper to bind holdable touch action buttons (Boost, Up/Jump/Brake, Down)
+  function bindHoldButton(btn, onChange) {
+    const down = (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      btn.classList.add('pressed');
+      onChange(true);
+    };
+    const up = (e) => {
+      e.stopPropagation();
+      btn.classList.remove('pressed');
+      onChange(false);
+    };
+    btn.addEventListener('touchstart', down, { passive: false });
+    btn.addEventListener('touchend', up, { passive: true });
+    btn.addEventListener('touchcancel', up, { passive: true });
+    btn.addEventListener('mousedown', down);
+    btn.addEventListener('mouseup', up);
+    btn.addEventListener('mouseleave', up);
+  }
+
+  bindHoldButton(touchBoostBtn, (on) => controller.setTouchAction('boost', on));
+  bindHoldButton(touchUpBtn, (on) => {
+    controller.setTouchAction('space', on);
+    controller.setTouchAction('ascend', on);
+  });
+  bindHoldButton(touchDownBtn, (on) => controller.setTouchAction('descend', on));
+
+  touchHornBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    soundEngine.triggerHorn(controller.mode);
+  });
 
   // Interactive Click-to-Teleport Minimap
   const minimap = new Minimap(document.getElementById('minimap-canvas'), (wx, wy, wz, overWater) => {

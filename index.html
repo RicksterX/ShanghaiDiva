@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>SHANGHAI 3D · 魔都立体漫游模拟器</title>
   <link rel="stylesheet" href="/src/styles/main.css" />
 </head>
@@ -39,66 +40,105 @@
 
   <!-- Main HUD -->
   <div id="hud" class="hud-hidden">
-    <!-- Top Left: Location & Minimap -->
+    <!-- Top Left: Location & Collapsible Minimap -->
     <div class="hud-top-left">
-      <div class="glass-panel location-card">
-        <div class="location-dot"></div>
-        <div class="location-text">
-          <div id="district-name" class="district-cn">浦东 · 陆家嘴金融城</div>
-          <div id="landmark-nearby" class="district-sub">靠近：东方明珠广播电视塔</div>
+      <div class="location-row">
+        <div class="glass-panel location-card">
+          <div class="location-dot"></div>
+          <div class="location-text">
+            <div id="district-name" class="district-cn">浦东 · 陆家嘴金融城</div>
+            <div id="landmark-nearby" class="district-sub">靠近：东方明珠广播电视塔</div>
+          </div>
         </div>
+        <button id="minimap-toggle-btn" class="glass-panel mobile-pill-btn" title="展开/收起雷达小地图">
+          🗺️
+        </button>
       </div>
-      <div class="glass-panel minimap-wrap" title="点击小地图快速传送">
+      <div id="minimap-wrap" class="glass-panel minimap-wrap" title="点击小地图快速传送">
         <canvas id="minimap-canvas" width="210" height="210"></canvas>
         <div class="minimap-label">点击地图传送 · N↑</div>
       </div>
     </div>
 
-    <!-- Top Right: Environment & Quick Controls -->
+    <!-- Top Right: One-Tap Collapsible Menu Bar -->
     <div class="hud-top-right">
-      <div class="glass-panel env-panel">
-        <div class="panel-row">
-          <span class="panel-label">时刻</span>
-          <div class="time-presets">
-            <button class="chip" data-time="6.5">清晨</button>
-            <button class="chip" data-time="13.5">晴日</button>
-            <button class="chip" data-time="17.8">黄昏</button>
-            <button class="chip active" data-time="20.8">夜景</button>
-          </div>
-        </div>
-        <div class="panel-row slider-row">
-          <input id="time-slider" type="range" min="0" max="24" step="0.05" value="20.8" />
-          <span id="time-display" class="mono-val">20:48</span>
-        </div>
-        <div class="panel-row toggles-row">
-          <button id="rain-btn" class="icon-chip" title="切换微雨霓虹">🌧️ 雨夜</button>
-          <button id="cam-btn" class="icon-chip" title="切换视角 (V)">🎥 追随视角</button>
-          <button id="audio-btn" class="icon-chip active" title="开关城市声景">🔊 声景</button>
-          <button id="photo-btn" class="icon-chip" title="隐藏界面拍照 (U)">📷 纯净</button>
-        </div>
-        <div class="diva-actions">
-          <button id="diva-btn" class="diva-btn" title="召唤摩天大楼高的女巨星 Diva 一边高歌一边巡游 (G)">
-            <span class="diva-sparkle">🎤</span>
-            <span id="diva-btn-label">召唤摩天女巨星 Diva</span>
-          </button>
-          <div id="diva-tracks-wrap" class="diva-tracks-wrap hidden">
-            <div class="diva-tracks-grid" id="diva-tracks-grid"></div>
-            <button id="diva-goto-btn" class="diva-goto-btn" title="驾驶直升机缓慢环绕 Diva 全身欣赏唱跳并与她眼神互动">
-              🚁 环绕欣赏 Diva 全身唱跳
-            </button>
-          </div>
-        </div>
+      <div class="menu-header-bar">
+        <button id="quick-diva-btn" class="glass-panel quick-diva-pill" title="快捷召唤/收起摩天女巨星 Diva">
+          🎤 Diva
+        </button>
+        <button id="menu-toggle-btn" class="glass-panel menu-toggle-btn" aria-expanded="true" title="一键展开或折叠右侧菜单栏">
+          <span id="menu-toggle-icon">✕</span>
+          <span id="menu-toggle-text">收起菜单</span>
+        </button>
       </div>
 
-      <!-- Fast Travel Landmarks -->
-      <div class="glass-panel teleport-panel">
-        <div class="panel-title">地标瞬移 · TELEPORT</div>
-        <div class="teleport-grid" id="teleport-grid"></div>
+      <div id="menu-drawer" class="menu-drawer">
+        <div class="glass-panel env-panel">
+          <div class="panel-row">
+            <span class="panel-label">时刻</span>
+            <div class="time-presets">
+              <button class="chip" data-time="6.5">清晨</button>
+              <button class="chip" data-time="13.5">晴日</button>
+              <button class="chip" data-time="17.8">黄昏</button>
+              <button class="chip active" data-time="20.8">夜景</button>
+            </div>
+          </div>
+          <div class="panel-row slider-row">
+            <input id="time-slider" type="range" min="0" max="24" step="0.05" value="20.8" />
+            <span id="time-display" class="mono-val">20:48</span>
+          </div>
+          <div class="panel-row toggles-row">
+            <button id="rain-btn" class="icon-chip" title="切换微雨霓虹">🌧️ 雨夜</button>
+            <button id="cam-btn" class="icon-chip" title="切换视角 (V)">🎥 追随视角</button>
+            <button id="audio-btn" class="icon-chip active" title="开关城市声景">🔊 声景</button>
+            <button id="photo-btn" class="icon-chip" title="隐藏界面拍照 (U)">📷 纯净</button>
+          </div>
+          <div class="diva-actions">
+            <button id="diva-btn" class="diva-btn" title="召唤摩天大楼高的女巨星 Diva 一边高歌一边巡游 (G)">
+              <span class="diva-sparkle">🎤</span>
+              <span id="diva-btn-label">召唤摩天女巨星 Diva</span>
+            </button>
+            <div id="diva-tracks-wrap" class="diva-tracks-wrap hidden">
+              <div class="diva-tracks-grid" id="diva-tracks-grid"></div>
+              <button id="diva-goto-btn" class="diva-goto-btn" title="驾驶直升机缓慢环绕 Diva 全身欣赏唱跳并与她眼神互动">
+                🚁 环绕欣赏 Diva 全身唱跳
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fast Travel Landmarks -->
+        <div class="glass-panel teleport-panel">
+          <div class="panel-title">地标瞬移 · TELEPORT</div>
+          <div class="teleport-grid" id="teleport-grid"></div>
+        </div>
       </div>
     </div>
 
     <!-- Center Toast Notification -->
     <div id="toast" class="toast"></div>
+
+    <!-- Mobile Dual-Thumb Touch Controls (Auto-shown on Touch / Small Screens) -->
+    <div id="mobile-touch-controls" class="mobile-touch-controls">
+      <!-- Left Virtual Thumbstick -->
+      <div id="touch-joystick" class="touch-joystick">
+        <div class="joystick-ring">
+          <span class="joy-dir joy-up">▲</span>
+          <span class="joy-dir joy-down">▼</span>
+          <span class="joy-dir joy-left">◀</span>
+          <span class="joy-dir joy-right">▶</span>
+          <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+      </div>
+
+      <!-- Right Action Buttons (Boost / Ascend / Descend / Horn) -->
+      <div class="touch-actions">
+        <button id="touch-up-btn" class="touch-act-btn" title="上升 / 跳跃 / 漂移">⬆️</button>
+        <button id="touch-boost-btn" class="touch-act-btn touch-act-boost" title="加速冲刺">⚡</button>
+        <button id="touch-down-btn" class="touch-act-btn hidden" title="下降高度">⬇️</button>
+        <button id="touch-horn-btn" class="touch-act-btn" title="鸣笛 / 车铃">📣</button>
+      </div>
+    </div>
 
     <!-- Bottom Center: Vehicle Selector Dock -->
     <div class="hud-bottom-center">
@@ -131,7 +171,7 @@
       </div>
     </div>
 
-    <!-- Bottom Left: Compact Controls Guide -->
+    <!-- Bottom Left: Desktop Controls Guide -->
     <div class="hud-bottom-left">
       <div class="glass-panel controls-hint" id="controls-hint">
         <div class="hint-line"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动/驾驶 &nbsp; <kbd>Shift</kbd> 加速</div>
@@ -166,7 +206,7 @@
   </div>
 
   <!-- Photo mode restore pill -->
-  <button id="restore-hud-btn" class="restore-hud-btn hidden">按 U 或点击恢复界面</button>
+  <button id="restore-hud-btn" class="restore-hud-btn hidden">点击恢复界面 (U)</button>
 
   <script type="module" src="/src/main.js"></script>
 </body>
