@@ -26,7 +26,12 @@ export function buildLandmarks(scene) {
   const animatedLights = [];
 
   function trackNightMat(mat, dayIntensity, nightIntensity) {
-    nightMaterials.push({ mat, dayIntensity, nightIntensity });
+    nightMaterials.push({
+      mat,
+      dayIntensity,
+      nightIntensity,
+      baseEmissive: mat.emissive ? mat.emissive.clone() : new THREE.Color(0xffffff)
+    });
     return mat;
   }
 
@@ -1219,16 +1224,28 @@ export function buildLandmarks(scene) {
 
   return {
     group,
-    update(time, nightFactor) {
-      for (const item of nightMaterials) {
-        item.mat.emissiveIntensity = THREE.MathUtils.lerp(
-          item.dayIntensity,
-          item.nightIntensity,
-          nightFactor
-        );
+    update(time, nightFactor, raveState = null) {
+      const raveOn = Boolean(raveState && raveState.active);
+      const bass = raveState?.bass ?? 0.5;
+
+      for (let i = 0; i < nightMaterials.length; i++) {
+        const item = nightMaterials[i];
+        if (raveOn) {
+          // Entire Lujiazui & Bund Landmark Skyline erupts into vivid saturated club lighting!
+          const hue = (time * 0.3 + i * 0.13) % 1;
+          item.mat.emissive.setHSL(hue, 0.95, 0.50);
+          item.mat.emissiveIntensity = Math.min(1.65, Math.max(0.85, item.nightIntensity * (0.72 + bass * 0.48)));
+        } else {
+          item.mat.emissive.lerp(item.baseEmissive, 0.12);
+          item.mat.emissiveIntensity = THREE.MathUtils.lerp(
+            item.dayIntensity,
+            item.nightIntensity,
+            nightFactor
+          );
+        }
       }
-      // Subtle dynamic Shanghai evening light show on Oriental Pearl & Shanghai Tower!
-      if (nightFactor > 0.25) {
+      // Subtle dynamic Shanghai evening light show on Oriental Pearl & Shanghai Tower when not in rave mode
+      if (!raveOn && nightFactor > 0.25) {
         for (const al of animatedLights) {
           if (al.mode === 'orientalPearl') {
             const hue = (0.91 + 0.06 * Math.sin(time * 0.45)) % 1;

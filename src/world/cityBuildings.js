@@ -463,16 +463,30 @@ export function buildCityBuildings(scene) {
 
   scene.add(group);
 
+  const baseEmissiveColors = buildingMaterials.map((m) => m.emissive.clone());
+
   return {
     group,
-    update(nightFactor) {
-      for (const m of buildingMaterials) {
-        m.emissiveIntensity = THREE.MathUtils.lerp(0.04, 1.05, nightFactor);
+    update(nightFactor, time = 0, raveState = null) {
+      const raveOn = Boolean(raveState && raveState.active);
+      const bass = raveState?.bass ?? 0.5;
+
+      for (let i = 0; i < buildingMaterials.length; i++) {
+        const m = buildingMaterials[i];
+        if (raveOn) {
+          // CITY-WIDE SKYSCRAPER COLORFUL RAVE LIGHT SHOW! Rich saturated RGB neon club wave!
+          const hue = (time * 0.26 + i * 0.19) % 1;
+          m.emissive.setHSL(hue, 0.96, 0.52);
+          m.emissiveIntensity = 0.85 + bass * 0.78;
+        } else {
+          m.emissive.lerp(baseEmissiveColors[i], 0.15);
+          m.emissiveIntensity = THREE.MathUtils.lerp(0.04, 1.05, nightFactor);
+        }
       }
       for (const m of neonMats) {
-        m.emissiveIntensity = THREE.MathUtils.lerp(0.45, 2.2, nightFactor);
+        m.emissiveIntensity = raveOn ? 2.6 + bass * 1.4 : THREE.MathUtils.lerp(0.45, 2.2, nightFactor);
       }
-      crownInst.visible = nightFactor > 0.2;
+      crownInst.visible = raveOn || nightFactor > 0.2;
     }
   };
 }

@@ -521,6 +521,20 @@ html, body {
   box-shadow: 0 0 12px rgba(255, 78, 168, 0.4);
 }
 
+.diva-track-btn.featured {
+  grid-column: 1 / -1;
+  font-weight: 700;
+  background: linear-gradient(135deg, rgba(162, 32, 255, 0.35), rgba(255, 40, 168, 0.38), rgba(34, 240, 255, 0.3));
+  border-color: rgba(255, 118, 224, 0.72);
+  color: #ffffff;
+}
+
+.diva-track-btn.featured.active {
+  background: linear-gradient(135deg, #ff22aa 0%, #9b2cff 50%, #22e8ff 100%);
+  border-color: #fff0a8;
+  box-shadow: 0 0 18px rgba(255, 42, 180, 0.65);
+}
+
 .diva-upload-btn {
   display: block;
   width: 100%;

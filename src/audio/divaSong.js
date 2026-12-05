@@ -22,6 +22,18 @@ const VOWELS = {
 
 export const DIVA_TRACKS = [
   {
+    id: 'wuniang',
+    name: '舞娘',
+    shortLabel: '💃 舞娘 · 全城蹦迪',
+    genre: '真人电音版 · 旋转跳跃彩带舞 + 全城彩灯蹦迪秀',
+    bpm: 130,
+    featured: true,
+    spot1: 0xff22aa,
+    spot2: 0x22f5ff,
+    ring: 0xd938ff,
+    gown: 0xff28c8
+  },
+  {
     id: 'opera',
     name: '星海咏叹',
     shortLabel: '🎭 星海咏叹',
@@ -231,6 +243,7 @@ export class DivaSongEngine {
     this.nextBeatTime = 0;
     this.beatClock = 0;
     this.vocalEnergy = 0;
+    this.bassEnergy = 0;
     this.targetVocalEnergy = 0;
     this.muted = false;
   }
@@ -725,30 +738,46 @@ export class DivaSongEngine {
   updateSpatial(dt, distanceToDiva) {
     if (!this.isPlaying) {
       this.vocalEnergy = Math.max(0, this.vocalEnergy - dt * 2.5);
-      return { vocalEnergy: this.vocalEnergy, beatPhase: 0, beatCount: 0, trackId: this.trackId };
+      this.bassEnergy = Math.max(0, this.bassEnergy - dt * 3.0);
+      return {
+        vocalEnergy: this.vocalEnergy,
+        bassEnergy: this.bassEnergy,
+        beatPhase: 0,
+        beatCount: 0,
+        trackId: this.trackId
+      };
     }
 
     this.beatClock += dt * (this.bpm / 60);
 
     if (this.masterGain && this.ctx && !this.muted) {
-      const distGain = 0.28 + 0.34 * Math.exp(-distanceToDiva / 560);
+      const distGain = 0.3 + 0.36 * Math.exp(-distanceToDiva / 580);
       this.masterGain.gain.setTargetAtTime(distGain, this.ctx.currentTime, 0.15);
     }
 
     if (this.usingRealAudio && this.analyser && this.fftData) {
-      // Live FFT frequency-energy extraction from real human vocal track (mid/high vocal band + bass kick!)
+      // Live FFT extraction: low-end bass punch (bins 0..7) + mid/high vocal energy (bins 8..46)!
       this.analyser.getByteFrequencyData(this.fftData);
-      let sum = 0;
-      for (let i = 2; i < 42; i++) sum += this.fftData[i];
-      const norm = Math.min(1, (sum / (40 * 165)) * 1.35);
-      this.vocalEnergy += (Math.max(0.25, norm) - this.vocalEnergy) * Math.min(1, dt * 12);
+      let bassSum = 0;
+      for (let i = 0; i < 8; i++) bassSum += this.fftData[i];
+      const rawBass = Math.min(1, (bassSum / (8 * 200)) * 1.35);
+
+      let midSum = 0;
+      for (let i = 8; i < 46; i++) midSum += this.fftData[i];
+      const rawVocal = Math.min(1, (midSum / (38 * 155)) * 1.45);
+
+      this.bassEnergy += (Math.max(0.18, rawBass) - this.bassEnergy) * Math.min(1, dt * 16);
+      this.vocalEnergy += (Math.max(0.25, rawVocal) - this.vocalEnergy) * Math.min(1, dt * 12);
     } else {
       this.targetVocalEnergy = Math.max(0.32, this.targetVocalEnergy - dt * 0.24);
       this.vocalEnergy += (this.targetVocalEnergy - this.vocalEnergy) * Math.min(1, dt * 7);
+      const pulse = Math.pow(1 - (this.beatClock % 1), 2.5);
+      this.bassEnergy += (pulse * 0.85 - this.bassEnergy) * Math.min(1, dt * 10);
     }
 
     return {
       vocalEnergy: this.vocalEnergy,
+      bassEnergy: this.bassEnergy,
       beatPhase: this.beatClock % 1,
       beatCount: this.beatClock,
       trackId: this.trackId

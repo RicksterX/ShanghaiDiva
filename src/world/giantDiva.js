@@ -70,6 +70,35 @@ function createOutfitTexture(style = 'opera') {
       ctx.arc(px, py, 2.2, 0, Math.PI * 2);
       ctx.fill();
     }
+  } else if (style === 'wuniang') {
+    // Exotic Persian-Meets-Cyber-Rave Ultraviolet, Hot-Magenta & Gold Jewel-Scale Fabric!
+    const grad = ctx.createLinearGradient(0, 0, 512, 512);
+    grad.addColorStop(0, '#7209b7');
+    grad.addColorStop(0.35, '#f72585');
+    grad.addColorStop(0.7, '#4361ee');
+    grad.addColorStop(1, '#ffbe0b');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Ornate golden diamond-mesh & jewel-coin belly-dance embroidery
+    ctx.strokeStyle = 'rgba(255, 224, 110, 0.85)';
+    ctx.lineWidth = 3.5;
+    for (let i = -512; i < 1024; i += 44) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i + 512, 512);
+      ctx.moveTo(i + 512, 0);
+      ctx.lineTo(i, 512);
+      ctx.stroke();
+    }
+    for (let y = 22; y < 512; y += 44) {
+      for (let x = 22; x < 512; x += 44) {
+        ctx.fillStyle = (x + y) % 88 === 0 ? '#38f9ff' : '#ffe46b';
+        ctx.beginPath();
+        ctx.arc(x, y, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
   } else {
     // Guofeng Imperial Vermilion-Red, Obsidian & Gold Phoenix-Cloud Brocade!
     const grad = ctx.createLinearGradient(0, 0, 0, 512);
@@ -195,6 +224,7 @@ export function buildGiantDiva(scene) {
   const discoTex = createOutfitTexture('disco');
   const jazzTex = createOutfitTexture('jazz');
   const guofengTex = createOutfitTexture('guofeng');
+  const wuniangTex = createOutfitTexture('wuniang');
 
   const gownMat = new THREE.MeshStandardMaterial({
     map: sequinTex,
@@ -229,6 +259,31 @@ export function buildGiantDiva(scene) {
     emissiveIntensity: 0.72,
     roughness: 0.32,
     metalness: 0.55,
+    side: THREE.DoubleSide
+  });
+  const wuniangMat = new THREE.MeshStandardMaterial({
+    map: wuniangTex,
+    emissiveMap: wuniangTex,
+    emissive: new THREE.Color(0xff32c8),
+    emissiveIntensity: 0.78,
+    roughness: 0.24,
+    metalness: 0.78,
+    side: THREE.DoubleSide
+  });
+  const wuniangSilkMat = new THREE.MeshStandardMaterial({
+    color: 0xff38c8,
+    emissive: 0xb81ee6,
+    emissiveIntensity: 0.85,
+    roughness: 0.22,
+    transparent: true,
+    opacity: 0.78,
+    side: THREE.DoubleSide
+  });
+  const ribbonMat = new THREE.MeshStandardMaterial({
+    color: 0xffe468,
+    emissive: 0xff28c8,
+    emissiveIntensity: 1.45,
+    roughness: 0.18,
     side: THREE.DoubleSide
   });
   const jadeSilkMat = new THREE.MeshStandardMaterial({
@@ -284,7 +339,7 @@ export function buildGiantDiva(scene) {
   });
 
   // Track all toggleable outfit groups by trackId so switching songs transforms her ENTIRE look!
-  const outfitParts = { opera: [], disco: [], jazz: [], guofeng: [] };
+  const outfitParts = { opera: [], disco: [], jazz: [], guofeng: [], wuniang: [] };
   function registerOutfitPart(styleId, obj) {
     obj.visible = styleId === 'opera';
     outfitParts[styleId].push(obj);
@@ -331,6 +386,16 @@ export function buildGiantDiva(scene) {
     bootRing.position.y = -50;
     discoBoot.add(bootShaft, bootRing);
     hip.add(registerOutfitPart('disco', discoBoot));
+
+    // Wuniang Exclusive: Glowing Neon-Gold & Ultraviolet Dancer Ankle Cuffs!
+    const wnAnkle = new THREE.Group();
+    for (const ay of [-82, -88]) {
+      const cuff = new THREE.Mesh(new THREE.TorusGeometry(4.2, 0.75, 8, 20), ribbonMat);
+      cuff.rotation.x = Math.PI / 2;
+      cuff.position.y = ay;
+      wnAnkle.add(cuff);
+    }
+    hip.add(registerOutfitPart('wuniang', wnAnkle));
 
     return hip;
   }
@@ -496,6 +561,61 @@ export function buildGiantDiva(scene) {
   piboArc.rotation.z = -Math.PI * 0.09;
   guofengOutfit.add(piboArc);
 
+  // --- OUTFIT 5: 💃 WUNIANG (舞娘) — Exotic Neon Belly-Dance Crop Top, Gold Coin Belt & Swirling Sheer Skirt! ---
+  const wuniangOutfit = registerOutfitPart('wuniang', new THREE.Group());
+  torsoGroup.add(wuniangOutfit);
+
+  // Sculpted Bare Midriff Belly + Sparkling Bejeweled Violet-Gold Halter Crop Top!
+  const wnMidriff = new THREE.Mesh(new THREE.CylinderGeometry(12.2, 14.5, 22, 20), skinMat);
+  wnMidriff.position.y = 11;
+  wnMidriff.scale.set(1.04, 1, 0.78);
+  wuniangOutfit.add(wnMidriff);
+
+  const wnCropTop = new THREE.Mesh(new THREE.CylinderGeometry(17.6, 13.0, 28, 24), wuniangMat);
+  wnCropTop.position.y = 39;
+  wnCropTop.scale.set(1.08, 1, 0.8);
+  wuniangOutfit.add(wnCropTop);
+
+  // Exotic Golden Belly-Chain & Jangling Coin Hip-Scarf Belt!
+  const bellyChain = new THREE.Mesh(new THREE.TorusGeometry(13.0, 0.9, 8, 32), goldMat);
+  bellyChain.rotation.x = Math.PI / 2;
+  bellyChain.position.y = 14;
+  wuniangOutfit.add(bellyChain);
+
+  const coinBelt = new THREE.Mesh(new THREE.TorusGeometry(15.6, 2.2, 10, 36), goldMat);
+  coinBelt.rotation.x = Math.PI / 2;
+  coinBelt.position.y = 1;
+  wuniangOutfit.add(coinBelt);
+  for (let ci = 0; ci < 16; ci++) {
+    const a = (ci / 16) * Math.PI * 2;
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(2.0, 0), ci % 2 === 0 ? cyanNeonMat : goldMat);
+    gem.position.set(Math.cos(a) * 16.5, -2.8, Math.sin(a) * 16.5);
+    wuniangOutfit.add(gem);
+  }
+
+  // Dramatic Layered Swirling Translucent Neon-Silk Dancer Skirt (flares open in front!)
+  const wnSkirtOuter = new THREE.Mesh(
+    new THREE.CylinderGeometry(15.2, 46, 76, 32, 1, true, Math.PI * 0.3, Math.PI * 1.4),
+    wuniangSilkMat
+  );
+  wnSkirtOuter.position.y = -38;
+  wnSkirtOuter.rotation.y = Math.PI;
+  wuniangOutfit.add(wnSkirtOuter);
+
+  const wnSkirtInner = new THREE.Mesh(
+    new THREE.CylinderGeometry(15.5, 32, 42, 28, 1, true),
+    wuniangMat
+  );
+  wnSkirtInner.position.y = -19;
+  wuniangOutfit.add(wnSkirtInner);
+
+  // Glowing Neon Shoulder Armlets & Back Dance Halo Wings!
+  for (const side of [-1, 1]) {
+    const shGem = new THREE.Mesh(new THREE.OctahedronGeometry(5.5, 0), cyanNeonMat);
+    shGem.position.set(side * 20, 52, 0);
+    wuniangOutfit.add(shGem);
+  }
+
   // Neck (shared across all outfits)
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(5.6, 6.8, 16, 16), skinMat);
   neck.position.set(0, 62, 0);
@@ -652,6 +772,26 @@ export function buildGiantDiva(scene) {
   }
   headGroup.add(gfHead);
 
+  // 5. WUNIANG HEADPIECE: Exotic Persian Bejeweled Golden Forehead Chain & Glowing Neon Star Crown!
+  const wnHead = registerOutfitPart('wuniang', new THREE.Group());
+  const wnBand = new THREE.Mesh(new THREE.TorusGeometry(16.6, 1.15, 8, 36), goldMat);
+  wnBand.rotation.x = Math.PI / 2 + 0.14;
+  wnBand.position.set(0, 13.5, 2.5);
+  wnHead.add(wnBand);
+  // Central glowing turquoise forehead teardrop jewel (波斯眉心蓝宝石!)
+  const bindiGem = new THREE.Mesh(new THREE.OctahedronGeometry(3.2, 0), cyanNeonMat);
+  bindiGem.position.set(0, 12.2, 18.8);
+  wnHead.add(bindiGem);
+  // Sweeping neon-violet starburst crown plumes behind her head
+  for (let i = -3; i <= 3; i++) {
+    const a = i * 0.34;
+    const ray = new THREE.Mesh(new THREE.ConeGeometry(2.2, 18 - Math.abs(i) * 2.2, 4), i % 2 === 0 ? ribbonMat : cyanNeonMat);
+    ray.position.set(Math.sin(a) * 16, 22 + Math.cos(a) * 7, -4);
+    ray.rotation.z = -a;
+    wnHead.add(ray);
+  }
+  headGroup.add(wnHead);
+
   // =========================================================================
   // 4. ANIMATED ARMS & SPARKLING STAGE MICROPHONE
   // =========================================================================
@@ -727,6 +867,23 @@ export function buildGiantDiva(scene) {
   rSleeveTrail.position.set(-4, -36, 26);
   rWaterSleeve.add(rSleeveMain, rSleeveTrail);
   rightShoulder.add(registerOutfitPart('guofeng', rWaterSleeve));
+
+  // Wuniang Exclusive: THE ICONIC 《舞娘》 SWIRLING 3D GLOWING GYMNASTICS RIBBON (发光彩带舞丝带!)
+  const wuniangRibbonGroup = new THREE.Group();
+  wuniangRibbonGroup.position.set(-30, -40, 26);
+  const ribPts = [];
+  for (let ri = 0; ri <= 36; ri++) {
+    const u = ri / 36;
+    const ang = u * Math.PI * 4.5;
+    const rad = 6 + u * 34;
+    ribPts.push(new THREE.Vector3(Math.cos(ang) * rad - u * 18, Math.sin(u * Math.PI * 2.5) * 18 - u * 36, Math.sin(ang) * rad));
+  }
+  const ribCurve = new THREE.CatmullRomCurve3(ribPts);
+  const ribMesh = new THREE.Mesh(new THREE.TubeGeometry(ribCurve, 48, 2.2, 6, false), ribbonMat);
+  const ribWand = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 16, 8), goldMat);
+  ribWand.rotation.z = -0.6;
+  wuniangRibbonGroup.add(ribWand, ribMesh);
+  leftShoulder.add(registerOutfitPart('wuniang', wuniangRibbonGroup));
 
   // Magical Costume Quick-Change Sparkle Burst Ring!
   const burstRingMat = new THREE.MeshBasicMaterial({
@@ -925,6 +1082,7 @@ export function buildGiantDiva(scene) {
       if (!active) return;
 
       const vocalEnergy = typeof perfState === 'number' ? perfState : (perfState.vocalEnergy ?? 0.5);
+      const bassEnergy = perfState.bassEnergy ?? vocalEnergy;
       const beatPhase = perfState.beatPhase ?? ((time * 1.5) % 1);
       const beatCount = perfState.beatCount ?? (time * 1.5);
       const trackId = perfState.trackId ?? 'opera';
@@ -943,10 +1101,15 @@ export function buildGiantDiva(scene) {
       } else {
         burstRingMat.opacity = 0;
       }
-      // Spin Disco Mirrorball Crown when in Disco mode!
+      // Spin Disco Mirrorball Crown & Wuniang Neon Gymnastics Ribbon!
       if (trackId === 'disco') {
         mirrorBallCrown.rotation.y += dt * 2.8;
         discoHalo.rotation.z = time * 1.6;
+      } else if (trackId === 'wuniang') {
+        wuniangRibbonGroup.rotation.y += dt * (4.2 + bassEnergy * 3.5);
+        wuniangRibbonGroup.rotation.z = Math.sin(time * 5.2) * 0.55;
+        ribbonMat.emissive.setHSL((time * 0.45) % 1, 0.96, 0.56);
+        wuniangSilkMat.emissive.setHSL((time * 0.35 + 0.5) % 1, 0.92, 0.52);
       }
 
       // Smoothly transition stage spotlights, ring & gown glow to active song genre palette!
@@ -1101,6 +1264,36 @@ export function buildGiantDiva(scene) {
         headX = -0.05 + wave2 * 0.12;
         headY = wave * 0.32;
         headZ = -wave2 * 0.1;
+      } else if (trackId === 'wuniang') {
+        // 💃 WUNIANG (舞娘): "旋转、跳跃、我闭着眼！" — High-energy rhythmic leaps, continuous pirouette spins & ribbon twirling!
+        const bar4 = (beatCount % 4) / 4;
+        // Dramatic rhythmic 360° pirouette spin every 4 beats + soaring leap on bass drops!
+        if (bar4 > 0.52) {
+          const spT = (bar4 - 0.52) / 0.48;
+          spinY = (spT * spT * (3 - 2 * spT)) * Math.PI * 2;
+        }
+
+        const leap = Math.pow(Math.max(0, Math.sin(beatRad)), 2) * (10 + bassEnergy * 18);
+        const hipShake = Math.sin(beatRad * 2);
+        lLegX = Math.sin(beatRad) * 0.55;
+        rLegX = -Math.sin(beatRad) * 0.55;
+
+        // Soaring athletic jump + sexy belly-dance hip roll!
+        torsoY = 107 + leap;
+        torsoRotY = hipShake * 0.36;
+        torsoRotZ = Math.sin(beatRad) * 0.18;
+        torsoRotX = -0.06 + bassEnergy * 0.1;
+        skirtRotZ = -hipShake * 0.28;
+
+        // Left arm whips the giant glowing gymnastics ribbon in huge overhead figure-8 circles!
+        lArmZ = -1.25 + Math.sin(time * 5.0) * 0.55;
+        lArmX = -0.5 + Math.cos(time * 5.0) * 0.55;
+        rArmX = -0.15 - vocalEnergy * 0.25;
+        rArmZ = hipShake * 0.18;
+
+        headX = -0.06 + bassEnergy * 0.12;
+        headY = Math.sin(beatRad) * 0.24;
+        headZ = -Math.sin(beatRad) * 0.16;
       }
 
       // =====================================================================

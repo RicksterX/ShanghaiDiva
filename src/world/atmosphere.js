@@ -186,6 +186,37 @@ export function buildAtmosphere(scene, renderer) {
   });
   scene.add(beamGroup);
 
+  // 3B. CITY-WIDE NIGHTCLUB RAVE LASER BEAMS (Activated during 《舞娘》 Citywide Rave Show!)
+  const raveLaserGroup = new THREE.Group();
+  raveLaserGroup.visible = false;
+  const laserGeo = new THREE.ConeGeometry(12, 560, 12, 1, true);
+  laserGeo.translate(0, 280, 0);
+  const laserSpecs = [
+    { x: 255, z: -115, y: 120, hueOff: 0.0 },
+    { x: 430, z: 95, y: 180, hueOff: 0.14 },
+    { x: 485, z: -15, y: 180, hueOff: 0.28 },
+    { x: 390, z: -55, y: 160, hueOff: 0.42 },
+    { x: 205, z: 34, y: 130, hueOff: 0.56 },
+    { x: -206, z: -42, y: 65, hueOff: 0.7 },
+    { x: -206, z: 96, y: 65, hueOff: 0.84 },
+    { x: -355, z: 82, y: 165, hueOff: 0.92 }
+  ];
+  const raveLasers = laserSpecs.map((ls, idx) => {
+    const lMat = new THREE.MeshBasicMaterial({
+      color: 0xff28c8,
+      transparent: true,
+      opacity: 0.14,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    const m = new THREE.Mesh(laserGeo, lMat);
+    m.position.set(ls.x, ls.y, ls.z);
+    raveLaserGroup.add(m);
+    return { mesh: m, mat: lMat, hueOff: ls.hueOff, phase: idx * 1.1 };
+  });
+  scene.add(raveLaserGroup);
+
   // 4. Toggleable Animated Neon Rain Particles
   const rainCount = 3200;
   const rainPos = new Float32Array(rainCount * 3);
@@ -276,9 +307,11 @@ export function buildAtmosphere(scene, renderer) {
     isRainEnabled() {
       return rainEnabled;
     },
-    update(dt, time, cameraPos) {
+    update(dt, time, cameraPos, raveState = null) {
       rainFactor = THREE.MathUtils.lerp(rainFactor, rainEnabled ? 1 : 0, Math.min(1, dt * 3));
       const { elev, nightFactor } = evalTimeOfDay(currentHour);
+      const raveOn = Boolean(raveState && raveState.active);
+      const bass = raveState?.bass ?? 0.5;
 
       // Refresh PBR sky reflection map for gleaming skyscraper glass walls
       refreshSkyEnvironment(zenithCol, horizonCol, sunCol, nightFactor);
@@ -303,20 +336,41 @@ export function buildAtmosphere(scene, renderer) {
       hemiLight.groundColor.set(nightFactor > 0.5 ? 0x161d2e : 0x3b414c);
       hemiLight.intensity = THREE.MathUtils.lerp(0.88, 0.48, nightFactor);
 
-      bundGlow.intensity = nightFactor * 1.6;
-      lujiazuiGlow.intensity = nightFactor * 1.8;
+      if (raveOn) {
+        // Nightclub neon wash across Pudong & Puxi!
+        bundGlow.color.setHSL((time * 0.32) % 1, 0.95, 0.55);
+        lujiazuiGlow.color.setHSL((time * 0.32 + 0.5) % 1, 0.95, 0.55);
+        bundGlow.intensity = 2.6 + bass * 2.4;
+        lujiazuiGlow.intensity = 2.8 + bass * 2.6;
+      } else {
+        bundGlow.color.setHex(0xffb454);
+        lujiazuiGlow.color.setHex(0x38d8ff);
+        bundGlow.intensity = nightFactor * 1.6;
+        lujiazuiGlow.intensity = nightFactor * 1.8;
+      }
 
       // Fog sync — seamless urban horizon blend
       fog.color.copy(horizonCol);
       fog.density = THREE.MathUtils.lerp(0.00056, 0.00072, nightFactor) + rainFactor * 0.00048;
 
       // Searchlights at night
-      beamGroup.visible = nightFactor > 0.35;
+      beamGroup.visible = nightFactor > 0.35 && !raveOn;
       if (beamGroup.visible) {
         beamMat.opacity = 0.055 * nightFactor;
         for (const b of beams) {
           b.mesh.rotation.x = Math.sin(time * 0.45 + b.phase) * 0.36;
           b.mesh.rotation.z = Math.cos(time * 0.38 + b.phase) * 0.32;
+        }
+      }
+
+      // Sweeping Multi-Color Club Laser Beams during 《舞娘》 Citywide Rave!
+      raveLaserGroup.visible = raveOn;
+      if (raveOn) {
+        for (const rl of raveLasers) {
+          rl.mat.color.setHSL((time * 0.38 + rl.hueOff) % 1, 0.98, 0.55);
+          rl.mat.opacity = 0.08 + bass * 0.14;
+          rl.mesh.rotation.x = Math.sin(time * 1.85 + rl.phase) * 0.58;
+          rl.mesh.rotation.z = Math.cos(time * 1.65 + rl.phase) * 0.54;
         }
       }
 

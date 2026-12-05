@@ -86,12 +86,24 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   elapsed += dt;
 
-  // Update dynamic sky, lighting, rain & get night/rain factors
-  const { nightFactor, rainFactor } = atmosphere.update(dt, elapsed, camera.position);
+  // Update Giant Superstar Diva song FFT first so city-wide 《舞娘》 rave light show syncs to exact bass drops!
+  const distToDiva = giantDiva.isActive() ? camera.position.distanceTo(giantDiva.getPosition()) : 9999;
+  const perfState = divaSong.updateSpatial(dt, distToDiva);
+  const raveState = {
+    active: giantDiva.isActive() && perfState.trackId === 'wuniang',
+    bass: perfState.bassEnergy ?? 0.5,
+    vocal: perfState.vocalEnergy ?? 0.5
+  };
 
-  // Subtle HDR bloom scaling: luminous Shanghai neon at night, crisp natural glare by day
-  bloomPass.strength = THREE.MathUtils.lerp(0.16, 0.58, nightFactor) + rainFactor * 0.14;
-  bloomPass.threshold = THREE.MathUtils.lerp(0.88, 0.68, nightFactor);
+  // Update dynamic sky, lighting, rain & get night/rain factors
+  const { nightFactor, rainFactor } = atmosphere.update(dt, elapsed, camera.position, raveState);
+
+  // Balanced HDR bloom: vivid electric nightclub colors without white washout on peak drops!
+  bloomPass.strength =
+    THREE.MathUtils.lerp(0.16, 0.56, nightFactor) +
+    rainFactor * 0.14 +
+    (raveState.active ? 0.06 + raveState.bass * 0.11 : 0);
+  bloomPass.threshold = raveState.active ? 0.72 : THREE.MathUtils.lerp(0.88, 0.68, nightFactor);
 
   // Update world systems
   terrain.update(
@@ -100,18 +112,16 @@ function animate() {
     atmosphere.sunCol,
     atmosphere.horizonCol,
     atmosphere.zenithCol,
-    nightFactor,
+    raveState.active ? Math.max(nightFactor, 0.92) : nightFactor,
     rainFactor
   );
   roads.update(nightFactor, rainFactor, elapsed);
   streetProps.update(nightFactor);
-  landmarks.update(elapsed, nightFactor);
-  buildings.update(nightFactor);
+  landmarks.update(elapsed, nightFactor, raveState);
+  buildings.update(nightFactor, elapsed, raveState);
   traffic.update(dt, elapsed, nightFactor);
 
-  // Update Giant Superstar Diva, her multi-genre song, dance choreography & eye-contact with helicopter!
-  const distToDiva = giantDiva.isActive() ? camera.position.distanceTo(giantDiva.getPosition()) : 9999;
-  const perfState = divaSong.updateSpatial(dt, distToDiva);
+  // Update Giant Superstar Diva dance choreography & eye-contact with helicopter!
   giantDiva.update(dt, elapsed, perfState, {
     pos: controller.position,
     isHeli: controller.mode === 'heli',

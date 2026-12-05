@@ -235,7 +235,10 @@ export function setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaS
 
   for (const tr of DIVA_TRACKS) {
     const btn = document.createElement('button');
-    btn.className = 'diva-track-btn' + (tr.id === divaSong.trackId ? ' active' : '');
+    btn.className =
+      'diva-track-btn' +
+      (tr.featured ? ' featured' : '') +
+      (tr.id === divaSong.trackId ? ' active' : '');
     btn.dataset.track = tr.id;
     btn.textContent = tr.shortLabel;
     btn.title = tr.genre;
