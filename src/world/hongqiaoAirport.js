@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GROUND_Y, HONGQIAO_AIRPORT, registerCollider } from './config.js';
+import { createRealisticHuman } from './humanFactory.js';
 
 // High-resolution realistic asphalt runway texture with threshold piano keys, numbers & touchdown marks
 function createRunwayTexture(southNum = '36R', northNum = '18L') {
@@ -424,39 +425,482 @@ export function buildHongqiaoAirport(scene, soundEngine) {
   }
 
   // =========================================================================
-  // 3. SHANGHAI HONGQIAO TERMINAL 2 (虹桥T2航站楼) + 6 JETWAYS + 观机平台!
+  // 3. SHANGHAI HONGQIAO TERMINAL 2 (虹桥T2航站楼 — 参考图实景出发层入口 + 香格里拉翼楼 + 11,200㎡ 可自由探索5大功能区!)
   // =========================================================================
   const termWallMat = new THREE.MeshStandardMaterial({
     color: 0xc8d8eb,
     emissive: 0xffe4a8,
-    emissiveIntensity: 0.35,
+    emissiveIntensity: 0.25,
     roughness: 0.25,
     metalness: 0.65
   });
   const roofSilverMat = new THREE.MeshStandardMaterial({
     color: 0xe6ecf4,
-    roughness: 0.35,
-    metalness: 0.72
+    roughness: 0.32,
+    metalness: 0.74
   });
+  const darkAluminumMat = new THREE.MeshStandardMaterial({ color: 0x2a303c, roughness: 0.35, metalness: 0.78 });
   const concreteMat = new THREE.MeshStandardMaterial({ color: 0x9aa3b0, roughness: 0.72 });
+  const t2ClearGlassMat = new THREE.MeshStandardMaterial({
+    color: 0xd8f0ff,
+    transparent: true,
+    opacity: 0.16,
+    roughness: 0.08,
+    metalness: 0.35,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  const t2WarmGlowMat = new THREE.MeshBasicMaterial({ color: 0xffebb8 });
+  const t2CyanGlowMat = new THREE.MeshBasicMaterial({ color: 0x38e8ff });
+  const t2GreenMat = new THREE.MeshStandardMaterial({ color: 0x168048, roughness: 0.35 });
+  const t2GoldMat = new THREE.MeshStandardMaterial({ color: 0xd9a855, roughness: 0.3, metalness: 0.72 });
+  const t2FloorMat = new THREE.MeshStandardMaterial({ color: 0xe6e8ec, roughness: 0.22, metalness: 0.14 });
+  const t2DeskMat = new THREE.MeshStandardMaterial({ color: 0xf4f6f9, roughness: 0.28, metalness: 0.12 });
+  const t2NavyMat = new THREE.MeshStandardMaterial({ color: 0x152745, roughness: 0.38, metalness: 0.25 });
 
-  // Main T2 Terminal Glass Concourse Body
-  const t2Body = new THREE.Mesh(new THREE.BoxGeometry(58, 22, 310), termWallMat);
-  t2Body.position.set(terminalX, GROUND_Y + 11, cz);
-  t2Body.castShadow = true;
-  t2Body.receiveShadow = true;
-  group.add(t2Body);
-  registerCollider(terminalX, cz, 30, 156, 28, GROUND_Y);
+  const tBounds = HONGQIAO_AIRPORT.terminal; // minX:-1134, maxX:-1054 (80m wide!), minZ:150, maxZ:290 (140m long!), depY:8m, h:24m
+  const tW = tBounds.maxX - tBounds.minX; // 80m
+  const tD = tBounds.maxZ - tBounds.minZ; // 140m
+  const depY = tBounds.depY;              // 8.0m (2F Departures elevation!)
+  const tH = tBounds.height;              // 24.0m total height (1F: 0..8m, 2F: 8..24m)
+  const depH = tH - depY;                 // 16.0m soaring 2F departure ceiling!
+  const tMidX = (tBounds.minX + tBounds.maxX) * 0.5; // -1094
+  const tMidZ = (tBounds.minZ + tBounds.maxZ) * 0.5; // 220
 
-  // Iconic Hongqiao T2 Undulating Silver Wave Roof Canopies (5 sweeping aerodynamic arches!)
+  // Helper to add a crisp airport signboard
+  function addT2Sign(x, y, z, w, h, rotY, title, sub, bg = '#0e1d36', accent = '#38e8ff') {
+    const tex = createAirportSignTexture(title, sub, bg, accent);
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })
+    );
+    m.position.set(x, GROUND_Y + y, z);
+    m.rotation.y = rotY;
+    group.add(m);
+    return m;
+  }
+
+  // Solid North (z in [65..150]) & South (z in [290..375]) Closed Concourse Wings preserving 310m T2 silhouette!
+  for (const wingZ of [107.5, 332.5]) {
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(tW, tH + 2, 85), termWallMat);
+    wing.position.set(tMidX, GROUND_Y + (tH + 2) * 0.5, wingZ);
+    wing.castShadow = true;
+    wing.receiveShadow = true;
+    group.add(wing);
+    registerCollider(tMidX, wingZ, tW * 0.5, 42.5, tH + 4, GROUND_Y);
+  }
+
+  // --- 3A) REFERENCE-MATCHED 2F ELEVATED DEPARTURE VIADUCT, CURVED CANOPY & SHANGRI-LA WING + 1F ARRIVAL CURB! ---
+  // 1) Iconic "SHANGRI-LA" Airport Hotel L-Wing rising behind the North-East departure plaza (exact match to photo!)
+  const hotelMat = new THREE.MeshStandardMaterial({ color: 0xe6e4de, roughness: 0.48, metalness: 0.14 });
+  const hotelWinMat = new THREE.MeshStandardMaterial({
+    color: 0x3b4858,
+    emissive: 0xffcc7a,
+    emissiveIntensity: 0.72,
+    roughness: 0.18,
+    metalness: 0.65
+  });
+  const shangriBase = new THREE.Mesh(new THREE.BoxGeometry(44, 12, 62), darkAluminumMat);
+  shangriBase.position.set(-1032, GROUND_Y + 6, 114);
+  const shangriUpper = new THREE.Mesh(new THREE.BoxGeometry(42, 22, 60), hotelMat);
+  shangriUpper.position.set(-1032, GROUND_Y + 23, 114);
+  const shangriWinE = new THREE.Mesh(new THREE.BoxGeometry(0.4, 18, 56), hotelWinMat);
+  shangriWinE.position.set(-1010.9, GROUND_Y + 23, 114);
+  const shangriWinS = new THREE.Mesh(new THREE.BoxGeometry(38, 18, 0.4), hotelWinMat);
+  shangriWinS.position.set(-1032, GROUND_Y + 23, 144.1);
+  const shangriRoofTrim = new THREE.Mesh(new THREE.BoxGeometry(43, 0.6, 61), t2WarmGlowMat);
+  shangriRoofTrim.position.set(-1032, GROUND_Y + 34.2, 114);
+  group.add(shangriBase, shangriUpper, shangriWinE, shangriWinS, shangriRoofTrim);
+  registerCollider(-1032, 114, 22, 31, 35, GROUND_Y);
+  addT2Sign(-1032, 31.8, 144.6, 18, 3.2, 0, 'SHANGRI-LA', '上海虹桥机场香格里拉 · TRADERS', '#1e1b18', '#f2c96b');
+  addT2Sign(-1010.4, 31.8, 128, 18, 3.2, Math.PI * 0.5, 'SHANGRI-LA', 'HONGQIAO AIRPORT', '#1e1b18', '#f2c96b');
+
+  // 2) Ground-Level 1F Arrival Pick-Up Roadway & Curb (underneath the 2F Elevated Viaduct!)
+  const asphaltMat = new THREE.MeshStandardMaterial({ color: 0x262a34, roughness: 0.82 });
+  const arrRoad = new THREE.Mesh(new THREE.BoxGeometry(48, 0.16, 175), asphaltMat);
+  arrRoad.position.set(-1031, GROUND_Y + 0.08, tMidZ);
+  const arrCurb = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.22, 150), concreteMat);
+  arrCurb.position.set(-1048.8, GROUND_Y + 0.11, tMidZ);
+  group.add(arrRoad, arrCurb);
+  addT2Sign(-1044.2, 4.4, 220, 9.0, 2.0, Math.PI * 0.5, '1F 到达层 · ARRIVALS', '行李提取大厅 · 网约车 / 出租车上客区', '#0e2848', '#38e8ff');
+
+  // 3) Elevated 2F Departure Viaduct Deck (y = +8.0m) + Concrete Support Piers + South/North Drivable Ramps!
+  const viaductDeck = new THREE.Mesh(new THREE.BoxGeometry(46, 0.65, 160), asphaltMat);
+  viaductDeck.position.set(-1031, GROUND_Y + depY - 0.32, tMidZ);
+  const viaductRailE = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.15, 160), concreteMat);
+  viaductRailE.position.set(-1008.2, GROUND_Y + depY + 0.55, tMidZ);
+  const depCurb = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.24, 150), concreteMat);
+  depCurb.position.set(-1048.8, GROUND_Y + depY + 0.12, tMidZ);
+  group.add(viaductDeck, viaductRailE, depCurb);
+
+  // Concrete Viaduct Support Columns supporting the 2F Elevated Departure Roadway!
+  for (let zp = 148; zp <= 292; zp += 24) {
+    for (const xp of [-1038, -1014]) {
+      const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.78, depY - 0.3, 10), concreteMat);
+      pier.position.set(xp, GROUND_Y + (depY - 0.3) * 0.5, zp);
+      group.add(pier);
+    }
+  }
+  // Sloped Drivable & Walkable South Approach Ramp (z: 380 -> 300) & North Exit Ramp (z: 140 -> 60)!
+  const rampLen = Math.hypot(80, depY);
+  const rampAng = Math.atan2(depY, 80);
+  const southRamp = new THREE.Mesh(new THREE.BoxGeometry(36, 0.6, rampLen), asphaltMat);
+  southRamp.position.set(-1026, GROUND_Y + depY * 0.5 - 0.28, 340);
+  southRamp.rotation.x = rampAng;
+  const northRamp = new THREE.Mesh(new THREE.BoxGeometry(36, 0.6, rampLen), asphaltMat);
+  northRamp.position.set(-1026, GROUND_Y + depY * 0.5 - 0.28, 100);
+  northRamp.rotation.x = -rampAng;
+  group.add(southRamp, northRamp);
+
+  // Iconic yellow-and-white painted airport departure curb edge + lane dashes on 2F Viaduct!
+  for (let czCurb = 152; czCurb <= 288; czCurb += 3.2) {
+    const dash = new THREE.Mesh(
+      new THREE.BoxGeometry(0.45, 0.06, 1.8),
+      new THREE.MeshBasicMaterial({ color: Math.floor(czCurb / 3.2) % 2 === 0 ? 0xffbe24 : 0xf4f6fa })
+    );
+    dash.position.set(-1043.6, GROUND_Y + depY + 0.25, czCurb);
+    group.add(dash);
+  }
+  for (let lzRoad = 148; lzRoad <= 292; lzRoad += 7.5) {
+    const lane = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.04, 3.6), new THREE.MeshBasicMaterial({ color: 0xeff3f8 }));
+    lane.position.set(-1031, GROUND_Y + depY + 0.05, lzRoad);
+    group.add(lane);
+  }
+  // Sweeping metallic wave departure canopy overarching the 2F sidewalk & drop-off lanes!
+  const canopyRoof = new THREE.Mesh(new THREE.BoxGeometry(20.5, 0.55, 146), roofSilverMat);
+  canopyRoof.position.set(-1044.5, GROUND_Y + depY + 7.6, tMidZ);
+  canopyRoof.rotation.z = -0.06;
+  const canopyFascia = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.05, 146), darkAluminumMat);
+  canopyFascia.position.set(-1034.4, GROUND_Y + depY + 8.2, tMidZ);
+  group.add(canopyRoof, canopyFascia);
+
+  // Sleek steel canopy columns + under-canopy warm downlights + Rows of Luggage Trolleys on 2F Departure Curb!
+  for (let zCol = 158; zCol <= 282; zCol += 15.5) {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 7.6, 10), darkAluminumMat);
+    col.position.set(-1044.8, GROUND_Y + depY + 3.8, zCol);
+    const downLight = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.08, 12), t2WarmGlowMat);
+    downLight.position.set(-1046.5, GROUND_Y + depY + 7.3, zCol);
+    group.add(col, downLight);
+  }
+  for (const tzStart of [164, 212, 266]) {
+    for (let ti = 0; ti < 5; ti++) {
+      const tzT = tzStart + ti * 1.45;
+      const tFrame = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.14, 0.58), roofSilverMat);
+      tFrame.position.set(-1044.8, GROUND_Y + depY + 0.42, tzT);
+      const tHandle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.92, 0.56), darkAluminumMat);
+      tHandle.position.set(-1044.4, GROUND_Y + depY + 0.72, tzT);
+      group.add(tFrame, tHandle);
+    }
+  }
+  // Iconic Green Numbered 2F Departure Gate Signs: "5 · 2号航站楼出发(北)" & "3 · 2号航站楼出发" + "SHANGRI-LA / TRADERS"!
+  addT2Sign(-1044.2, depY + 5.1, 192, 7.4, 2.1, Math.PI * 0.5, '5  2号航站楼出发 (北)', 'TERMINAL 2 DEPARTURES · 2F', '#146b3a', '#ffffff');
+  addT2Sign(-1044.2, depY + 5.1, 248, 7.4, 2.1, Math.PI * 0.5, '3  2号航站楼出发', 'TERMINAL 2 DEPARTURES · 2F', '#146b3a', '#ffffff');
+  addT2Sign(-1044.2, depY + 5.0, 178, 6.2, 2.0, Math.PI * 0.5, 'SHANGRI-LA · TRADERS', '上海虹桥机场香格里拉 / 盛贸酒店', '#f4f2ec', '#2a2620');
+
+  // --- 3B) 2-LEVEL HOLLOW WALKABLE T2 CONCOURSE SHELL (1F ARRIVALS 0..8m + 2F DEPARTURES 8..24m!) ---
+  function addT2Wall(wx, wy, wz, w, h, d, mat, collide = true) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(wx, GROUND_Y + wy + h * 0.5, wz);
+    group.add(m);
+    if (collide) registerCollider(wx, wz, w * 0.5, d * 0.5, h, GROUND_Y + wy);
+    return m;
+  }
+
+  // 1F Floor Slab (y = 0) & 2F Departure Floor Slab (y = +8.0m, cleanly notched around the 2 indoor escalator ramps!)
+  const t2Floor1F = new THREE.Mesh(new THREE.BoxGeometry(tW, 0.24, tD), t2FloorMat);
+  t2Floor1F.position.set(tMidX, GROUND_Y + 0.08, tMidZ);
+  t2Floor1F.receiveShadow = true;
+  // 2F main slab West of escalators (x in [-1134..-1074], full z) + East center slab between escalators (x in [-1074..-1054], z in [161..279])
+  const t2Floor2FW = new THREE.Mesh(new THREE.BoxGeometry(60, 0.36, tD), t2FloorMat);
+  t2Floor2FW.position.set(-1104, GROUND_Y + depY - 0.16, tMidZ);
+  const t2Floor2FE = new THREE.Mesh(new THREE.BoxGeometry(20, 0.36, 118), t2FloorMat);
+  t2Floor2FE.position.set(-1064, GROUND_Y + depY - 0.16, tMidZ);
+  const t2RoofSlab = new THREE.Mesh(new THREE.BoxGeometry(tW + 2, 0.6, tD + 2), roofSilverMat);
+  t2RoofSlab.position.set(tMidX, GROUND_Y + tH + 0.3, tMidZ);
+  group.add(t2Floor1F, t2Floor2FW, t2Floor2FE, t2RoofSlab);
+
+  // Indoor Walkable Escalator Ramps linking 1F Arrivals <-> 2F Departures (z = 157 & z = 283, x in [-1074..-1056])!
+  const escLen = Math.hypot(18, depY);
+  const escAng = Math.atan2(depY, 18);
+  for (const ez of [157, 283]) {
+    const escRamp = new THREE.Mesh(new THREE.BoxGeometry(escLen, 0.32, 7.6), roofSilverMat);
+    escRamp.position.set(-1065, GROUND_Y + depY * 0.5 - 0.12, ez);
+    escRamp.rotation.z = -escAng;
+    const escGlow = new THREE.Mesh(new THREE.BoxGeometry(escLen, 0.08, 0.18), t2CyanGlowMat);
+    escGlow.position.set(-1065, GROUND_Y + depY * 0.5 + 0.65, ez - 3.6);
+    escGlow.rotation.z = -escAng;
+    const escGlow2 = escGlow.clone();
+    escGlow2.position.z = ez + 3.6;
+    group.add(escRamp, escGlow, escGlow2);
+    addT2Sign(-1055.8, 3.6, ez, 4.4, 1.1, Math.PI * 0.5, '自动扶梯 ↑ 2F 出发值机层', 'ESCALATOR TO 2F DEPARTURES', '#0e2240', '#38e8ff');
+  }
+
+  // Soaring steel roof truss arches + warm linear skylight strips overhead on 2F (y = 24m)!
+  for (let zTr = 160; zTr <= 280; zTr += 20) {
+    const truss = new THREE.Mesh(new THREE.BoxGeometry(tW - 1, 0.65, 0.65), roofSilverMat);
+    truss.position.set(tMidX, GROUND_Y + tH - 0.45, zTr);
+    const skyLight = new THREE.Mesh(new THREE.BoxGeometry(tW - 6, 0.14, 1.4), t2WarmGlowMat);
+    skyLight.position.set(tMidX, GROUND_Y + tH - 0.12, zTr + 10);
+    group.add(truss, skyLight);
+  }
+
+  // East Entrance Curtain Wall (x = -1054) with Automatic Walk-In Doors on BOTH 1F (Arrivals) & 2F (Departures Gates 5 & 3)!
+  const t2AutoDoors = [];
+  for (const [lvlY, lvlH, archMat] of [[0, depY, t2NavyMat], [depY, depH, t2GreenMat]]) {
+    addT2Wall(tBounds.maxX, lvlY, 169, 0.32, lvlH, 38, t2ClearGlassMat, true);
+    addT2Wall(tBounds.maxX, lvlY, 220, 0.32, lvlH, 48, t2ClearGlassMat, true);
+    addT2Wall(tBounds.maxX, lvlY, 271, 0.32, lvlH, 38, t2ClearGlassMat, true);
+    addT2Wall(tBounds.maxX, lvlY + 5.2, 192, 0.35, lvlH - 5.2, 8.2, t2ClearGlassMat, false);
+    addT2Wall(tBounds.maxX, lvlY + 5.2, 248, 0.35, lvlH - 5.2, 8.2, t2ClearGlassMat, false);
+    for (const dz of [192, 248]) {
+      const dL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 5.1, 3.9), t2ClearGlassMat);
+      dL.position.set(tBounds.maxX + 0.08, GROUND_Y + lvlY + 2.6, dz - 2.0);
+      const dR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 5.1, 3.9), t2ClearGlassMat);
+      dR.position.set(tBounds.maxX + 0.08, GROUND_Y + lvlY + 2.6, dz + 2.0);
+      const dArch = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.3, 8.4), archMat);
+      dArch.position.set(tBounds.maxX + 0.1, GROUND_Y + lvlY + 5.25, dz);
+      group.add(dL, dR, dArch);
+      t2AutoDoors.push({ dL, dR, z: dz, y: lvlY, open: 0 });
+    }
+  }
+
+  // West Wall: Solid Apron Service Wall on 1F (0..8m) + Panoramic Glass Curtain Wall w/ 4 Gate Portals on 2F (8..24m)!
+  addT2Wall(tBounds.minX, 0, tMidZ, 0.4, depY, tD, darkAluminumMat, true);
+  const gateZs = [175, 205, 235, 265];
+  addT2Wall(tBounds.minX, depY, 161.2, 0.3, depH, 22.4, t2ClearGlassMat, true);
+  addT2Wall(tBounds.minX, depY, 190.0, 0.3, depH, 25.0, t2ClearGlassMat, true);
+  addT2Wall(tBounds.minX, depY, 220.0, 0.3, depH, 25.0, t2ClearGlassMat, true);
+  addT2Wall(tBounds.minX, depY, 250.0, 0.3, depH, 25.0, t2ClearGlassMat, true);
+  addT2Wall(tBounds.minX, depY, 278.8, 0.3, depH, 22.4, t2ClearGlassMat, true);
+  for (const gz of gateZs) {
+    addT2Wall(tBounds.minX, depY + 4.2, gz, 0.32, depH - 4.2, 5.2, t2ClearGlassMat, false);
+  }
+
+  // =========================================================================
+  // 3B-1) 1F ARRIVALS HALL & 4 ANIMATED BAGGAGE CLAIM CAROUSELS (1F 到达大厅 · 4条环形行李传送带!)
+  // =========================================================================
+  const baggageSuitcases = [];
+  const bagCols = [0xd92638, 0x1e40af, 0xf59e0b, 0x10b981, 0x334155, 0xec4899, 0xe2e8f0];
+  const carouselSpecs = [
+    { x: -1096, z: 174, num: '1 号行李转盘', flight: 'MU5101 北京首都 · 正在出包' },
+    { x: -1096, z: 205, num: '2 号行李转盘', flight: 'CX365 香港国际 · 正在出包' },
+    { x: -1096, z: 235, num: '3 号行李转盘', flight: 'JL082 东京羽田 · 行李到达' },
+    { x: -1096, z: 266, num: '4 号行李转盘', flight: 'AF111 巴黎戴高乐 · 正在出包' }
+  ];
+  for (let ci = 0; ci < carouselSpecs.length; ci++) {
+    const cs = carouselSpecs[ci];
+    // Oval stainless-steel & dark rubber baggage conveyor carousel (24m long x 6.4m wide!)
+    const baseIsland = new THREE.Mesh(new THREE.BoxGeometry(20, 0.85, 3.6), roofSilverMat);
+    baseIsland.position.set(cs.x, GROUND_Y + 0.45, cs.z);
+    const beltTrack = new THREE.Mesh(new THREE.BoxGeometry(23.2, 0.48, 6.2), darkAluminumMat);
+    beltTrack.position.set(cs.x, GROUND_Y + 0.36, cs.z);
+    const chute = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.2, 2.2), t2NavyMat);
+    chute.position.set(cs.x - 10.2, GROUND_Y + 1.2, cs.z);
+    group.add(baseIsland, beltTrack, chute);
+    registerCollider(cs.x, cs.z, 11.8, 3.2, 1.5, GROUND_Y);
+
+    // Overhead illuminated Baggage Claim Signboard above each carousel
+    addT2Sign(cs.x + 2, 4.4, cs.z, 8.8, 1.8, Math.PI * 0.5, cs.num, cs.flight, '#0c1c36', '#ffd166');
+
+    // 7 Animated Colorful Suitcases gliding continuously around the oval carousel!
+    for (let bi = 0; bi < 7; bi++) {
+      const sMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.75, 0.48, 0.52),
+        new THREE.MeshStandardMaterial({ color: bagCols[(bi + ci * 2) % bagCols.length], roughness: 0.32, metalness: 0.28 })
+      );
+      group.add(sMesh);
+      baggageSuitcases.push({
+        mesh: sMesh,
+        cx: cs.x,
+        cz: cs.z,
+        rx: 10.6,
+        rz: 2.55,
+        phase: (bi / 7) * Math.PI * 2 + ci * 0.7,
+        speed: 0.36 + (ci % 2) * 0.06
+      });
+    }
+
+    // Waiting Arriving Travelers standing beside each baggage carousel!
+    for (const side of [-1, 1]) {
+      const arrPax = createRealisticHuman({
+        isFemale: (ci + (side > 0 ? 1 : 0)) % 2 === 0,
+        topColor: [0x2b4c7e, 0xd96b78, 0x3b6e5c, 0x6b4c7e][(ci + (side > 0 ? 2 : 0)) % 4],
+        bottomColor: 0x1c2028,
+        outfit: 'casual',
+        variant: ci * 5 + (side > 0 ? 1 : 0)
+      });
+      arrPax.group.position.set(cs.x + side * 4.2, GROUND_Y + 0.2, cs.z + side * 4.4);
+      arrPax.group.rotation.y = side > 0 ? Math.PI : 0;
+      group.add(arrPax.group);
+    }
+  }
+  // Distance-culled Interior Terminal Lighting (2 wide-radius PointLights, ONLY active when player is near T2 — preserves WebGL shader uniform budget!)
+  const t2LightGroup = new THREE.Group();
+  t2LightGroup.visible = false;
+  const plArr = new THREE.PointLight(0xfff4e2, 26, 95, 1.15);
+  plArr.position.set(-1094, GROUND_Y + 6.8, 220);
+  t2LightGroup.add(plArr);
+  group.add(t2LightGroup);
+
+  // =========================================================================
+  // 3C) 2F ZONE 1: CHECK-IN HALL (2F 值机大厅 · A/B/C/D 岛, x in [-1076.5 .. -1054], y = +8m)
+  // =========================================================================
+  const islands = [
+    { z: 174, code: 'A 岛', airline: '中国东方航空 · CHINA EASTERN', col: 0xd92638 },
+    { z: 204, code: 'B 岛', airline: '中国国际航空 · AIR CHINA', col: 0x1e40af },
+    { z: 236, code: 'C 岛', airline: '中国南方航空 · CHINA SOUTHERN', col: 0x0284c7 },
+    { z: 266, code: 'D 岛', airline: '吉祥航空 · JUNEYAO AIR', col: 0x9d174d }
+  ];
+  for (const isl of islands) {
+    addT2Wall(-1066, depY, isl.z, 11.2, 1.15, 3.8, t2DeskMat, true);
+    const belt = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.14, 1.1), darkAluminumMat);
+    belt.position.set(-1066, GROUND_Y + depY + 0.55, isl.z);
+    const islPillar = new THREE.Mesh(new THREE.BoxGeometry(0.9, 5.2, 4.0), new THREE.MeshStandardMaterial({ color: isl.col, roughness: 0.35 }));
+    islPillar.position.set(-1060.2, GROUND_Y + depY + 2.6, isl.z);
+    group.add(belt, islPillar);
+    addT2Sign(-1059.6, depY + 4.1, isl.z, 4.2, 1.5, Math.PI * 0.5, `值机 ${isl.code}`, isl.airline, '#0f1b30', '#ffd166');
+
+    const agent = createRealisticHuman({ isFemale: true, topColor: isl.col, bottomColor: 0x181c26, accentColor: 0xffd166, outfit: 'uniform', variant: isl.z });
+    agent.group.position.set(-1064, GROUND_Y + depY + 0.05, isl.z);
+    agent.group.rotation.y = Math.PI * 0.5;
+    const pax = createRealisticHuman({ isFemale: isl.z % 8 === 0, topColor: 0x3b4d6b, bottomColor: 0x1e222a, outfit: 'casual', variant: isl.z + 3 });
+    pax.group.position.set(-1064, GROUND_Y + depY + 0.05, isl.z + 3.0);
+    pax.group.rotation.y = Math.PI;
+    const bag = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.72, 0.32), new THREE.MeshStandardMaterial({ color: 0xc0c8d4, roughness: 0.28, metalness: 0.5 }));
+    bag.position.set(-1063.3, GROUND_Y + depY + 0.42, isl.z + 3.0);
+    group.add(agent.group, pax.group, bag);
+  }
+  addT2Sign(-1075.5, depY + 6.4, 220, 14.0, 4.0, Math.PI * 0.5, '✈ 虹桥 T2 航班动态 · 2F DEPARTURES', 'MU5101 北京 18:30 | CX365 香港 18:45 | JL082 东京 19:10 | AF111 巴黎 20:00', '#0a1426', '#38e8ff');
+
+  // --- FULL-HEIGHT PARTITION WALL A (x = -1076.5): SEPARATING CHECK-IN HALL <-> SECURITY CHECK WITH 16m CENTRAL PASSAGE! ---
+  addT2Wall(-1076.5, depY, 181, 0.36, depH, 62, t2ClearGlassMat, true);  // North glass partition (z in [150..212])
+  addT2Wall(-1076.5, depY, 259, 0.36, depH, 62, t2ClearGlassMat, true);  // South glass partition (z in [228..290])
+  addT2Wall(-1076.5, depY + 4.8, 220, 0.38, depH - 4.8, 16.4, t2ClearGlassMat, false); // Overhead transom above 16m security portal
+  for (const pz of [211.8, 228.2]) {
+    const pPost = new THREE.Mesh(new THREE.BoxGeometry(0.55, depH, 0.55), darkAluminumMat);
+    pPost.position.set(-1076.5, GROUND_Y + depY + depH * 0.5, pz);
+    group.add(pPost);
+  }
+  const secPortalBar = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.35, 16.6), t2CyanGlowMat);
+  secPortalBar.position.set(-1076.5, GROUND_Y + depY + 4.8, 220);
+  group.add(secPortalBar);
+
+  // =========================================================================
+  // 3D) 2F ZONE 2: SECURITY CHECK (2F 安全检查区 · X光机与安检门, x in [-1092 .. -1076.5], y = +8m)
+  // =========================================================================
+  addT2Sign(-1076.1, depY + 5.8, 220, 15.0, 2.2, Math.PI * 0.5, '安全检查入口 · SECURITY CHECK →', '请出示登机牌与身份证 · 由此通道进入安检区', '#10243e', '#ffd166');
+  const secLaneZs = [180, 206, 234, 260];
+  for (const sz of secLaneZs) {
+    const archL = new THREE.Mesh(new THREE.BoxGeometry(0.65, 2.45, 0.16), t2DeskMat);
+    archL.position.set(-1084, GROUND_Y + depY + 1.24, sz - 0.75);
+    const archR = archL.clone();
+    archR.position.z = sz + 0.75;
+    const archTop = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.28, 1.72), t2NavyMat);
+    archTop.position.set(-1084, GROUND_Y + depY + 2.55, sz);
+    const archLed = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.08, 1.5), t2GreenMat);
+    archLed.position.set(-1084, GROUND_Y + depY + 2.38, sz);
+    addT2Wall(-1084, depY, sz + 3.2, 3.2, 1.55, 1.35, t2NavyMat, true);
+    const xrayConv = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.82, 0.95), roofSilverMat);
+    xrayConv.position.set(-1084, GROUND_Y + depY + 0.42, sz + 3.2);
+    const secOfficer = createRealisticHuman({ isFemale: sz > 220, topColor: 0x1a2844, bottomColor: 0x121826, accentColor: 0x38e8ff, outfit: 'uniform', variant: sz });
+    secOfficer.group.position.set(-1085.5, GROUND_Y + depY + 0.05, sz + 1.6);
+    secOfficer.group.rotation.y = Math.PI * 0.5;
+    group.add(archL, archR, archTop, archLed, xrayConv, secOfficer.group);
+  }
+
+  // =========================================================================
+  // 3E) 2F ZONE 3: IMMIGRATION & CUSTOMS (2F 中国边检与海关通道, x in [-1105.5 .. -1092], y = +8m)
+  // =========================================================================
+  addT2Sign(-1093.5, depY + 5.4, 220, 16.0, 2.4, Math.PI * 0.5, '中国边检 · 中国海关  IMMIGRATION & CUSTOMS', '中国公民通道 | 外国人通道 | 自助快捷通道 E-CHANNEL', '#0c2344', '#52e5ff');
+  const immZs = [176, 198, 220, 242, 264];
+  for (let i = 0; i < immZs.length; i++) {
+    const iz = immZs[i];
+    addT2Wall(-1099, depY, iz, 2.2, 2.5, 1.8, t2NavyMat, true);
+    const boothGlass = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.25, 1.9), t2ClearGlassMat);
+    boothGlass.position.set(-1099, GROUND_Y + depY + 1.75, iz);
+    const boothCap = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 2.0), t2GoldMat);
+    boothCap.position.set(-1099, GROUND_Y + depY + 2.48, iz);
+    group.add(boothGlass, boothCap);
+    const laneLabel = i < 2 ? '中国公民 · CHINESE' : i === 2 ? '快捷通道 · E-CHANNEL' : '中国海关 · CUSTOMS';
+    addT2Sign(-1097.7, depY + 3.1, iz, 3.8, 0.95, Math.PI * 0.5, laneLabel, i >= 3 ? '无申报通道 GREEN LANE' : '请出示护照 / 登机牌', i >= 3 ? '#146b3a' : '#0f2854', '#ffffff');
+  }
+
+  // --- FULL-HEIGHT PARTITION WALL B (x = -1105.5): SEPARATING SECURITY/CUSTOMS <-> DEPARTURE LOUNGE WITH 3 CLEAR PASSAGES! ---
+  // Passages at z = 186 (182..190), z = 220 (216..224), z = 254 (250..258)
+  addT2Wall(-1105.5, depY, 166, 0.36, depH, 32, t2ClearGlassMat, true); // 150..182
+  addT2Wall(-1105.5, depY, 203, 0.36, depH, 26, t2ClearGlassMat, true); // 190..216
+  addT2Wall(-1105.5, depY, 237, 0.36, depH, 26, t2ClearGlassMat, true); // 224..250
+  addT2Wall(-1105.5, depY, 274, 0.36, depH, 32, t2ClearGlassMat, true); // 258..290
+  for (const passZ of [186, 220, 254]) {
+    addT2Wall(-1105.5, depY + 4.4, passZ, 0.38, depH - 4.4, 8.2, t2ClearGlassMat, false);
+    const pBar = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.24, 8.4), t2GoldMat);
+    pBar.position.set(-1105.5, GROUND_Y + depY + 4.4, passZ);
+    group.add(pBar);
+  }
+  addT2Sign(-1105.1, depY + 5.6, 220, 14.0, 2.0, Math.PI * 0.5, '前往候机大厅 · 登机口 G21–G24 →', 'DEPARTURE LOUNGE · SUNRISE DUTY FREE · GATES', '#0e2842', '#ffd166');
+
+  // =========================================================================
+  // 3F) 2F ZONE 4: DEPARTURE LOUNGE & SUNRISE DUTY FREE (2F 候机大厅与日上免税店, x in [-1124 .. -1105.5], y = +8m)
+  // =========================================================================
+  addT2Wall(-1115, depY, 158, 12.0, 4.4, 7.2, t2GoldMat, true);
+  addT2Sign(-1115, depY + 3.6, 161.8, 9.6, 1.8, 0, '日上免税行 · SUNRISE DUTY FREE', '美妆护肤 · 名酒香氛 · 奢侈品免税直购', '#24180c', '#ffd166');
+  addT2Wall(-1115, depY, 282, 12.0, 4.4, 7.2, darkAluminumMat, true);
+  addT2Sign(-1115, depY + 3.6, 278.2, 9.6, 1.8, Math.PI, 'T2 云端咖啡 & 贵宾休息室', 'STARBUCKS · VIP BUSINESS LOUNGE', '#14241c', '#4ee4a8');
+
+  const benchMat = new THREE.MeshStandardMaterial({ color: 0x263244, roughness: 0.45 });
+  for (const bz of [178, 198, 218, 238, 258]) {
+    for (const bx of [-1112, -1119]) {
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.44, 7.6), benchMat);
+      seat.position.set(bx, GROUND_Y + depY + 0.34, bz);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.56, 7.6), benchMat);
+      back.position.set(bx + 0.36, GROUND_Y + depY + 0.72, bz);
+      group.add(seat, back);
+    }
+    const waiter = createRealisticHuman({
+      isFemale: bz % 4 === 0,
+      topColor: [0x2b4c7e, 0xd96b78, 0x3b6e5c, 0x6b4c7e][bz % 4],
+      bottomColor: 0x1c2028,
+      outfit: 'casual',
+      pose: 'seated',
+      variant: bz
+    });
+    waiter.group.position.set(-1119.1, GROUND_Y + depY + 0.52, bz - 1.2);
+    waiter.group.rotation.y = -Math.PI * 0.5;
+    group.add(waiter.group);
+  }
+
+  // =========================================================================
+  // 3G) 2F ZONE 5: BOARDING GATES G21–G24 & ELEVATED JETWAYS (2F 登机口与廊桥, x in [-1134 .. -1124], y = +8m)
+  // =========================================================================
+  const gateInfos = [
+    { z: 175, num: 'G21', dest: 'MU5101 北京首都 · BOARDING' },
+    { z: 205, num: 'G22', dest: 'CX365 香港国际 · ON TIME' },
+    { z: 235, num: 'G23', dest: 'JL082 东京羽田 · GATE OPEN' },
+    { z: 265, num: 'G24', dest: 'AF111 巴黎戴高乐 · BOARDING' }
+  ];
+  for (const gInfo of gateInfos) {
+    addT2Wall(-1128.5, depY, gInfo.z + 3.4, 1.4, 1.15, 2.8, t2NavyMat, true);
+    addT2Sign(-1133.5, depY + 4.9, gInfo.z, 6.2, 1.85, Math.PI * 0.5, `登机口 ${gInfo.num}`, gInfo.dest, '#0d2240', '#ffd166');
+    const gAgent = createRealisticHuman({ isFemale: true, topColor: 0x1d3560, bottomColor: 0x141a28, accentColor: 0xffd166, outfit: 'uniform', variant: gInfo.z });
+    gAgent.group.position.set(-1127.4, GROUND_Y + depY + 0.05, gInfo.z + 3.4);
+    gAgent.group.rotation.y = Math.PI * 0.5;
+    group.add(gAgent.group);
+  }
+
+  // 2F Departure Concourse Wide-Radius Overhead Light (inside distance-culled t2LightGroup!)
+  const plDep = new THREE.PointLight(0xfff4e2, 34, 115, 1.1);
+  plDep.position.set(-1094, GROUND_Y + depY + 13.0, 220);
+  t2LightGroup.add(plDep);
+
+  // Iconic Hongqiao T2 Undulating Silver Wave Roof Canopies (5 sweeping aerodynamic arches above 2F!)
   for (let bay = -2; bay <= 2; bay++) {
     const waveArch = new THREE.Mesh(
-      new THREE.CylinderGeometry(34, 34, 62, 20, 1, false, 0, Math.PI),
+      new THREE.CylinderGeometry(34, 34, tW + 6, 20, 1, false, 0, Math.PI),
       roofSilverMat
     );
     waveArch.rotation.z = Math.PI / 2;
     waveArch.scale.set(0.32, 1.0, 1.15);
-    waveArch.position.set(terminalX, GROUND_Y + 21.5, cz + bay * 61);
+    waveArch.position.set(tMidX, GROUND_Y + tH + 1.5, cz + bay * 61);
     waveArch.castShadow = true;
     group.add(waveArch);
   }
@@ -469,20 +913,19 @@ export function buildHongqiaoAirport(scene, soundEngine) {
     emissive: new THREE.Color(0xffffff),
     emissiveIntensity: 1.45
   });
-  // Facing East (arrival road side) & West (runway/apron side!)
   const signE = new THREE.Mesh(new THREE.BoxGeometry(0.8, 7.5, 42), t2SignMat);
-  signE.position.set(terminalX + 29.8, GROUND_Y + 28, cz);
+  signE.position.set(tBounds.maxX + 0.8, GROUND_Y + tH + 7.5, cz);
   const signW = new THREE.Mesh(new THREE.BoxGeometry(0.8, 7.5, 42), t2SignMat);
-  signW.position.set(terminalX - 29.8, GROUND_Y + 28, cz);
+  signW.position.set(tBounds.minX - 0.8, GROUND_Y + tH + 7.5, cz);
   group.add(signE, signW);
 
-  // 6 Boarding Jetways (廊桥) projecting West from T2 onto the Apron
-  const jetwayZs = [90, 142, 252, 305, 355, 30];
+  // 8 Elevated Boarding Jetways (高空登机廊桥 at 2F y = +8.0m) projecting West from T2 onto the Apron!
+  const jetwayZs = [90, 142, 175, 205, 235, 265, 315, 355];
   for (const jz of jetwayZs) {
     const bridge = new THREE.Mesh(new THREE.BoxGeometry(24, 3.6, 3.8), roofSilverMat);
-    bridge.position.set(terminalX - 41, GROUND_Y + 5.8, jz);
-    const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.0, 4.2, 8), concreteMat);
-    pier.position.set(terminalX - 48, GROUND_Y + 2.1, jz);
+    bridge.position.set(tBounds.minX - 12, GROUND_Y + depY + 1.9, jz);
+    const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.0, depY + 0.2, 8), concreteMat);
+    pier.position.set(tBounds.minX - 18, GROUND_Y + (depY + 0.2) * 0.5, jz);
     group.add(bridge, pier);
   }
 
@@ -766,6 +1209,22 @@ export function buildHongqiaoAirport(scene, soundEngine) {
           const d = Math.hypot(playerPos.x - x, playerPos.y - y, playerPos.z - z);
           if (d < closestJetDist) closestJetDist = d;
         }
+      }
+
+      // 0. Distance-culled T2 interior lights + Automatic Doors + Animated Baggage Carousels!
+      t2LightGroup.visible = Boolean(playerPos) && Math.hypot(playerPos.x - tMidX, playerPos.z - tMidZ) < 120;
+      for (const td of t2AutoDoors) {
+        const distD = playerPos ? Math.hypot(playerPos.x - tBounds.maxX, playerPos.z - td.z) : 999;
+        const onThisFloor = !playerPos || Math.abs(playerPos.y - (GROUND_Y + td.y)) < 3.8;
+        const targetOpen = distD < 8.5 && onThisFloor ? 1 : 0;
+        td.open = THREE.MathUtils.lerp(td.open, targetOpen, Math.min(1, dt * 6.0));
+        td.dL.position.z = td.z - 2.0 - td.open * 2.8;
+        td.dR.position.z = td.z + 2.0 + td.open * 2.8;
+      }
+      for (const bag of baggageSuitcases) {
+        const a = time * bag.speed + bag.phase;
+        bag.mesh.position.set(bag.cx + Math.cos(a) * bag.rx, GROUND_Y + 0.84, bag.cz + Math.sin(a) * bag.rz);
+        bag.mesh.rotation.y = -a;
       }
 
       // 4. Subtle Realistic Spatial Jet Turbine Rumble when plane-spotting at Hongqiao!

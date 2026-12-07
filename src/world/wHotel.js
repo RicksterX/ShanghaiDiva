@@ -551,6 +551,7 @@ export function buildWHotel(scene) {
 
   // Sleek Black-Chrome Mullions & 3-Story Horizontal Glow Bands on South & East Glass Facades
   for (let mx = -lHW; mx <= lHW; mx += 5) {
+    if (Math.abs(mx) < 3.2) continue; // Keep central entrance doorway 100% clear!
     const mull = new THREE.Mesh(new THREE.BoxGeometry(0.18, lH, 0.28), wBlackChromeMat);
     mull.position.set(mx, lH * 0.5, lHD);
     lobbyGroup.add(mull);

@@ -17,6 +17,7 @@ import {
   isInsideWElevator,
   isInsideShanghaiTowerLobby,
   isInsideShanghaiTower118F,
+  isInsideHongqiaoTerminal,
   isInsideWalkableBuilding,
   getRiverBanks,
   isOverWater,
@@ -795,7 +796,8 @@ export class VehicleController {
               isInsideWHotel48F(this.position.x, this.position.y, this.position.z, 2) ||
               isInsideWElevator(this.position.x, this.position.z, 2) ||
               isInsideShanghaiTowerLobby(this.position.x, this.position.z, 2) ||
-              isInsideShanghaiTower118F(this.position.x, this.position.y, this.position.z, 2)
+              isInsideShanghaiTower118F(this.position.x, this.position.y, this.position.z, 2) ||
+              isInsideHongqiaoTerminal(this.position.x, this.position.z, 2)
             ? 0.48
             : 1.0;
       this._resolveBuildingCollisions(colRadius);
@@ -922,9 +924,10 @@ export class VehicleController {
       this.mode === 'walk' &&
       (isInsideShanghaiTowerLobby(this.position.x, this.position.z, 0.5) ||
         isInsideShanghaiTower118F(this.position.x, this.position.y, this.position.z, 0.5));
-    const indoors = inClub || inMall || inQuShui || inWHotel || inST;
-    const dist = (inClub || inQuShui ? 4.0 : inMall || inWHotel || inST ? 4.4 : meta.camDist) * this.camDistScale;
-    const height = (inClub || inQuShui ? 2.05 : inMall || inWHotel || inST ? 2.25 : meta.camHeight) * this.camDistScale;
+    const inHQ = this.mode === 'walk' && isInsideHongqiaoTerminal(this.position.x, this.position.z, 0.5);
+    const indoors = inClub || inMall || inQuShui || inWHotel || inST || inHQ;
+    const dist = (inClub || inQuShui ? 4.0 : inMall || inWHotel || inST || inHQ ? 4.5 : meta.camDist) * this.camDistScale;
+    const height = (inClub || inQuShui ? 2.05 : inMall || inWHotel || inST || inHQ ? 2.3 : meta.camHeight) * this.camDistScale;
     const minCamY = inClub || inQuShui ? this.position.y + 0.75 : WATER_Y + 1.4;
     let camY = Math.max(minCamY, this.position.y + height + Math.sin(this.camPitch) * dist * (indoors ? 0.36 : 0.85));
     if (inClub) {
@@ -963,6 +966,8 @@ export class VehicleController {
       camY = Math.min(camY, GROUND_Y + W_HOTEL.rooms48.y + W_HOTEL.rooms48.height - 0.65);
     } else if (isInsideShanghaiTower118F(this.position.x, this.position.y, this.position.z, 0.5)) {
       camY = Math.min(camY, GROUND_Y + SHANGHAI_TOWER.obs118.y + SHANGHAI_TOWER.obs118.height - 0.65);
+    } else if (inHQ && this.position.y < GROUND_Y + 6.5) {
+      camY = Math.min(camY, GROUND_Y + 7.2);
     }
     const desiredPos = new THREE.Vector3(
       this.position.x - Math.sin(orbitYaw) * Math.cos(this.camPitch) * dist,

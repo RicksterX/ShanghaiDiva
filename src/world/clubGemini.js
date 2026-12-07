@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GROUND_Y, CLUB_GEMINI, CLUB_ELEVATOR, getClubLevelY, registerCollider } from './config.js';
 import { createRealisticHuman } from './humanFactory.js';
+import { playNeuralVoice } from '../audio/voicePlayer.js';
 
 // Helper: Rui Chen real-portrait face texture (loads ./rui-chen.jpg seamlessly!)
 function createRuiChenFaceTexture() {
@@ -664,7 +665,7 @@ function createClubFigure(shirtColor, pantsColor, skinColor = 0xe8bc96, isPerfor
   return { group: h.group, leftArm: h.leftArm, rightArm: h.rightArm, head: h.headGroup };
 }
 
-export function buildClubGemini(scene) {
+export function buildClubGemini(scene, soundEngine = null) {
   const root = new THREE.Group();
   root.name = 'ClubGemini';
   const { cx, cz, halfW, halfD, floorH, floors } = CLUB_GEMINI;
@@ -1082,6 +1083,92 @@ export function buildClubGemini(scene) {
   const bouncerSpot = new THREE.PointLight(0xffe0c2, 16, 14, 1.4);
   bouncerSpot.position.set(halfW + 5.4, 3.6, 2.8);
   root.add(bouncerSpot);
+
+  // =========================================================================
+  // NIGHTTIME RIGHT-SIDE SMOKING & CHATTING CROWD (Club Gemini 建筑右侧夜间抽烟闲聊人群!)
+  //   Positioned right along the North/Right sidewalk beside the entrance (lz in [-halfD-2.5 .. -halfD-8.0])
+  // =========================================================================
+  const nightSmokersGroup = new THREE.Group();
+  root.add(nightSmokersGroup);
+  const ashtrayMetalMat = new THREE.MeshStandardMaterial({ color: 0xb8c2d0, roughness: 0.25, metalness: 0.85 });
+  const cigWhiteMat = new THREE.MeshBasicMaterial({ color: 0xf6f6f6 });
+  const cigEmberMat = new THREE.MeshBasicMaterial({ color: 0xff5218 });
+  const smokeWispMat = new THREE.MeshBasicMaterial({ color: 0xe6ecf5, transparent: true, opacity: 0.28, depthWrite: false });
+  const smokeGeo = new THREE.SphereGeometry(0.11, 6, 6);
+
+  // 2 Sleek Stainless-Steel Outdoor Ashtray Bollards (户外吸烟柱) on the right side of Club Gemini!
+  for (const [ax, az] of [[halfW - 1.5, -halfD - 3.6], [halfW - 8.5, -halfD - 4.4]]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 1.05, 10), ashtrayMetalMat);
+    post.position.set(ax, 0.52, az);
+    const tray = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.08, 10), new THREE.MeshStandardMaterial({ color: 0x1e222b, roughness: 0.4 }));
+    tray.position.set(ax, 1.06, az);
+    nightSmokersGroup.add(post, tray);
+  }
+
+  // 9 Stylish Clubgoers gathered in 3 relaxed chatting circles, holding glowing cigarettes w/ rising smoke wisps!
+  const smokerSpecs = [
+    // Circle 1 (near front-right corner ashtray)
+    { x: halfW - 0.6, z: -halfD - 2.9, yaw: -2.2, fem: false, top: 0x181a24, smoke: true },
+    { x: halfW - 2.3, z: -halfD - 3.1, yaw: 1.3, fem: true, top: 0xd92688, smoke: true },
+    { x: halfW - 1.4, z: -halfD - 4.8, yaw: 0.15, fem: false, top: 0x2a2438, smoke: false },
+    // Circle 2 (mid right sidewalk)
+    { x: halfW - 6.8, z: -halfD - 3.4, yaw: -1.8, fem: false, top: 0x1c2b3a, smoke: true },
+    { x: halfW - 8.4, z: -halfD - 3.2, yaw: 1.7, fem: false, top: 0x3b182e, smoke: false },
+    { x: halfW - 7.6, z: -halfD - 5.2, yaw: 0.0, fem: true, top: 0x141820, smoke: true },
+    // Circle 3 (outer sidewalk chatting)
+    { x: halfW + 1.8, z: -halfD - 5.4, yaw: -1.2, fem: false, top: 0x222026, smoke: true },
+    { x: halfW + 3.2, z: -halfD - 4.8, yaw: -2.4, fem: true, top: 0x284b68, smoke: false },
+    { x: halfW - 4.5, z: -halfD - 6.0, yaw: 0.6, fem: false, top: 0x161c24, smoke: true }
+  ];
+  const clubSmokers = [];
+  const clubSmokeWisps = [];
+  smokerSpecs.forEach((sp, idx) => {
+    const h = createRealisticHuman({
+      isFemale: sp.fem,
+      topColor: sp.top,
+      bottomColor: 0x14161c,
+      accentColor: idx % 2 === 0 ? 0xff2e97 : 0x38e8ff,
+      outfit: 'casual',
+      variant: idx + 11
+    });
+    h.group.position.set(sp.x, 0.05, sp.z);
+    h.group.rotation.y = sp.yaw;
+    nightSmokersGroup.add(h.group);
+
+    let ember = null;
+    if (sp.smoke) {
+      // Raise right hand casually holding a glowing cigarette!
+      h.rightArm.rotation.x = -0.75;
+      h.rightElbow.rotation.x = -0.85;
+      const cig = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.095, 6), cigWhiteMat);
+      cig.rotation.x = Math.PI * 0.5;
+      cig.position.set(0, -0.25, 0.05);
+      ember = new THREE.Mesh(new THREE.SphereGeometry(0.013, 6, 6), cigEmberMat);
+      ember.position.set(0, -0.25, 0.1);
+      h.rightElbow.add(cig, ember);
+
+      // 2 curling cigarette smoke wisps drifting up into the night air!
+      for (let w = 0; w < 2; w++) {
+        const wisp = new THREE.Mesh(smokeGeo, smokeWispMat);
+        nightSmokersGroup.add(wisp);
+        clubSmokeWisps.push({
+          mesh: wisp,
+          bx: sp.x + Math.sin(sp.yaw) * 0.32,
+          bz: sp.z + Math.cos(sp.yaw) * 0.32,
+          phase: idx * 1.3 + w * 1.4
+        });
+      }
+    }
+    clubSmokers.push({ h, ember, phase: idx * 1.15, smoke: sp.smoke });
+  });
+  const CLUB_SMOKE_LINES = [
+    '今晚二楼 DJ 炸场了，出来抽根烟歇会儿再进去蹦！',
+    '兄弟借个火呗？待会儿听说五楼露台还有 Hard Techno 专场呢！',
+    '刚在舞池跳出一身汗，在外面抽根烟吹吹晚风太爽了！',
+    '哈哈今天 Club Gemini 人超多，等会儿咱们再去三楼看看！'
+  ];
+  let lastSmokerChatTime = -15;
+  let smokerLineIdx = 0;
 
   // Velvet Rope Stanchions & 16-Person Dynamic Nighttime Club Queue (appears every evening/night!)
   const nightQueueGroup = new THREE.Group();
@@ -2644,6 +2731,7 @@ export function buildClubGemini(scene) {
       // Skip heavy flag vertex uploads & indoor crowd animations when player is far away
       if (distToClub > 105) {
         nightQueueGroup.visible = false;
+        nightSmokersGroup.visible = false;
         return;
       }
 
@@ -2660,10 +2748,55 @@ export function buildClubGemini(scene) {
         pos.needsUpdate = true;
       }
 
-      // 1B. Rui Chen Beauty Bouncer Ticket-Checking Animation & Nighttime Long Club Queue!
+      // 1B. Rui Chen Beauty Bouncer Ticket-Checking Animation, Nighttime Queue & Right-Side Smoking Crowd!
       const isNightQueueTime = nightFactor > 0.32;
       nightQueueGroup.visible = isNightQueueTime;
+      nightSmokersGroup.visible = isNightQueueTime;
       bouncerSpot.intensity = THREE.MathUtils.lerp(4, 18, nightFactor);
+
+      if (isNightQueueTime) {
+        // Animate smoking gestures, glowing cigarette ember puffs & rising curling smoke wisps!
+        for (const sm of clubSmokers) {
+          if (sm.smoke) {
+            const puff = Math.sin(time * 1.15 + sm.phase);
+            sm.h.rightArm.rotation.x = -0.68 - Math.max(0, puff) * 0.45;
+            sm.h.rightElbow.rotation.x = -0.78 - Math.max(0, puff) * 0.55;
+            if (sm.ember) sm.ember.scale.setScalar(0.85 + Math.max(0, puff) * 0.65);
+          } else {
+            sm.h.leftArm.rotation.x = -0.25 + Math.sin(time * 2.4 + sm.phase) * 0.22;
+            sm.h.rightArm.rotation.x = -0.2 + Math.cos(time * 2.1 + sm.phase) * 0.2;
+          }
+        }
+        for (const sw of clubSmokeWisps) {
+          const cyc = (time * 0.55 + sw.phase) % 2.2;
+          sw.mesh.position.set(
+            sw.bx + Math.sin(time * 1.8 + sw.phase) * 0.16,
+            1.45 + cyc * 0.68,
+            sw.bz + Math.cos(time * 1.5 + sw.phase) * 0.14
+          );
+          sw.mesh.scale.setScalar(0.55 + (cyc / 2.2) * 1.35);
+        }
+        // Proximity natural Neural AI clubber chat when walking past the right-side smoking crowd!
+        if (playerPos && time - lastSmokerChatTime > 8.5) {
+          const dSmoke = Math.hypot(playerPos.x - (cx + halfW - 3.0), playerPos.z - (cz - halfD - 4.5));
+          if (dSmoke < 9.5 && playerPos.y < GROUND_Y + 4.5) {
+            lastSmokerChatTime = time;
+            const idx = smokerLineIdx % CLUB_SMOKE_LINES.length;
+            smokerLineIdx++;
+            const line = CLUB_SMOKE_LINES[idx];
+            const toastEl = typeof document !== 'undefined' ? document.getElementById('toast') : null;
+            if (toastEl) {
+              toastEl.textContent = `🚬【Club Gemini 门外潮人】“${line}”`;
+              toastEl.classList.add('show');
+              clearTimeout(window.__cgSmokeTimer);
+              window.__cgSmokeTimer = setTimeout(() => toastEl.classList.remove('show'), 4600);
+            }
+            if (!soundEngine || soundEngine.enabled) {
+              playNeuralVoice(soundEngine, `club_smoke_${idx}`, line, { reverb: false, volume: 0.92 });
+            }
+          }
+        }
+      }
 
       // Subtle cool club groove sway for Rui Chen
       ruiChen.torsoGroup.position.y = 1.24 + Math.sin(time * 3.8) * 0.025;

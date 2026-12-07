@@ -101,7 +101,7 @@ export function buildLandmarks(scene) {
         roughness: 0.3,
         metalness: 0.82,
         envMapIntensity: 1.6,
-        side: THREE.DoubleSide
+        side: THREE.FrontSide
       }),
       0.06,
       1.15

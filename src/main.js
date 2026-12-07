@@ -37,7 +37,10 @@ import {
   QUSHUI_ELEVATOR,
   isInsideQuShuiElevator,
   getQuShuiZone,
-  getCoachellaZone
+  getCoachellaZone,
+  getHongqiaoTerminalZone,
+  getShanghaiTowerZone,
+  getWHotelZone
 } from './world/config.js';
 import { VehicleController } from './vehicles/vehicleController.js';
 import { SoundEngine } from './audio/soundEngine.js';
@@ -45,6 +48,8 @@ import { ClubAudioEngine } from './audio/clubAudio.js';
 import { DaimaruAudioEngine } from './audio/daimaruAudio.js';
 import { QuShuiAudioEngine } from './audio/qushuiAudio.js';
 import { CoachellaAudioEngine } from './audio/coachellaAudio.js';
+import { HongqiaoAudioEngine } from './audio/hongqiaoAudio.js';
+import { LandmarkLoungeAudioEngine } from './audio/landmarkLoungeAudio.js';
 import { DivaSongEngine } from './audio/divaSong.js';
 import { setupHUD } from './ui/hud.js';
 
@@ -94,7 +99,8 @@ const terrain = buildTerrainAndRiver(scene, { isMobile });
 const roads = buildRoadsAndBridges(scene);
 const streetProps = buildStreetProps(scene);
 const landmarks = buildLandmarks(scene);
-const clubGemini = buildClubGemini(scene);
+const soundEngine = new SoundEngine();
+const clubGemini = buildClubGemini(scene, soundEngine);
 const legendCruise = buildLegendCruiseShip(scene);
 const daimaruMall = buildDaimaruMall(scene);
 const wHotel = buildWHotel(scene);
@@ -106,13 +112,14 @@ const traffic = buildCityTraffic(scene);
 const giantDiva = buildGiantDiva(scene);
 
 // 5. Soundscape, Club Gemini Floor Audio, Diva Song Synthesizer, Hongqiao Airport, Qu Shui Lan Ting, Street Pedestrians, Multi-Vehicle Controller & HUD
-const soundEngine = new SoundEngine();
 const qushuiLanting = buildQuShuiLanTing(scene, soundEngine);
 const hongqiaoAirport = buildHongqiaoAirport(scene, soundEngine);
 const clubAudio = new ClubAudioEngine(soundEngine);
 const daimaruAudio = new DaimaruAudioEngine(soundEngine);
 const qushuiAudio = new QuShuiAudioEngine(soundEngine);
 const coachellaAudio = new CoachellaAudioEngine(soundEngine);
+const hongqiaoAudio = new HongqiaoAudioEngine(soundEngine);
+const landmarkLoungeAudio = new LandmarkLoungeAudioEngine(soundEngine);
 const divaSong = new DivaSongEngine();
 const pedestrians = buildPedestrians(scene, soundEngine);
 const controller = new VehicleController(scene, camera, renderer.domElement, soundEngine);
@@ -209,8 +216,10 @@ function animate() {
     }
   }
 
-  // Update Shanghai Hongqiao International Airport (live airliner takeoffs, landings & ATC radar!)
+  // Update Shanghai Hongqiao International Airport (live airliner takeoffs, landings, T2 terminal PA & crowd ambience!)
   hongqiaoAirport.update(dt, elapsed, nightFactor, controller.position);
+  const hqZone = getHongqiaoTerminalZone(controller.position.x, controller.position.y, controller.position.z);
+  hongqiaoAudio.update(dt, hqZone, giantDiva.isActive());
 
   // Update Legend of the Seas Mega Cruise Ship (night lighting & boarding/disembarking tourists!)
   legendCruise.update(dt, elapsed, nightFactor, controller.position);
@@ -235,6 +244,9 @@ function animate() {
 
   // Update Shanghai Tower Podium, 1F Welcome Lobby & 118F Top of Shanghai 360° Observatory (546m)!
   shanghaiTower.update(dt, elapsed, nightFactor, controller.position);
+  const stZone = getShanghaiTowerZone(controller.position.x, controller.position.y, controller.position.z);
+  const wZone = getWHotelZone(controller.position.x, controller.position.y, controller.position.z);
+  landmarkLoungeAudio.update(dt, stZone, wZone, giantDiva.isActive());
 
   // Update Coachella Shanghai Waterfront Music & Arts Festival (Southern Lujiazui Polo Grounds + Live Festival Music!)
   coachella.update(dt, elapsed, nightFactor, controller.position);

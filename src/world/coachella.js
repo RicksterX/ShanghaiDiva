@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GROUND_Y, COACHELLA, registerCollider } from './config.js';
-import { createDetailedHead } from './humanFactory.js';
+import { createDetailedHead, createRealisticHuman } from './humanFactory.js';
 
 function createFestivalBannerTexture(title, sub, colors = ['#ff5ca8', '#ff9f43', '#ffd166', '#38e8ff'], bg = '#1a0b24') {
   const c = document.createElement('canvas');
@@ -482,29 +482,125 @@ export function buildCoachellaFestival(scene) {
     root.add(fwBase);
   }
 
-  // ── 8. SPECTRA RAINBOW SPIRAL PAVILION (Iconic Center Polo Art Tower: lx = -4, lz = -2) ──
+  // ── 8. SPECTRA RAINBOW LIGHT PAVILION (Iconic 20.5m Tall Cylindrical Stained-Glass Spiral Pavilion — Reference-Matched!) ──
   {
     const spectra = new THREE.Group();
     spectra.position.set(-4, 0.12, -2);
-    const specCols = [0xff4d6d, 0xff8c42, 0xffd166, 0x2ec4b6, 0x38b6ff, 0x8338ec, 0xff4da6];
-    for (let tier = 0; tier < 7; tier++) {
-      const w = 8.4 - tier * 0.35;
-      const tMat = new THREE.MeshStandardMaterial({
-        color: specCols[tier],
-        emissive: specCols[tier],
-        emissiveIntensity: 0.42,
-        transparent: true,
-        opacity: 0.72,
-        roughness: 0.18,
-        metalness: 0.25
-      });
-      const box = new THREE.Mesh(new THREE.BoxGeometry(w, 2.8, w), tMat);
-      box.position.y = 1.5 + tier * 2.9;
-      box.rotation.y = tier * 0.16;
-      spectra.add(box);
+    const spH = 20.5;   // ~20m tall cylindrical rainbow light pavilion
+    const spR = 7.2;    // 14.4m outer diameter
+    const spCoreR = 3.6; // 7.2m inner cylindrical core
+    const turns = 6.5;
+
+    // Seamless 360° full-spectrum rainbow stained-glass gradient texture!
+    const spCanvas = document.createElement('canvas');
+    spCanvas.width = 512;
+    spCanvas.height = 128;
+    const spCtx = spCanvas.getContext('2d');
+    for (let x = 0; x < 512; x++) {
+      const hue = (x / 512) * 360;
+      spCtx.fillStyle = `hsl(${hue}, 92%, 52%)`;
+      spCtx.fillRect(x, 0, 2, 128);
     }
+    const spRainbowTex = new THREE.CanvasTexture(spCanvas);
+    spRainbowTex.wrapS = THREE.RepeatWrapping;
+    spRainbowTex.colorSpace = THREE.SRGBColorSpace;
+
+    const spWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf6f8fa, roughness: 0.28, metalness: 0.18 });
+    const spOuterGlassMat = new THREE.MeshStandardMaterial({
+      map: spRainbowTex,
+      emissiveMap: spRainbowTex,
+      emissive: new THREE.Color(0xffffff),
+      emissiveIntensity: 0.36,
+      transparent: true,
+      opacity: 0.56,
+      roughness: 0.12,
+      metalness: 0.18,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const spCoreMat = new THREE.MeshStandardMaterial({
+      map: spRainbowTex,
+      emissiveMap: spRainbowTex,
+      emissive: new THREE.Color(0xffffff),
+      emissiveIntensity: 0.42,
+      roughness: 0.25,
+      metalness: 0.12
+    });
+
+    // Inner rainbow core cylinder + translucent outer rainbow stained-glass cylinder (leaving open ground-level doorway!)
+    const coreCyl = new THREE.Mesh(new THREE.CylinderGeometry(spCoreR, spCoreR, spH - 0.4, 36), spCoreMat);
+    coreCyl.position.y = spH * 0.5;
+    const outerGlass = new THREE.Mesh(new THREE.CylinderGeometry(spR - 0.05, spR - 0.05, spH - 0.2, 48, 1, true), spOuterGlassMat);
+    outerGlass.position.y = spH * 0.5;
+    // White base plinth + top ring cap
+    const baseRing = new THREE.Mesh(new THREE.CylinderGeometry(spR + 0.18, spR + 0.25, 0.36, 48), spWhiteMat);
+    baseRing.position.y = 0.18;
+    const topRim = new THREE.Mesh(new THREE.TorusGeometry(spR, 0.16, 8, 48), spWhiteMat);
+    topRim.rotation.x = Math.PI * 0.5;
+    topRim.position.y = spH;
+    spectra.add(coreCyl, outerGlass, baseRing, topRim);
+
+    // 24 Crisp White Vertical Steel Mullions evenly spaced around the cylinder (exact grid from photo!)
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      const mull = new THREE.Mesh(new THREE.BoxGeometry(0.16, spH, 0.2), spWhiteMat);
+      mull.position.set(Math.cos(a) * (spR + 0.02), spH * 0.5, Math.sin(a) * (spR + 0.02));
+      mull.rotation.y = -a;
+      spectra.add(mull);
+    }
+
+    // Continuous Helical White Exterior Structural Rib spiraling 6.5 turns up the facade (exact slanted bands from photo!)
+    const helixPts = [];
+    const totalHelixSegs = 160;
+    for (let i = 0; i <= totalHelixSegs; i++) {
+      const t = i / totalHelixSegs;
+      const ang = t * turns * Math.PI * 2;
+      const y = 0.35 + t * (spH - 0.55);
+      helixPts.push(new THREE.Vector3(Math.cos(ang) * (spR + 0.06), y, Math.sin(ang) * (spR + 0.06)));
+    }
+    const helixCurve = new THREE.CatmullRomCurve3(helixPts);
+    const helixTube = new THREE.Mesh(new THREE.TubeGeometry(helixCurve, 180, 0.14, 6, false), spWhiteMat);
+    spectra.add(helixTube);
+
+    // Interior White Spiral Walkway Ramp Plates + Handrails + 18 Visitors strolling inside (visible through the rainbow glass!)
+    const rampSteps = 78;
+    const rampMidR = (spCoreR + spR) * 0.5;
+    const rampW = spR - spCoreR - 0.15;
+    for (let i = 0; i < rampSteps; i++) {
+      const t = i / rampSteps;
+      const ang = t * turns * Math.PI * 2;
+      const y = 0.4 + t * (spH - 1.2);
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(rampW, 0.16, 1.35), spWhiteMat);
+      seg.position.set(Math.cos(ang) * rampMidR, y, Math.sin(ang) * rampMidR);
+      seg.rotation.y = -ang;
+      seg.rotation.x = 0.085;
+      spectra.add(seg);
+
+      // Silhouetted festival visitors strolling at various heights inside the rainbow spiral ramp!
+      if (i % 4 === 2 && i < rampSteps - 3) {
+        const vR = spCoreR + 1.1 + (i % 3) * 0.65;
+        const vis = createRealisticHuman({
+          isFemale: i % 2 === 0,
+          topColor: [0x1c1e26, 0xf2e8dc, 0x3b4d6b, 0xd94878][i % 4],
+          bottomColor: 0x161820,
+          outfit: 'casual',
+          variant: i,
+          shadow: false
+        });
+        vis.group.position.set(Math.cos(ang) * vR, y + 0.1, Math.sin(ang) * vR);
+        vis.group.rotation.y = -ang + Math.PI;
+        spectra.add(vis.group);
+      }
+    }
+
+    // Crisp White Open Ground-Level Entrance Portal Box on South-East side (matches bottom-right of photo!)
+    const entryPortal = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.2, 0.35), spWhiteMat);
+    entryPortal.position.set(Math.cos(0.45) * (spR + 0.1), 1.65, Math.sin(0.45) * (spR + 0.1));
+    entryPortal.rotation.y = -0.45 + Math.PI * 0.5;
+    spectra.add(entryPortal);
+
     root.add(spectra);
-    registerCollider(cx - 4, cz - 2, 4.4, 4.4, 21, GROUND_Y);
+    registerCollider(cx - 4, cz - 2, spR + 0.3, spR + 0.3, spH + 1, GROUND_Y);
   }
 
   // ── 9. FLOATING RAINBOW BALLOON CHAIN (Iconic Coachella Sky Art soaring 34m high!) ──

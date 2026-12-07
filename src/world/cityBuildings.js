@@ -26,6 +26,7 @@ function mulberry32(seed) {
 // Keep procedural buildings clear of hero landmarks, parks, and avenues (True Shanghai Map Layout!)
 const RESERVED_ZONES = [
   { x: 470, z: 212, r: 62 },  // Shanghai Tower (632m)
+  { x: 476, z: 276, r: 64 },  // Shanghai Tower Sculptural Podium, Sky Garden & VIP Drop-Off Plaza
   { x: 536, z: 122, r: 54 },  // SWFC Bottle Opener (492m)
   { x: 462, z: 84, r: 46 },   // Jin Mao Tower (420m)
   { x: 262, z: -118, r: 62 }, // Oriental Pearl TV Tower

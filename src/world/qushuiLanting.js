@@ -450,35 +450,36 @@ function createPoolsideScreenTexture() {
 }
 
 // Traditional Neo-Chinese / Onsen Split Fabric Curtain Texture (布艺门帘: 男汤 / 女汤)
-function createNorenTexture(label, bg = '#132440', accent = '#e8c47a') {
+function createNorenTexture(bg = '#1c2b40', accent = '#d9bc8a') {
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 512;
   const ctx = c.getContext('2d');
+
+  // Minimalist luxury woven linen base with gentle top-to-bottom drape shading
+  const g = ctx.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, bg);
+  g.addColorStop(1, '#121216');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 256, 512);
+  ctx.globalAlpha = 0.24;
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 512);
+  ctx.globalAlpha = 1.0;
 
-  // Subtle woven linen fabric texture lines
-  ctx.fillStyle = 'rgba(255,255,255,0.035)';
-  for (let y = 0; y < 512; y += 6) ctx.fillRect(0, y, 256, 2);
+  // Fine horizontal & vertical natural linen weave grain
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.032)';
+  for (let y = 0; y < 512; y += 5) ctx.fillRect(0, y, 256, 1.5);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.045)';
+  for (let x = 0; x < 256; x += 8) ctx.fillRect(x, 0, 1, 512);
 
-  // Elegant gold border trim
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 6;
-  ctx.strokeRect(14, 14, 228, 484);
-
-  // Circular Zen crest + vertical calligraphy character
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.arc(128, 240, 74, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.fillStyle = '#fff3d6';
-  ctx.font = 'bold 92px "PingFang SC", "Songti SC", serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(label, 128, 244);
+  // Ultra-minimalist whisper-thin champagne-gold hem accent near bottom (zero text, pure Kyoto/Aman zen!)
+  ctx.fillStyle = accent;
+  ctx.globalAlpha = 0.55;
+  ctx.fillRect(20, 474, 216, 3);
+  ctx.globalAlpha = 0.22;
+  ctx.fillRect(20, 482, 216, 1.5);
+  ctx.globalAlpha = 1.0;
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1758,33 +1759,30 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
     addSign(interiorGroup, 20.45, 4.15, -12.0, 5.2, 1.35, Math.PI * 0.5, '男宾更衣与沐浴入口 →', 'MEN\'S LOCKER & THERMAL BATH', '#101d2c', '#bce4ff', '#48b8ff');
     addSign(interiorGroup, 20.45, 4.15, 16.5, 5.2, 1.35, Math.PI * 0.5, '女宾更衣与沐浴入口 →', 'WOMEN\'S LOCKER & THERMAL BATH', '#2b121e', '#ffd4e8', '#ff7ab8');
 
-    // Traditional 3-Panel Split Linen Fabric Curtains (布艺门帘: 男汤 / 女汤) at lx = +20.05!
-    const menNorenChars = ['曲', '男', '汤'];
-    const womenNorenChars = ['曲', '女', '汤'];
+    // Minimalist 2-Panel Text-Free Split Linen Fabric Curtains (极简双片素雅棉麻门帘) at lx = +20.05!
     for (const isFem of [false, true]) {
       const doorZ = isFem ? 16.5 : -12.0;
-      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 4.3, 8), darkWoodMat);
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 4.2, 8), bronzeGoldMat);
       rod.rotation.x = Math.PI * 0.5;
       rod.position.set(20.05, 3.36, doorZ);
       interiorGroup.add(rod);
 
-      const chars = isFem ? womenNorenChars : menNorenChars;
-      const bgHex = isFem ? '#5c1428' : '#132542';
-      for (let p = 0; p < 3; p++) {
+      const bgHex = isFem ? '#5c2330' : '#1b2b40';
+      const panelTex = createNorenTexture(bgHex, '#d9bc8a');
+      const panelMat = new THREE.MeshStandardMaterial({
+        map: panelTex,
+        roughness: 0.9,
+        side: THREE.DoubleSide
+      });
+      for (let p = 0; p < 2; p++) {
         const pivot = new THREE.Group();
-        pivot.position.set(20.05, 3.34, doorZ - 1.3 + p * 1.3);
-        const panelTex = createNorenTexture(chars[p], bgHex, '#e8c47a');
-        const panelMat = new THREE.MeshStandardMaterial({
-          map: panelTex,
-          roughness: 0.88,
-          side: THREE.DoubleSide
-        });
-        const panel = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 1.85), panelMat);
+        pivot.position.set(20.05, 3.34, doorZ + (p === 0 ? -0.98 : 0.98));
+        const panel = new THREE.Mesh(new THREE.PlaneGeometry(1.86, 1.88), panelMat);
         panel.rotation.y = Math.PI * 0.5;
-        panel.position.y = -0.94;
+        panel.position.y = -0.95;
         pivot.add(panel);
         interiorGroup.add(pivot);
-        norenPanels.push({ pivot, phase: p * 0.9 + (isFem ? 1.8 : 0) });
+        norenPanels.push({ pivot, phase: p * 1.1 + (isFem ? 1.8 : 0) });
       }
     }
 

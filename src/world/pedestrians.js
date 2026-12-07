@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GROUND_Y, getRiverBanks, BUND_PIER } from './config.js';
+import { playNeuralVoice } from '../audio/voicePlayer.js';
 
 const AMBIENT_LINES = [
   '哇，外滩夜景真好看呀！',
@@ -213,57 +214,32 @@ function createHandsomeFaceTexture(tone, hasStubble = false) {
 }
 
 class ChineseSpeechManager {
-  constructor() {
+  constructor(soundEngine = null) {
+    this.soundEngine = soundEngine;
     this.enabled = true;
-    this.voices = [];
     this.lastAmbientTime = -10;
     this.lastHitTime = -10;
-
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      const loadVoices = () => {
-        const all = window.speechSynthesis.getVoices();
-        this.voices = all.filter((v) => v.lang && v.lang.toLowerCase().startsWith('zh'));
-      };
-      loadVoices();
-      window.speechSynthesis.addEventListener?.('voiceschanged', loadVoices);
-    }
   }
 
   setEnabled(on) {
     this.enabled = on;
-    if (!on && typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
   }
 
-  speak(text, { priority = false, pitch = 0.85, rate = 1.04, volume = 0.85 } = {}) {
+  speak(text, { voiceKey = null, pitch = 0.92, volume = 0.9 } = {}) {
     if (!this.enabled) return;
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-
-    const synth = window.speechSynthesis;
-    if (priority) {
-      synth.cancel();
-    } else if (synth.speaking) {
-      return;
-    }
-
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = 'zh-CN';
-    utter.pitch = pitch;
-    utter.rate = rate;
-    utter.volume = Math.max(0.15, Math.min(1.0, volume));
-    if (this.voices.length > 0) {
-      utter.voice = this.voices[Math.floor(Math.random() * this.voices.length)];
-    }
-    synth.speak(utter);
+    if (this.soundEngine && !this.soundEngine.enabled) return;
+    playNeuralVoice(this.soundEngine, voiceKey, text, {
+      reverb: false,
+      volume: Math.max(0.25, Math.min(1.0, volume)),
+      fallbackPitch: pitch
+    });
   }
 }
 
 export function buildPedestrians(scene, soundEngine) {
   const group = new THREE.Group();
   group.name = 'ShanghaiDiversePedestriansAndCyclists';
-
-  const speech = new ChineseSpeechManager();
+  const speech = new ChineseSpeechManager(soundEngine);
 
   // =========================================================================
   // SHARED SCULPTED GEOMETRIES (Blazing 100+ FPS for 136 Diverse Citizens!)
@@ -994,17 +970,17 @@ export function buildPedestrians(scene, soundEngine) {
       (Math.random() > 0.5 ? 1 : -1) * (5 + Math.random() * 5)
     );
 
-    const line = HIT_LINES[Math.floor(Math.random() * HIT_LINES.length)];
+    const hitIdx = Math.floor(Math.random() * HIT_LINES.length);
+    const line = HIT_LINES[hitIdx];
     soundEngine?.triggerImpact?.(vehicleSpeed);
 
     const now = performance.now() * 0.001;
-    if (now - speech.lastHitTime > 0.85) {
+    if (now - speech.lastHitTime > 1.1) {
       speech.lastHitTime = now;
       speech.speak(line, {
-        priority: true,
+        voiceKey: `ped_hit_${hitIdx}`,
         pitch: Math.min(1.15, ped.voicePitch + 0.14),
-        rate: 1.18,
-        volume: 0.95
+        volume: 0.96
       });
     }
   }
@@ -1196,15 +1172,15 @@ export function buildPedestrians(scene, soundEngine) {
 
       if (closestTalkingCandidate) {
         const now = performance.now() * 0.001;
-        if (now - speech.lastAmbientTime > 3.4) {
+        if (now - speech.lastAmbientTime > 4.2) {
           speech.lastAmbientTime = now;
-          const line = AMBIENT_LINES[Math.floor(Math.random() * AMBIENT_LINES.length)];
-          closestTalkingCandidate.chatCooldown = 9.0;
-          const vol = THREE.MathUtils.clamp(1.0 - closestDist / 28, 0.25, 0.95);
+          const ambIdx = Math.floor(Math.random() * AMBIENT_LINES.length);
+          const line = AMBIENT_LINES[ambIdx];
+          closestTalkingCandidate.chatCooldown = 10.0;
+          const vol = THREE.MathUtils.clamp(1.0 - closestDist / 28, 0.3, 0.95);
           speech.speak(line, {
-            priority: false,
+            voiceKey: `ped_amb_${ambIdx}`,
             pitch: closestTalkingCandidate.voicePitch,
-            rate: closestTalkingCandidate.voiceRate,
             volume: vol
           });
         }

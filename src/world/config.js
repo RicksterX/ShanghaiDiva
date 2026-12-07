@@ -12,12 +12,78 @@ export const WATER_Y = 0.0;
 export const HONGQIAO_AIRPORT = {
   cx: -1260,
   cz: 220,
-  terminalX: -1105,
+  terminalX: -1094, // Expanded 80m-wide walkable T2 Terminal (x in [-1134, -1054])!
   runwayEastX: -1265, // Active Runway 36R / 18L (right in front of T2 Observation Deck!)
   runwayWestX: -1395, // Parallel Runway 36L / 18R
   zStart: -260,
-  zEnd: 700
+  zEnd: 700,
+  // 2-Level Walkable 80m x 140m T2 Terminal:
+  //   1F (y = 0..8m): Arrivals Hall & 4 Baggage Claim Carousels
+  //   2F (y = 8..24m): Elevated Departure Viaduct, Check-In -> Security -> Customs -> Lounge -> Gates!
+  terminal: {
+    minX: -1134,
+    maxX: -1054,
+    minZ: 150,
+    maxZ: 290,
+    depY: 8.0,
+    height: 24.0
+  }
 };
+
+export function isInsideHongqiaoTerminal(x, z, margin = 0) {
+  const t = HONGQIAO_AIRPORT.terminal;
+  return (
+    x >= t.minX - margin &&
+    x <= t.maxX + margin &&
+    z >= t.minZ - margin &&
+    z <= t.maxZ + margin
+  );
+}
+
+export function getHongqiaoSupportHeight(x, z, currentY = GROUND_Y) {
+  const t = HONGQIAO_AIRPORT.terminal;
+  const depWorldY = GROUND_Y + t.depY;
+
+  // 1) South Viaduct Approach Ramp (z in [300..380], x in [-1046..-1008]) climbing smoothly 0 -> 8.0m!
+  if (x >= -1046 && x <= -1008 && z >= 300 && z <= 380) {
+    const u = Math.max(0, Math.min(1, (380 - z) / 80));
+    const rampY = GROUND_Y + u * t.depY;
+    if (currentY >= rampY - 2.6) return { y: rampY, surface: 'road' };
+  }
+  // 2) North Viaduct Exit Ramp (z in [60..140], x in [-1046..-1008]) descending smoothly 8.0m -> 0!
+  if (x >= -1046 && x <= -1008 && z >= 60 && z <= 140) {
+    const u = Math.max(0, Math.min(1, (z - 60) / 80));
+    const rampY = GROUND_Y + u * t.depY;
+    if (currentY >= rampY - 2.6) return { y: rampY, surface: 'road' };
+  }
+  // 3) Elevated 2F Departure Viaduct Deck & Drop-Off Curb (x in [-1054..-1008], z in [140..300])
+  if (x >= -1054.5 && x <= -1008 && z >= 140 && z <= 300) {
+    if (currentY >= depWorldY - 2.4) return { y: depWorldY, surface: 'road' };
+  }
+  // 4) Indoor Walkable Escalator Ramps linking 1F Arrivals <-> 2F Departures (x in [-1074..-1056], z in [153..161] & [279..287])!
+  if (x >= -1074 && x <= -1056 && ((z >= 153 && z <= 161) || (z >= 279 && z <= 287))) {
+    const u = Math.max(0, Math.min(1, (-1056 - x) / 18)); // East (-1056) = 0m, West (-1074) = 8.0m!
+    return { y: GROUND_Y + u * t.depY, surface: 'indoor' };
+  }
+  // 5) 2F Departure Concourse Floor Slab (x in [-1134..-1054], z in [150..290])
+  if (isInsideHongqiaoTerminal(x, z, 0.2) && currentY >= depWorldY - 2.2) {
+    return { y: depWorldY, surface: 'indoor' };
+  }
+  return null;
+}
+
+export function getHongqiaoTerminalZone(x, y, z) {
+  const t = HONGQIAO_AIRPORT.terminal;
+  if (!isInsideHongqiaoTerminal(x, z, 0.8) || y < GROUND_Y - 1.5 || y > GROUND_Y + t.height + 1.5) return null;
+  if (y < GROUND_Y + t.depY - 1.5) {
+    return { id: 'hq_arrivals', label: '虹桥机场 T2 · 1F 到达大厅 & 行李提取转盘' };
+  }
+  if (x >= -1076.5) return { id: 'hq_checkin', label: '虹桥机场 T2 · 2F 值机大厅 (A–D 岛)' };
+  if (x >= -1092) return { id: 'hq_security', label: '虹桥机场 T2 · 2F 安全检查区 (SECURITY)' };
+  if (x >= -1105.5) return { id: 'hq_customs', label: '虹桥机场 T2 · 2F 中国边检 & 海关通道' };
+  if (x >= -1124) return { id: 'hq_lounge', label: '虹桥机场 T2 · 2F 候机大厅 & 日上免税店' };
+  return { id: 'hq_gates', label: '虹桥机场 T2 · 2F 登机口 G21–G24 (廊桥)' };
+}
 
 // Huangpu River iconic curve (flowing north, curving east around Lujiazui peninsula)
 export function getRiverCenterX(z) {
@@ -341,28 +407,29 @@ export const SHANGHAI_TOWER = {
   cz: 212,
   lobby: {
     cx: 470,
-    cz: 258,
-    halfW: 23, // 46m wide (x in [447, 493])
-    halfD: 15, // 30m deep (z in [243, 273])
+    cz: 267.5, // Starts cleanly at z = 251.5 (zero overlap with main tower base z <= 250.8!)
+    halfW: 24, // 48m wide (x in [446, 494])
+    halfD: 16, // 32m deep (z in [251.5, 283.5])
     height: 14.0
   },
   obs118: {
     y: 333.0,   // World height corresponding to 118F (546m real elevation!)
-    outerR: 19.2,
-    innerR: 8.2,
+    outerR: 16.6,
+    innerR: 6.8,
     height: 5.4
   }
 };
 
 export const SHANGHAI_TOWER_ELEVATOR = {
   portals: [
-    { floor: 0, x: 470, y: 0, z: 243.5, yaw: 0 },
-    { floor: 1, x: 470, y: 333.0, z: 222.5, yaw: 0 }
+    { floor: 0, x: 470, y: 0, z: 253.8, yaw: 0 },
+    { floor: 1, x: 470, y: 333.0, z: 220.6, yaw: 0 }
   ],
-  halfW: 2.6,
-  halfD: 2.6,
+  halfW: 3.0,
+  halfD: 3.0,
   currentFloor: 0,
-  targetFloor: 0
+  targetFloor: 0,
+  moving: false
 };
 
 export function isInsideShanghaiTowerLobby(x, z, margin = 0) {
@@ -503,6 +570,13 @@ export function isInsideWalkableBuilding(x, y, z, margin = 0) {
   if (
     (isInsideShanghaiTowerLobby(x, z, margin) && y >= GROUND_Y - 1.0 && y <= GROUND_Y + SHANGHAI_TOWER.lobby.height + 1.0) ||
     isInsideShanghaiTower118F(x, y, z, margin)
+  ) {
+    return true;
+  }
+  if (
+    isInsideHongqiaoTerminal(x, z, margin) &&
+    y >= GROUND_Y - 1.0 &&
+    y <= GROUND_Y + HONGQIAO_AIRPORT.terminal.height + 1.0
   ) {
     return true;
   }
@@ -697,6 +771,10 @@ export function getClubGeminiFloorHeight(x, z, currentY = GROUND_Y) {
 
 // Unified ground/bridge/road height query for ground vehicles & walking
 export function getSupportHeight(x, z, currentY = GROUND_Y) {
+  // Hongqiao T2 Elevated 2F Departure Viaduct, Approach Ramps, Indoor Escalators & 2F Concourse!
+  const hqSupport = getHongqiaoSupportHeight(x, z, currentY);
+  if (hqSupport) return hqSupport;
+
   // Shanghai Tower 118F Top of Shanghai 360° Observatory (546m!)
   if (isInsideShanghaiTower118F(x, currentY, z, 0.4)) {
     return { y: GROUND_Y + SHANGHAI_TOWER.obs118.y, surface: 'indoor' };
@@ -919,6 +997,28 @@ export const LANDMARKS = [
     district: 'JR Lifestyle · Club Gemini 🏳️‍🌈'
   },
   {
+    id: 'hongqiao_t2',
+    name: '虹桥T2出发层(2F)',
+    en: 'Hongqiao T2 Departures 2F',
+    x: -1036,
+    z: 220,
+    y: GROUND_Y + 8.0,
+    yaw: Math.PI * 0.5,
+    preferredVehicle: 'walk',
+    district: '浦西 · 上海虹桥国际机场 T2 高架出发层'
+  },
+  {
+    id: 'hongqiao_t2_arr',
+    name: '虹桥T2到达层(1F)',
+    en: 'Hongqiao T2 Arrivals 1F',
+    x: -1036,
+    z: 220,
+    y: GROUND_Y,
+    yaw: Math.PI * 0.5,
+    preferredVehicle: 'walk',
+    district: '浦西 · 上海虹桥国际机场 T2 到达与行李提取层'
+  },
+  {
     id: 'hongqiao',
     name: '虹桥机场观机台',
     en: 'Hongqiao Airport (SHA)',
@@ -956,7 +1056,7 @@ export const LANDMARKS = [
     name: '上海中心大堂',
     en: 'Shanghai Tower Lobby',
     x: 470,
-    z: 282,
+    z: 294,
     y: GROUND_Y,
     yaw: Math.PI,
     preferredVehicle: 'walk',
@@ -1079,6 +1179,15 @@ export function getDistrictAndNearestPOI(x, y, z) {
     return {
       district: wZone.label,
       nearestName: '上海外滩W酒店 (W Shanghai)',
+      nearestDist: 0
+    };
+  }
+
+  const hqTermZone = getHongqiaoTerminalZone(x, y, z);
+  if (hqTermZone) {
+    return {
+      district: hqTermZone.label,
+      nearestName: '上海虹桥国际机场 T2 航站楼',
       nearestDist: 0
     };
   }

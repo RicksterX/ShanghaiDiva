@@ -201,11 +201,29 @@ export function setupHUD({
           }
           showToast(`🛗 W 酒店室内观光电梯：已抵达 ${fl.tag}`);
         } else if (venueKey === 'shanghai_tower' && shanghaiTower) {
-          const destPortal = shanghaiTower.goToFloor(fl.idx);
-          if (destPortal) {
-            controller.teleport(destPortal.x, GROUND_Y + destPortal.y, destPortal.z, destPortal.yaw, 'walk');
+          const started = shanghaiTower.rideToFloor(
+            fl.idx,
+            (destPortal) => {
+              if (destPortal) {
+                controller.teleport(destPortal.x, GROUND_Y + destPortal.y, destPortal.z, destPortal.yaw, 'walk');
+              }
+              showToast(
+                fl.idx === 1
+                  ? '✨ 已抵达 118F 上海之巅观光厅（546m）· 360° 俯瞰黄浦江与陆家嘴天际线！'
+                  : '🛗 已返回上海中心大厦 1F 挑高迎宾大堂！'
+              );
+            },
+            (floorNum, meters, goingUp) => {
+              showToast(
+                goingUp
+                  ? `🛗 18m/s 超高速上升中… 当前 ${floorNum}F（垂直高度 ${meters}m / 546m）`
+                  : `🛗 18m/s 高速下降中… 当前 ${floorNum}F（垂直高度 ${meters}m）`
+              );
+            }
+          );
+          if (!started) {
+            showToast(`🛗 您当前已在 ${fl.tag}，请选择另一楼层！`);
           }
-          showToast(`🛗 上海中心超高速电梯：已抵达 ${fl.tag}`);
         }
       });
       elevBtnsWrap.appendChild(btn);
@@ -515,6 +533,8 @@ export function setupHUD({
   const TP_META = {
     qushui: { cat: 'indoor', icon: '🛁', name: '曲水兰亭', tag: '4F 汤泉·自助·电梯' },
     shanghai_tower_lobby: { cat: 'indoor', icon: '🏙️', name: '上海中心大堂', tag: '118F 上海之巅 546m' },
+    hongqiao_t2: { cat: 'indoor', icon: '🛫', name: '虹桥T2出发(2F)', tag: '高架·值机·安检·登机口' },
+    hongqiao_t2_arr: { cat: 'indoor', icon: '🧳', name: '虹桥T2到达(1F)', tag: '行李转盘·到达大厅' },
     w_hotel_lobby: { cat: 'indoor', icon: '✨', name: 'W酒店潮堂', tag: '3F 挑高·WOOBAR' },
     club_gemini: { cat: 'indoor', icon: '🌈', name: 'Club Gemini', tag: 'B1–5F 夜店·电梯' },
     daimaru: { cat: 'indoor', icon: '🛍️', name: '大丸百货', tag: '6F 螺旋中庭' },
