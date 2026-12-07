@@ -44,6 +44,12 @@ export function setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaS
   const touchBoostBtn = document.getElementById('touch-boost-btn');
   const touchHornBtn = document.getElementById('touch-horn-btn');
   const toastEl = document.getElementById('toast');
+  const gtaHeatBar = document.getElementById('gta-heat-bar');
+  const heatLabelEl = document.getElementById('heat-label');
+  const heatStarEls = Array.from(document.querySelectorAll('#heat-stars .h-star'));
+  const gtaBannerEl = document.getElementById('gta-district-banner');
+  const gtaBannerEnEl = document.getElementById('gta-banner-en');
+  const gtaBannerCnEl = document.getElementById('gta-banner-cn');
 
   const isCompactViewport = () => window.innerWidth <= 860;
 
@@ -440,12 +446,63 @@ export function setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaS
   let frameCount = 0;
   let fpsTimer = 0;
   let lastDistrictCheck = 0;
+  let lastBannerKey = '';
+  let bannerHideTimer = null;
+  let heatLevel = 0; // 0..5 floating GTA 6 Neon Heat Stars
+
+  function resolveGtaBanner(districtText) {
+    if (districtText.includes('曲水兰亭')) return { key: 'qushui', en: 'QU SHUI LAN TING', cn: '南外滩 · 曲水兰亭 4F 奢华汤泉' };
+    if (districtText.includes('大丸百货')) return { key: 'daimaru', en: 'DAIMARU MALL', cn: '南京东路 · 新世界大丸百货' };
+    if (districtText.includes('W酒店')) return { key: 'whotel', en: 'W SHANGHAI', cn: '北外滩 · W酒店顶楼停机坪' };
+    if (districtText.includes('Club Gemini')) return { key: 'club', en: 'CLUB GEMINI', cn: 'JR LIFESTYLE · 魔都夜生活地标' };
+    if (districtText.includes('虹桥')) return { key: 'sha', en: 'HONGQIAO INTL', cn: '上海虹桥国际机场 T2' };
+    if (districtText.includes('陆家嘴')) return { key: 'ljz', en: 'LUJIAZUI CBD', cn: '浦东 · 陆家嘴天际线金融城' };
+    if (districtText.includes('外滩万国')) return { key: 'bund', en: 'THE BUND', cn: '浦西 · 外滩万国建筑博览群' };
+    if (districtText.includes('南京东路')) return { key: 'nanjing', en: 'NANJING ROAD', cn: '浦西 · 南京东路步行街商圈' };
+    if (districtText.includes('黄浦江')) return { key: 'huangpu', en: 'HUANGPU RIVER', cn: '黄浦江 · 魔都黄金水道' };
+    if (districtText.includes('北外滩')) return { key: 'northbund', en: 'NORTH BUND', cn: '浦西 · 北外滩滨江片区' };
+    return null;
+  }
+
+  function showGtaBanner(en, cn) {
+    if (!gtaBannerEl) return;
+    gtaBannerEnEl.textContent = en;
+    gtaBannerCnEl.textContent = cn;
+    gtaBannerEl.classList.add('show');
+    clearTimeout(bannerHideTimer);
+    bannerHideTimer = setTimeout(() => gtaBannerEl.classList.remove('show'), 3200);
+  }
 
   return {
     update(dt, time, telemetry) {
       speedEl.textContent = telemetry.speedKmh;
       altEl.textContent = `${telemetry.altitude} m`;
       hdgEl.textContent = formatHeading(telemetry.headingDeg);
+
+      // Update GTA 6 Neon Heat / Party Stars (★ ★ ★ ★ ★)
+      if (giantDiva.isActive()) {
+        heatLevel = Math.min(5, heatLevel + dt * 2.5);
+      } else if (telemetry.isDrifting) {
+        heatLevel = Math.min(5, heatLevel + dt * 1.15);
+      } else if (telemetry.isBoosting && telemetry.speedKmh > 120) {
+        heatLevel = Math.min(5, heatLevel + dt * 0.55);
+      } else if (controller.mode === 'heli' && telemetry.altitude < 45 && telemetry.speedKmh > 90) {
+        heatLevel = Math.min(4, heatLevel + dt * 0.45);
+      } else {
+        heatLevel = Math.max(0, heatLevel - dt * 0.22);
+      }
+      const stars = Math.min(5, Math.ceil(heatLevel - 0.15));
+      if (gtaHeatBar) {
+        gtaHeatBar.classList.toggle('hidden', stars <= 0);
+        if (stars > 0) {
+          heatLabelEl.textContent = giantDiva.isActive() ? 'DIVA RAVE' : stars >= 4 ? 'MAX HEAT' : 'HEAT';
+          for (let i = 0; i < heatStarEls.length; i++) {
+            const lit = i < stars;
+            heatStarEls[i].classList.toggle('lit', lit);
+            heatStarEls[i].classList.toggle('max-pulse', lit && stars === 5);
+          }
+        }
+      }
 
       frameCount++;
       fpsTimer += dt;
@@ -464,9 +521,19 @@ export function setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaS
         );
         districtEl.textContent = info.district;
         nearbyEl.textContent = `靠近：${info.nearestName} (${info.nearestDist}m)`;
+
+        if (controller.active) {
+          const banner = resolveGtaBanner(info.district);
+          if (banner && banner.key !== lastBannerKey) {
+            lastBannerKey = banner.key;
+            showGtaBanner(banner.en, banner.cn);
+          }
+        }
       }
 
-      minimap.update(controller.position, controller.yaw, giantDiva.isActive() ? giantDiva.getPosition() : null);
+      if (!minimapCollapsed) {
+        minimap.update(controller.position, controller.yaw, giantDiva.isActive() ? giantDiva.getPosition() : null);
+      }
     }
   };
 }

@@ -89,8 +89,10 @@ export function buildAtmosphere(scene, renderer, { isMobile = false } = {}) {
         vec3 dir = normalize(vDir);
         float h = clamp(dir.y, 0.0, 1.0);
 
-        // Smooth atmospheric gradient + warm horizon scattering band
-        vec3 col = mix(uHorizonColor, uZenithColor, pow(h, 0.55));
+        // Smooth atmospheric gradient + GTA 6 Vice City coral-pink twilight band!
+        vec3 col = mix(uHorizonColor, uZenithColor, pow(h, 0.52));
+        float twilightBand = exp(-pow((h - 0.14) / 0.14, 2.0)) * (1.0 - abs(uNightFactor - 0.5) * 1.6);
+        col += vec3(0.42, 0.10, 0.28) * clamp(twilightBand, 0.0, 1.0);
 
         // Sun halo & crisp solar disc
         float sunAmt = max(dot(dir, normalize(uSunDir)), 0.0);
@@ -247,7 +249,7 @@ export function buildAtmosphere(scene, renderer, { isMobile = false } = {}) {
   const horizonCol = new THREE.Color();
   const sunCol = new THREE.Color();
 
-  let currentHour = 20.8;
+  let currentHour = 18.35;
   let rainEnabled = false;
   let rainFactor = 0;
 
@@ -263,18 +265,18 @@ export function buildAtmosphere(scene, renderer, { isMobile = false } = {}) {
 
     // Night factor: 0 in full day, 1 at night
     const nightFactor = THREE.MathUtils.clamp(1.0 - THREE.MathUtils.smoothstep(elev, -0.14, 0.24), 0, 1);
-    const sunsetFactor = Math.exp(-Math.pow((elev - 0.04) / 0.16, 2));
+    const sunsetFactor = Math.exp(-Math.pow((elev - 0.02) / 0.19, 2));
 
-    // Sky colors
-    const dayZenith = new THREE.Color(0x2568c4);
-    const dayHorizon = new THREE.Color(0x9bc8ef);
-    const sunsetZenith = new THREE.Color(0x2b2459);
-    const sunsetHorizon = new THREE.Color(0xf28749);
-    const nightZenith = new THREE.Color(0x050916);
-    const nightHorizon = new THREE.Color(0x132240);
+    // GTA 6 / Vice City Inspired Sky Palette (Warm Coral-Pink Golden Hour -> Violet-Indigo Neon Night!)
+    const dayZenith = new THREE.Color(0x2170d4);
+    const dayHorizon = new THREE.Color(0xa6d8f5);
+    const sunsetZenith = new THREE.Color(0x3a1c5c);
+    const sunsetHorizon = new THREE.Color(0xff6b5c);
+    const nightZenith = new THREE.Color(0x07091c);
+    const nightHorizon = new THREE.Color(0x1b1c42);
 
-    zenithCol.copy(dayZenith).lerp(nightZenith, nightFactor).lerp(sunsetZenith, sunsetFactor * 0.7);
-    horizonCol.copy(dayHorizon).lerp(nightHorizon, nightFactor).lerp(sunsetHorizon, sunsetFactor * 0.85);
+    zenithCol.copy(dayZenith).lerp(nightZenith, nightFactor).lerp(sunsetZenith, sunsetFactor * 0.78);
+    horizonCol.copy(dayHorizon).lerp(nightHorizon, nightFactor).lerp(sunsetHorizon, sunsetFactor * 0.92);
 
     // Rain darkens sky slightly and increases atmospheric haze
     if (rainFactor > 0.01) {
@@ -282,7 +284,7 @@ export function buildAtmosphere(scene, renderer, { isMobile = false } = {}) {
       horizonCol.lerp(new THREE.Color(0x1c2b40), rainFactor * 0.55);
     }
 
-    sunCol.set(0xfff4df).lerp(new THREE.Color(0xff7e38), sunsetFactor * 0.9);
+    sunCol.set(0xfff4df).lerp(new THREE.Color(0xff6e48), sunsetFactor * 0.92);
     if (nightFactor > 0.75) {
       // Soft moonlight tint at night
       sunCol.lerp(new THREE.Color(0x88b8ff), (nightFactor - 0.75) * 3.5);

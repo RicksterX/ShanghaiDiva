@@ -161,15 +161,39 @@ export class Minimap {
     ctx.fillStyle = '#38e8ff';
     ctx.fillRect(hqT2.mx - 2.5, hqT2.mz - 8, 5, 16);
 
-    // Draw Key Landmark Dots
+    // Draw Color-Coded GTA-Style Landmark Pins
     for (const poi of NAMED_POIS) {
       const p = this.worldToMap(poi.x, poi.z);
       const isGemini = poi.name.includes('Club Gemini');
       const isAirport = poi.name.includes('虹桥');
-      ctx.fillStyle = isGemini ? '#ff52b8' : isAirport ? '#ffe066' : poi.x > 0 ? '#38e8ff' : '#f0c27b';
+      const isQuShui = poi.name.includes('曲水兰亭');
+      const isWHotel = poi.name.includes('W酒店');
+      const isDaimaru = poi.name.includes('大丸百货');
+      const isCruise = poi.name.includes('邮轮');
+      const isHero = isGemini || isAirport || isQuShui || isWHotel || isDaimaru || isCruise;
+      ctx.fillStyle = isGemini
+        ? '#ff4fa3'
+        : isQuShui
+          ? '#ffb84d'
+          : isWHotel
+            ? '#c77dff'
+            : isDaimaru
+              ? '#52ffa8'
+              : isCruise
+                ? '#38e8ff'
+                : isAirport
+                  ? '#ffe066'
+                  : poi.x > 0
+                    ? '#38e8ff'
+                    : '#f0c27b';
       ctx.beginPath();
-      ctx.arc(p.mx, p.mz, isGemini || isAirport ? 3.5 : 2.3, 0, Math.PI * 2);
+      ctx.arc(p.mx, p.mz, isHero ? 3.5 : 2.1, 0, Math.PI * 2);
       ctx.fill();
+      if (isHero) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      }
     }
 
     // District watermark labels

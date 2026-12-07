@@ -5,8 +5,10 @@ import {
   WATER_Y,
   CLUB_GEMINI,
   DAIMARU,
+  QUSHUI,
   isInsideClubGemini,
   isInsideDaimaru,
+  isInsideQuShui,
   getRiverBanks,
   isOverWater,
   getSupportHeight,
@@ -20,8 +22,8 @@ export const VEHICLE_META = {
     maxSpeed: 7.5,
     boostSpeed: 13.5,
     accel: 28,
-    camDist: 5.5,
-    camHeight: 2.6,
+    camDist: 7.4,
+    camHeight: 3.2,
     hint: '<kbd>Space</kbd> 跳跃 &nbsp; <kbd>Shift</kbd> 慢跑 &nbsp; <kbd>V</kbd> 切换视角'
   },
   bike: {
@@ -29,8 +31,8 @@ export const VEHICLE_META = {
     maxSpeed: 16,
     boostSpeed: 24,
     accel: 18,
-    camDist: 7.2,
-    camHeight: 3.1,
+    camDist: 9.6,
+    camHeight: 3.8,
     hint: '<kbd>H</kbd> 车铃叮叮 &nbsp; <kbd>Shift</kbd> 冲刺蹬车 &nbsp; <kbd>V</kbd> 切换视角'
   },
   car: {
@@ -38,8 +40,8 @@ export const VEHICLE_META = {
     maxSpeed: 42,
     boostSpeed: 68,
     accel: 28,
-    camDist: 11.5,
-    camHeight: 4.2,
+    camDist: 14.8,
+    camHeight: 5.2,
     hint: '<kbd>Space</kbd> 手刹漂移 &nbsp; <kbd>Shift</kbd> 氮气加速 &nbsp; <kbd>H</kbd> 鸣笛'
   },
   boat: {
@@ -47,8 +49,8 @@ export const VEHICLE_META = {
     maxSpeed: 28,
     boostSpeed: 42,
     accel: 15,
-    camDist: 15.0,
-    camHeight: 5.4,
+    camDist: 20.5,
+    camHeight: 7.0,
     hint: '<kbd>Shift</kbd> 全速巡航 &nbsp; <kbd>H</kbd> 汽笛 &nbsp; 畅游黄浦江两岸'
   },
   heli: {
@@ -56,8 +58,8 @@ export const VEHICLE_META = {
     maxSpeed: 54,
     boostSpeed: 88,
     accel: 34,
-    camDist: 19.0,
-    camHeight: 6.5,
+    camDist: 27.0,
+    camHeight: 9.2,
     hint: '<kbd>Space</kbd>/<kbd>E</kbd> 上升 &nbsp; <kbd>Q</kbd>/<kbd>C</kbd> 下降 &nbsp; <kbd>Shift</kbd> 疾飞'
   }
 };
@@ -289,6 +291,13 @@ export class VehicleController {
       Math.max(WATER_Y + 1.4, this.position.y + height + Math.sin(this.camPitch) * dist * 0.85),
       this.position.z - Math.cos(orbitYaw) * Math.cos(this.camPitch) * dist
     );
+    // Subtle GTA high-speed engine/wind micro-shake when boosting fast!
+    if (this.isBoosting && Math.abs(this.speed) > 28) {
+      const shake = Math.min(0.14, (Math.abs(this.speed) - 28) * 0.0025);
+      desiredPos.x += Math.sin(time * 48) * shake;
+      desiredPos.y += Math.cos(time * 55) * shake * 0.7;
+    }
+
     const lookAhead = this.mode === 'heli' ? 14 : 8;
     this.camLook.set(
       this.position.x + Math.sin(this.yaw) * lookAhead,
@@ -681,7 +690,9 @@ export class VehicleController {
       const colRadius =
         this.mode === 'car'
           ? 2.3
-          : isInsideClubGemini(this.position.x, this.position.z, 2) || isInsideDaimaru(this.position.x, this.position.z, 2)
+          : isInsideClubGemini(this.position.x, this.position.z, 2) ||
+              isInsideDaimaru(this.position.x, this.position.z, 2) ||
+              isInsideQuShui(this.position.x, this.position.z, 2)
             ? 0.48
             : 1.0;
       this._resolveBuildingCollisions(colRadius);
@@ -698,7 +709,11 @@ export class VehicleController {
 
     const currentModel = this.models[this.mode];
     const braking = this.mode === 'car' && (space || fwdIn < 0);
-    currentModel.animate(clampedDt, this.speed, this.steer, time, braking, heliPitch, heliRoll);
+    const isBoosting = boost && Math.abs(this.speed) > 10;
+    const isDrifting = this.mode === 'car' && space && Math.abs(this.speed) > 8 && Math.abs(this.steer) > 0.08;
+    this.isBoosting = isBoosting;
+    this.isDrifting = isDrifting;
+    currentModel.animate(clampedDt, this.speed, this.steer, time, braking, heliPitch, heliRoll, isBoosting);
 
     // Headlight spotlight intensity scales at night
     if (this.models.car.headSpot) {
@@ -727,11 +742,28 @@ export class VehicleController {
     return {
       speedKmh,
       altitude: Math.max(0, Math.round(this.position.y - WATER_Y)),
-      headingDeg
+      headingDeg,
+      isBoosting: Boolean(this.isBoosting),
+      isDrifting: Boolean(this.isDrifting)
     };
   }
 
   _updateCamera(dt, time, meta, currentModel) {
+    // Dynamic wide-angle FOV for Chase view + GTA-style Speed Boost FOV punch!
+    const isPortrait = this.camera.aspect < 0.85;
+    const speedRatio = Math.min(1, Math.abs(this.speed) / 58);
+    const speedFovAdd = this.cameraMode === 'chase' ? speedRatio * 5.5 + (this.isBoosting ? 5.0 : 0) : 0;
+    const targetFov =
+      (this.cameraMode === 'chase'
+        ? isPortrait ? 80 : 72
+        : this.cameraMode === 'first'
+          ? isPortrait ? 72 : 64
+          : isPortrait ? 74 : 64) + speedFovAdd;
+    if (Math.abs(this.camera.fov - targetFov) > 0.05) {
+      this.camera.fov = THREE.MathUtils.lerp(this.camera.fov, targetFov, Math.min(1, dt * 6));
+      this.camera.updateProjectionMatrix();
+    }
+
     if (this.cameraMode === 'first') {
       // Hide own avatar in 1st-person for clean unobstructed windshield/POV view
       currentModel.group.visible = false;
@@ -757,13 +789,17 @@ export class VehicleController {
     let orbitYaw = this.yaw + this.camYawOffset;
     if (this.cameraMode === 'orbit') {
       orbitYaw = time * 0.32 + this.camYawOffset;
+    } else if (this.isDrifting) {
+      // Dramatic GTA drift camera lateral swing!
+      orbitYaw -= this.steer * 0.24;
     }
 
     const inClub = this.mode === 'walk' && isInsideClubGemini(this.position.x, this.position.z, 0.5);
     const inMall = this.mode === 'walk' && isInsideDaimaru(this.position.x, this.position.z, 0.5);
-    const indoors = inClub || inMall;
-    const dist = (inClub ? 3.1 : inMall ? 3.8 : meta.camDist) * this.camDistScale;
-    const height = (inClub ? 1.85 : inMall ? 2.15 : meta.camHeight) * this.camDistScale;
+    const inQuShui = this.mode === 'walk' && isInsideQuShui(this.position.x, this.position.z, 0.5);
+    const indoors = inClub || inMall || inQuShui;
+    const dist = (inClub || inQuShui ? 4.0 : inMall ? 4.8 : meta.camDist) * this.camDistScale;
+    const height = (inClub || inQuShui ? 2.05 : inMall ? 2.35 : meta.camHeight) * this.camDistScale;
     const minCamY = inClub ? this.position.y + 0.75 : WATER_Y + 1.4;
     let camY = Math.max(minCamY, this.position.y + height + Math.sin(this.camPitch) * dist * (indoors ? 0.36 : 0.85));
     if (inClub) {
@@ -778,6 +814,15 @@ export class VehicleController {
         const ceilingY = GROUND_Y + (floorIdx + 1) * CLUB_GEMINI.floorH - 0.55;
         camY = Math.min(camY, ceilingY);
       }
+    } else if (inQuShui) {
+      // Keep camera smoothly below each floor ceiling in 4F Qu Shui Lan Ting (except open-air 4F East Bonfire Terrace!)
+      const relY = this.position.y - GROUND_Y;
+      const floorIdx = Math.min(3, Math.max(0, Math.floor((relY + 1.0) / QUSHUI.floorH)));
+      const onOpenTerrace = floorIdx === 3 && this.position.x - QUSHUI.cx > 18.0;
+      if (!onOpenTerrace) {
+        const ceilingY = GROUND_Y + (floorIdx + 1) * QUSHUI.floorH - 0.55;
+        camY = Math.min(camY, ceilingY);
+      }
     } else if (inMall) {
       // Allow tall upward viewing inside the 6F central spiral atrium, clamp under 1F soffit in wings!
       const inAtrium = Math.hypot(this.position.x - DAIMARU.cx, this.position.z - (DAIMARU.cz - 2)) < 11;
@@ -790,6 +835,13 @@ export class VehicleController {
       camY,
       this.position.z - Math.cos(orbitYaw) * Math.cos(this.camPitch) * dist
     );
+
+    // Subtle GTA high-speed engine/wind micro-shake when boosting fast!
+    if (this.isBoosting && Math.abs(this.speed) > 28) {
+      const shake = Math.min(0.14, (Math.abs(this.speed) - 28) * 0.0025);
+      desiredPos.x += Math.sin(time * 48) * shake;
+      desiredPos.y += Math.cos(time * 55) * shake * 0.7;
+    }
 
     const lookAhead = this.mode === 'heli' ? 14 : 8;
     const desiredLook = new THREE.Vector3(

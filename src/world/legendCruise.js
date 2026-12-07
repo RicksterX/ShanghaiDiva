@@ -503,62 +503,95 @@ export function buildLegendCruiseShip(scene) {
   quayDeck.receiveShadow = true;
   quayGroup.add(quayDeck);
 
-  // Sleek Glass International Cruise Boarding Hall Pavilion on the Bund Promenade Edge!
-  const hallMat = new THREE.MeshStandardMaterial({
-    color: 0x183254,
-    emissive: 0x2c86c8,
-    emissiveIntensity: 0.65,
-    roughness: 0.22,
-    metalness: 0.7
+  // Ultra-Sleek Transparent All-Glass Cruise Boarding Pavilion (zero visual obstruction of the mega-ship!)
+  const crystalGlassMat = new THREE.MeshStandardMaterial({
+    color: 0xb8e4ff,
+    transparent: true,
+    opacity: 0.15,
+    roughness: 0.08,
+    metalness: 0.35,
+    depthWrite: false,
+    side: THREE.DoubleSide
   });
-  const termHall = new THREE.Mesh(new THREE.BoxGeometry(9.5, 6.2, 34), hallMat);
-  termHall.position.set(-7.5, 3.1, 0);
-  termHall.castShadow = true;
-  const termRoof = new THREE.Mesh(new THREE.BoxGeometry(12.5, 0.7, 38), whiteHullMat);
-  termRoof.position.set(-7.2, 6.5, 0);
-  quayGroup.add(termHall, termRoof);
-  registerCollider(westBankX - 7.5, dockZ, 5.2, 17.5, 7.0, GROUND_Y);
+  const glassCanopyMat = new THREE.MeshStandardMaterial({
+    color: 0xd8f0ff,
+    transparent: true,
+    opacity: 0.2,
+    roughness: 0.1,
+    metalness: 0.3,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  const slimSteelMat = new THREE.MeshStandardMaterial({
+    color: 0xc8d4e2,
+    roughness: 0.32,
+    metalness: 0.82
+  });
 
-  // Illuminated Bilingual Cruise Boarding Marquee Sign: "海洋传奇号 · 邮轮登船处"
-  const boardSignTex = createTerminalSignTexture('⚓ 海洋传奇号 · 邮轮登船处', 'LEGEND OF THE SEAS · CRUISE BOARDING GATE');
+  // Slender glass walls & floating transparent glass canopy supported by thin steel pillars
+  const glassPavilion = new THREE.Mesh(new THREE.BoxGeometry(6.8, 3.8, 26), crystalGlassMat);
+  glassPavilion.position.set(-6.8, 2.0, 0);
+  const glassRoof = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.14, 29), glassCanopyMat);
+  glassRoof.position.set(-6.8, 4.05, 0);
+  const roofFrame = new THREE.Mesh(new THREE.BoxGeometry(8.9, 0.18, 29.1), slimSteelMat);
+  roofFrame.position.set(-6.8, 4.05, 0);
+  roofFrame.scale.set(1, 0.55, 1);
+  quayGroup.add(glassPavilion, glassRoof);
+
+  // 6 Slender brushed-steel columns supporting the glass canopy
+  for (const px of [-10.0, -3.6]) {
+    for (const pz of [-12.5, 0, 12.5]) {
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 3.9, 8), slimSteelMat);
+      pillar.position.set(px, 2.05, pz);
+      quayGroup.add(pillar);
+    }
+  }
+  registerCollider(westBankX - 6.8, dockZ, 3.6, 13.5, 4.2, GROUND_Y);
+
+  // Refined Slim Translucent Boarding Gate Sign (keeps ship hull & "LEGEND OF THE SEAS" fully visible!)
+  const boardSignTex = createTerminalSignTexture('⚓ 海洋传奇号 · 邮轮登船处', 'LEGEND OF THE SEAS · BOARDING GATE');
   const boardSignMat = new THREE.MeshStandardMaterial({
     map: boardSignTex,
     emissiveMap: boardSignTex,
     emissive: new THREE.Color(0xffffff),
-    emissiveIntensity: 1.55
+    emissiveIntensity: 0.62,
+    transparent: true,
+    opacity: 0.9
   });
-  const boardSign = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2.8, 16.5), boardSignMat);
-  boardSign.position.set(-1.4, 7.6, 0);
+  const boardSign = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.55, 11.2), boardSignMat);
+  boardSign.position.set(-3.2, 4.85, 0);
   quayGroup.add(boardSign);
 
-  // Twin Enclosed Glass Passenger Gangway Bridges linking Shore Terminal -> Ship Port Doors!
+  // Twin Open-Air Transparent Glass-Railed Passenger Gangway Bridges linking Shore -> Ship Port Doors!
   // Gangway 1 (North, z = -11): BOARDING (上船通道!)
   // Gangway 2 (South, z = +11): DISEMBARKING (下船通道!)
   const gangLen = 18.5;
-  const gangRise = 2.6; // gently slopes up from quay (GROUND_Y) to ship deck 2 port door!
+  const gangRise = 2.6;
   const gangAng = Math.atan2(gangRise, gangLen);
   for (const gz of [-11, 11]) {
     const gBridge = new THREE.Group();
     gBridge.position.set(5.5, 0.4, gz);
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(gangLen, 0.25, 3.6), teakDeckMat);
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(gangLen, 0.22, 3.4), teakDeckMat);
     floor.position.set(gangLen * 0.5, gangRise * 0.5, 0);
     floor.rotation.z = gangAng;
+    gBridge.add(floor);
 
-    const glassCover = new THREE.Mesh(new THREE.BoxGeometry(gangLen, 2.8, 3.5), glassTunnelMat);
-    glassCover.position.set(gangLen * 0.5, gangRise * 0.5 + 1.5, 0);
-    glassCover.rotation.z = gangAng;
-
-    const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(gangLen, 0.14, 3.65), gz < 0 ? cyanStripMat : goldStripMat);
-    ledStrip.position.set(gangLen * 0.5, gangRise * 0.5 + 2.95, 0);
-    ledStrip.rotation.z = gangAng;
-
-    gBridge.add(floor, glassCover, ledStrip);
+    // Crystal-clear low glass balustrades on both sides (unobstructed view of passengers & ship!)
+    for (const side of [-1.62, 1.62]) {
+      const railGlass = new THREE.Mesh(new THREE.BoxGeometry(gangLen, 1.15, 0.08), glassCanopyMat);
+      railGlass.position.set(gangLen * 0.5, gangRise * 0.5 + 0.68, side);
+      railGlass.rotation.z = gangAng;
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(gangLen, 0.07, 0.09), slimSteelMat);
+      topRail.position.set(gangLen * 0.5, gangRise * 0.5 + 1.28, side);
+      topRail.rotation.z = gangAng;
+      gBridge.add(railGlass, topRail);
+    }
     quayGroup.add(gBridge);
   }
 
-  // Boarding Gate Glow Lights
-  const quayLight = new THREE.PointLight(0xffdfa0, 22, 34, 1.35);
-  quayLight.position.set(2, 5.5, 0);
+  // Soft Warm Boarding Quay Light
+  const quayLight = new THREE.PointLight(0xffdfa0, 8, 28, 1.45);
+  quayLight.position.set(2, 5.2, 0);
   quayGroup.add(quayLight);
 
   // 22 Animated Tourists Continuously Boarding (上船) & Disembarking (下船) with Rolling Suitcases!
@@ -601,17 +634,17 @@ export function buildLegendCruiseShip(scene) {
       shipGlow3.visible = nearShipLights;
       quayLight.visible = nearShipLights;
 
-      // Dazzling night lighting intensity scales smoothly with nightFactor!
-      cabinMat.emissiveIntensity = THREE.MathUtils.lerp(0.18, 1.48, nightFactor);
-      aquaDomeMat.emissiveIntensity = THREE.MathUtils.lerp(0.22, 1.35, nightFactor);
-      goldStripMat.emissiveIntensity = THREE.MathUtils.lerp(0.35, 2.6, nightFactor);
-      cyanStripMat.emissiveIntensity = THREE.MathUtils.lerp(0.35, 2.6, nightFactor);
-      poolGlowMat.emissiveIntensity = THREE.MathUtils.lerp(0.35, 1.75, nightFactor);
+      // Refined, crisp maritime night illumination (no blinding bloom glare so cabins, lifeboats & hull details shine!)
+      cabinMat.emissiveIntensity = THREE.MathUtils.lerp(0.12, 0.52, nightFactor);
+      aquaDomeMat.emissiveIntensity = THREE.MathUtils.lerp(0.14, 0.44, nightFactor);
+      goldStripMat.emissiveIntensity = THREE.MathUtils.lerp(0.22, 0.68, nightFactor);
+      cyanStripMat.emissiveIntensity = THREE.MathUtils.lerp(0.22, 0.65, nightFactor);
+      poolGlowMat.emissiveIntensity = THREE.MathUtils.lerp(0.22, 0.56, nightFactor);
       if (nearShipLights) {
-        shipGlow1.intensity = THREE.MathUtils.lerp(4, 42, nightFactor);
-        shipGlow2.intensity = THREE.MathUtils.lerp(4, 38, nightFactor);
-        shipGlow3.intensity = THREE.MathUtils.lerp(4, 34, nightFactor);
-        quayLight.intensity = THREE.MathUtils.lerp(3, 24, nightFactor);
+        shipGlow1.intensity = THREE.MathUtils.lerp(2, 10, nightFactor);
+        shipGlow2.intensity = THREE.MathUtils.lerp(2, 9, nightFactor);
+        shipGlow3.intensity = THREE.MathUtils.lerp(2, 8, nightFactor);
+        quayLight.intensity = THREE.MathUtils.lerp(1.5, 7, nightFactor);
       }
 
       const showPassengers = distToShip <= 260;

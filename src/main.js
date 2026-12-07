@@ -13,6 +13,7 @@ import { buildHongqiaoAirport } from './world/hongqiaoAirport.js';
 import { buildLegendCruiseShip } from './world/legendCruise.js';
 import { buildDaimaruMall } from './world/daimaruMall.js';
 import { buildWHotel } from './world/wHotel.js';
+import { buildQuShuiLanTing } from './world/qushuiLanting.js';
 import { buildCityBuildings } from './world/cityBuildings.js';
 import { buildCityTraffic } from './world/traffic.js';
 import { buildAtmosphere } from './world/atmosphere.js';
@@ -44,9 +45,9 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = isMobile ? 1.15 : 1.08;
 container.appendChild(renderer.domElement);
 
-// 2. Scene & Perspective Camera
+// 2. Scene & Perspective Camera (keep far > skyDome radius 2600 so skyDome is never clipped!)
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, isMobile ? 2400 : 4200);
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, isMobile ? 3200 : 4200);
 
 // 3. Post-Processing Pipeline (Desktop Only — Mobile renders direct to screen, skipping 13+ FBO passes for 60 FPS!)
 let composer = null;
@@ -76,6 +77,7 @@ const clubGemini = buildClubGemini(scene);
 const legendCruise = buildLegendCruiseShip(scene);
 const daimaruMall = buildDaimaruMall(scene);
 const wHotel = buildWHotel(scene);
+const qushuiLanting = buildQuShuiLanTing(scene);
 const buildings = buildCityBuildings(scene);
 const traffic = buildCityTraffic(scene);
 const giantDiva = buildGiantDiva(scene);
@@ -180,6 +182,9 @@ function animate() {
 
   // Update W Shanghai - The Bund (North Bund landmark, rooftop helipad lights & windsock!)
   wHotel.update(dt, elapsed, nightFactor);
+
+  // Update Qu Shui Lan Ting (South Bund 4F Luxury Thermal Resort — auto-culls interior when distant!)
+  qushuiLanting.update(dt, elapsed, nightFactor, controller.position);
 
   // Update Shanghai street pedestrians (proximity Chinese speech & vehicle knockdown physics)
   pedestrians.update(dt, elapsed, {

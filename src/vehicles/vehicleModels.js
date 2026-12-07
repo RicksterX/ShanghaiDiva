@@ -496,6 +496,51 @@ export function createVehicleModels() {
       wheels.push(wg);
     }
 
+    // Twin GTA-style Cyan-Magenta Nitro Exhaust Flame Cones
+    const nitroFlames = [];
+    const flameMatOuter = new THREE.MeshBasicMaterial({
+      color: 0x38e8ff,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const flameMatInner = new THREE.MeshBasicMaterial({
+      color: 0xff55dd,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    for (const ex of [-0.52, 0.52]) {
+      const fOuter = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.35, 8), flameMatOuter);
+      fOuter.rotation.x = -Math.PI / 2;
+      fOuter.position.set(ex, 0.34, -2.95);
+      fOuter.visible = false;
+      const fInner = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.85, 8), flameMatInner);
+      fInner.rotation.x = -Math.PI / 2;
+      fInner.position.set(ex, 0.34, -2.72);
+      fInner.visible = false;
+      g.add(fOuter, fInner);
+      nitroFlames.push(fOuter, fInner);
+    }
+
+    // Lightweight Pooled Drift Tire Smoke Puffs (10 puffs behind rear tires!)
+    const smokeGeo = new THREE.SphereGeometry(0.26, 6, 6);
+    const smokePuffs = [];
+    for (let i = 0; i < 10; i++) {
+      const smMat = new THREE.MeshBasicMaterial({
+        color: 0xeaf0f8,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false
+      });
+      const sm = new THREE.Mesh(smokeGeo, smMat);
+      sm.visible = false;
+      g.add(sm);
+      smokePuffs.push({ mesh: sm, mat: smMat, life: i / 10, side: i % 2 === 0 ? -1 : 1 });
+    }
+
     // Headlight illumination spotlight for night driving!
     const headSpot = new THREE.SpotLight(0xfff5e0, 2.4, 95, Math.PI / 4.2, 0.55, 1.3);
     headSpot.position.set(0, 0.9, 2.4);
@@ -506,12 +551,43 @@ export function createVehicleModels() {
       group: g,
       eyeHeight: 1.24,
       headSpot,
-      animate(dt, speed, steer, time, braking) {
+      animate(dt, speed, steer, time, braking, _hp, _hr, boosting = false) {
         for (let i = 0; i < wheels.length; i++) {
           wheels[i].rotation.x += speed * dt * 2.4;
           if (i < 2) wheels[i].rotation.y = steer * 0.42;
         }
-        tailLed.emissiveIntensity = braking ? 5.0 : 2.0;
+        tailLed.emissiveIntensity = braking ? 5.8 : 2.2;
+
+        // Nitro flame flicker when boosting at speed!
+        const showNitro = boosting && speed > 10;
+        for (let i = 0; i < nitroFlames.length; i++) {
+          const fl = nitroFlames[i];
+          fl.visible = showNitro;
+          if (showNitro) {
+            const stretch = 0.85 + Math.sin(time * 42 + i * 1.7) * 0.35;
+            fl.scale.set(1, stretch, 1);
+          }
+        }
+
+        // Drift tire smoke billowing from rear wheels!
+        const drifting = braking && Math.abs(speed) > 8 && Math.abs(steer) > 0.08;
+        for (let i = 0; i < smokePuffs.length; i++) {
+          const p = smokePuffs[i];
+          if (drifting) {
+            p.life = (p.life + dt * 2.2) % 1;
+            p.mesh.visible = true;
+            p.mesh.position.set(
+              p.side * (1.05 + p.life * 0.45) - steer * p.life * 0.85,
+              0.24 + p.life * 0.85,
+              -1.6 - p.life * 2.4
+            );
+            const sc = 0.65 + p.life * 2.2;
+            p.mesh.scale.setScalar(sc);
+            p.mat.opacity = Math.sin(p.life * Math.PI) * 0.42;
+          } else {
+            p.mesh.visible = false;
+          }
+        }
       }
     };
   }

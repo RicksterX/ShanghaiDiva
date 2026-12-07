@@ -220,6 +220,103 @@ export const W_HOTEL = {
   helipadRadius: 19.5
 };
 
+// Qu Shui Lan Ting (曲水兰亭 — South Bund 4-Story Grand Luxury Thermal Resort, 80m × 68m, Walkable 1F–4F!)
+export const QUSHUI = {
+  cx: -222,
+  cz: 374,
+  halfW: 40,
+  halfD: 34,
+  floorH: 5.4,
+  floors: 4
+};
+
+export function isInsideQuShui(x, z, margin = 0) {
+  return (
+    Math.abs(x - QUSHUI.cx) <= QUSHUI.halfW + margin &&
+    Math.abs(z - QUSHUI.cz) <= QUSHUI.halfD + margin
+  );
+}
+
+export function getQuShuiZone(x, y, z) {
+  if (!isInsideQuShui(x, z, 1.2)) return null;
+  const relY = y - GROUND_Y;
+  if (relY < -1.0 || relY > QUSHUI.floorH * QUSHUI.floors + 4) return null;
+  const floor = Math.min(4, Math.max(1, Math.floor((relY + 1.8) / QUSHUI.floorH) + 1));
+  const lx = x - QUSHUI.cx;
+  const lz = z - QUSHUI.cz;
+  if (floor === 1) {
+    if (lx > 16) return { floor: 1, id: 'qs_lobby', label: '曲水兰亭 · 1F 迎宾大堂 & 换鞋区' };
+    if (lz < 0) {
+      if (lx < -20 && lz > -18) return { floor: 1, id: 'qs_m_scrub', label: '曲水兰亭 · 1F 男宾沐浴区 · 恒温石床搓澡区' };
+      return { floor: 1, id: 'qs_m_bath', label: '曲水兰亭 · 1F 男宾私密沐浴汤泉区' };
+    }
+    if (lx < -20 && lz < 18) return { floor: 1, id: 'qs_f_scrub', label: '曲水兰亭 · 1F 女宾沐浴区 · 恒温石床搓澡区' };
+    return { floor: 1, id: 'qs_f_bath', label: '曲水兰亭 · 1F 女宾私密沐浴汤泉区' };
+  }
+  if (floor === 2) {
+    if (lx < -4 && lz < 10) return { floor: 2, id: 'qs_buffet', label: '曲水兰亭 · 2F 环球海鲜水果自助 & 深夜食堂' };
+    if (lx < -8 && lz >= 10) return { floor: 2, id: 'qs_kids', label: '曲水兰亭 · 2F 独立亲子托管区' };
+    if (lx >= 10 && lz > 8) return { floor: 2, id: 'qs_bar', label: '曲水兰亭 · 2F 微醺酒吧 & 精品咖啡' };
+    return { floor: 2, id: 'qs_bookbar', label: '曲水兰亭 · 2F 下沉式社交广场 & 阶梯书吧' };
+  }
+  if (floor === 3) {
+    if (lx < -10) return { floor: 3, id: 'qs_steam3', label: '曲水兰亭 · 3F 主题汗蒸 & 星空窑洞休息格' };
+    if (lx > 12 && lz < 6) return { floor: 3, id: 'qs_esports', label: '曲水兰亭 · 3F 电竞黑房 & 主机潮玩区' };
+    if (lx > 8 && lz >= 6) return { floor: 3, id: 'qs_ktv', label: '曲水兰亭 · 3F 私人影院 / KTV / 全景棋牌室' };
+    return { floor: 3, id: 'qs_sports', label: '曲水兰亭 · 3F 模拟高尔夫 / 台球 / 迷你保龄球' };
+  }
+  if (lx > 18) return { floor: 4, id: 'qs_terrace', label: '曲水兰亭 · 4F VIP行政酒廊 & 恒温篝火江景露台' };
+  if (lx < -10 && lz < 8) return { floor: 4, id: 'qs_spa', label: '曲水兰亭 · 4F 奢华SPA静音套房中心' };
+  if (lz >= 10) return { floor: 4, id: 'qs_foot', label: '曲水兰亭 · 4F 头等舱级影院足道厅' };
+  return { floor: 4, id: 'qs_rooms', label: '曲水兰亭 · 4F 精品过夜客房 & 静音太空舱' };
+}
+
+export function getQuShuiFloorHeight(x, z, currentY = GROUND_Y) {
+  const lx = x - QUSHUI.cx;
+  const lz = z - QUSHUI.cz;
+  if (Math.abs(lx) > QUSHUI.halfW || Math.abs(lz) > QUSHUI.halfD) return null;
+
+  const H = QUSHUI.floorH;
+  const candidates = [];
+
+  // North-East Grand Zen Staircase zone (lz in [-32.2, -25.4], lx in [-12.0, +16.0]):
+  //   Ramp A (lz in [-32.2, -28.9]): climbs West (+16 -> -12) for 1F->2F and 3F->4F
+  //   Ramp B (lz in [-28.7, -25.4]): climbs East (-12 -> +16) for 2F->3F
+  const inRampA = lz >= -32.2 && lz <= -28.9 && lx >= -12.0 && lx <= 16.0;
+  const inRampB = lz >= -28.7 && lz <= -25.4 && lx >= -12.0 && lx <= 16.0;
+  const inCutA = lz >= -32.2 && lz <= -28.9 && lx >= -11.2 && lx <= 16.0;
+  const inCutB = lz >= -28.7 && lz <= -25.4 && lx >= -12.0 && lx <= 15.2;
+
+  for (let f = 0; f < QUSHUI.floors; f++) {
+    if ((f === 1 || f === 3) && inCutA) continue;
+    if (f === 2 && inCutB) continue;
+    candidates.push(GROUND_Y + f * H);
+  }
+
+  if (inRampA) {
+    const tA = (16.0 - lx) / 28.0;
+    candidates.push(GROUND_Y + (0 + tA) * H);
+    candidates.push(GROUND_Y + (2 + tA) * H);
+  }
+  if (inRampB) {
+    const tB = (lx + 12.0) / 28.0;
+    candidates.push(GROUND_Y + (1 + tB) * H);
+  }
+
+  let bestY = GROUND_Y;
+  let found = false;
+  for (let i = 0; i < candidates.length; i++) {
+    const cy = candidates[i];
+    if (cy <= currentY + 1.8) {
+      if (!found || cy > bestY) {
+        bestY = cy;
+        found = true;
+      }
+    }
+  }
+  return found ? bestY : GROUND_Y;
+}
+
 export function isOnWHotelHelipad(x, y, z) {
   const d = Math.hypot(x - W_HOTEL.cx, z - W_HOTEL.cz);
   return d <= W_HOTEL.helipadRadius && y >= W_HOTEL.helipadY - 2.5 && y <= W_HOTEL.helipadY + 8.0;
@@ -311,6 +408,9 @@ export function getSupportHeight(x, z, currentY = GROUND_Y) {
 
   const clubY = getClubGeminiFloorHeight(x, z, currentY);
   if (clubY !== null) return { y: clubY, surface: 'indoor' };
+
+  const qushuiY = getQuShuiFloorHeight(x, z, currentY);
+  if (qushuiY !== null) return { y: qushuiY, surface: 'indoor' };
 
   const nanpu = getNanpuBridgeHeight(x, z);
   if (nanpu !== null) return { y: nanpu, surface: 'bridge' };
@@ -552,10 +652,22 @@ export const LANDMARKS = [
     yaw: Math.PI * 0.28,
     preferredVehicle: 'heli',
     district: '北外滩 · 上海W酒店顶楼停机坪'
+  },
+  {
+    id: 'qushui',
+    name: '曲水兰亭 (南外滩)',
+    en: 'Qu Shui Lan Ting',
+    x: -168,
+    z: 374,
+    y: GROUND_Y,
+    yaw: -Math.PI * 0.5,
+    preferredVehicle: 'walk',
+    district: '南外滩 · 曲水兰亭奢华汤泉度假村'
   }
 ];
 
 export const NAMED_POIS = [
+  { name: '曲水兰亭 (南外滩4F汤泉)', x: -222, z: 374 },
   { name: '上海外滩W酒店 (北外滩)', x: -135, z: -468 },
   { name: '新世界大丸百货 (南京东路)', x: -405, z: -104 },
   { name: '海洋传奇号万吨邮轮 (Legend of the Seas)', x: -82, z: 275 },
@@ -597,6 +709,15 @@ export function getDistrictAndNearestPOI(x, y, z) {
     return {
       district: daimaruZone.label,
       nearestName: '新世界大丸百货 (南京东路)',
+      nearestDist: 0
+    };
+  }
+
+  const qushuiZone = getQuShuiZone(x, y, z);
+  if (qushuiZone) {
+    return {
+      district: qushuiZone.label,
+      nearestName: '曲水兰亭 · 南外滩奢华汤泉',
       nearestDist: 0
     };
   }

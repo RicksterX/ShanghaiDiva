@@ -62,7 +62,7 @@
       </div>
     </div>
 
-    <!-- Top Right: One-Tap Collapsible Menu Bar -->
+    <!-- Top Right: One-Tap Collapsible Menu Bar + GTA 6 Neon Heat Stars -->
     <div class="hud-top-right">
       <div class="menu-header-bar">
         <button id="quick-diva-btn" class="glass-panel quick-diva-pill" title="快捷召唤/收起摩天女巨星 Diva">
@@ -73,6 +73,12 @@
           <span id="menu-toggle-text">收起菜单</span>
         </button>
       </div>
+      <div id="gta-heat-bar" class="gta-heat-bar hidden" title="魔都狂欢热度星级">
+        <span class="heat-label" id="heat-label">HEAT</span>
+        <span class="heat-stars" id="heat-stars">
+          <span class="h-star">★</span><span class="h-star">★</span><span class="h-star">★</span><span class="h-star">★</span><span class="h-star">★</span>
+        </span>
+      </div>
 
       <div id="menu-drawer" class="menu-drawer">
         <div class="glass-panel env-panel">
@@ -81,13 +87,13 @@
             <div class="time-presets">
               <button class="chip" data-time="6.5">清晨</button>
               <button class="chip" data-time="13.5">晴日</button>
-              <button class="chip" data-time="17.8">黄昏</button>
-              <button class="chip active" data-time="20.8">夜景</button>
+              <button class="chip active" data-time="18.35">黄昏</button>
+              <button class="chip" data-time="20.8">夜景</button>
             </div>
           </div>
           <div class="panel-row slider-row">
-            <input id="time-slider" type="range" min="0" max="24" step="0.05" value="20.8" />
-            <span id="time-display" class="mono-val">20:48</span>
+            <input id="time-slider" type="range" min="0" max="24" step="0.05" value="18.35" />
+            <span id="time-display" class="mono-val">18:21</span>
           </div>
           <div class="panel-row toggles-row">
             <button id="rain-btn" class="icon-chip" title="切换微雨霓虹">🌧️ 雨夜</button>
@@ -119,6 +125,13 @@
 
     <!-- Center Toast Notification -->
     <div id="toast" class="toast"></div>
+
+    <!-- GTA 6 Vice City Style Cinematic District Title Banner -->
+    <div id="gta-district-banner" class="gta-district-banner">
+      <div id="gta-banner-en" class="gta-banner-en">THE BUND</div>
+      <div id="gta-banner-cn" class="gta-banner-cn">外滩万国建筑群</div>
+      <div class="gta-banner-bar"></div>
+    </div>
 
     <!-- Mobile Dual-Thumb Touch Controls (Auto-shown on Touch / Small Screens) -->
     <div id="mobile-touch-controls" class="mobile-touch-controls">
