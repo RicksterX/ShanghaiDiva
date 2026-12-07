@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GROUND_Y, QUSHUI } from './config.js';
 
 export function buildAtmosphere(scene, renderer, { isMobile = false } = {}) {
   // 0. Procedural Sky Environment Map (PMREM) so skyscraper glass reflects real sky/sunset/night!
@@ -252,6 +253,17 @@ export function buildAtmosphere(scene, renderer, { isMobile = false } = {}) {
   let currentHour = 18.35;
   let rainEnabled = false;
   let rainFactor = 0;
+  let spaWarmBlend = 0;
+  let wetDimBlend = 0;
+  const spaSunCol = new THREE.Color(0xffd79e);
+  const spaHemiSkyCol = new THREE.Color(0xffe0b2);
+  const spaHemiGroundCol = new THREE.Color(0x523722);
+  const spaFogCol = new THREE.Color(0x302318);
+  const wetSunCol = new THREE.Color(0xffc278);
+  const wetHemiSkyCol = new THREE.Color(0xd9a874);
+  const wetHemiGroundCol = new THREE.Color(0x332014);
+  const wetFogCol = new THREE.Color(0x1f150e);
+  const spaLightDir = new THREE.Vector3(-0.22, 0.94, 0.25).normalize();
 
   function evalTimeOfDay(hour) {
     // Normalize [0, 24)
@@ -340,6 +352,35 @@ export function buildAtmosphere(scene, renderer, { isMobile = false } = {}) {
       hemiLight.groundColor.set(nightFactor > 0.5 ? 0x161d2e : 0x3b414c);
       hemiLight.intensity = THREE.MathUtils.lerp(0.88, 0.48, nightFactor);
 
+      // Enclosed Qu Shui Lan Ting 1F Locker Rooms & Wet Bathing Hall:
+      //   Locker Rooms: cozy warm 2800K dressing glow; Wet Bathing Hall: dimmer, deeper 2400K ultra-relaxing thermal sanctuary!
+      const qsLx = cameraPos.x - QUSHUI.cx;
+      const qsLz = cameraPos.z - QUSHUI.cz;
+      const qsRelY = cameraPos.y - GROUND_Y;
+      const inEnclosedSpa =
+        qsRelY >= -1.5 &&
+        qsRelY <= QUSHUI.floor1H + 0.5 &&
+        qsLx >= -QUSHUI.halfW - 0.5 &&
+        qsLx <= 20.5 &&
+        qsLz >= -25.0 &&
+        qsLz <= QUSHUI.halfD + 0.5;
+      const inWetBath = inEnclosedSpa && qsLx < 8.0;
+      spaWarmBlend = THREE.MathUtils.lerp(spaWarmBlend, inEnclosedSpa ? 1 : 0, Math.min(1, dt * 5.0));
+      wetDimBlend = THREE.MathUtils.lerp(wetDimBlend, inWetBath ? 1 : 0, Math.min(1, dt * 4.0));
+      if (spaWarmBlend > 0.005) {
+        const b = spaWarmBlend;
+        const blendedDir = lightDir.clone().lerp(spaLightDir, b).normalize();
+        sunLight.position.copy(blendedDir).multiplyScalar(850);
+        const targetSun = spaSunCol.clone().lerp(wetSunCol, wetDimBlend);
+        const targetHemiSky = spaHemiSkyCol.clone().lerp(wetHemiSkyCol, wetDimBlend);
+        const targetHemiGnd = spaHemiGroundCol.clone().lerp(wetHemiGroundCol, wetDimBlend);
+        sunLight.color.lerp(targetSun, b);
+        sunLight.intensity = THREE.MathUtils.lerp(sunLight.intensity, THREE.MathUtils.lerp(0.95, 0.42, wetDimBlend), b);
+        hemiLight.color.lerp(targetHemiSky, b);
+        hemiLight.groundColor.lerp(targetHemiGnd, b);
+        hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, THREE.MathUtils.lerp(0.82, 0.44, wetDimBlend), b);
+      }
+
       if (raveOn) {
         // Nightclub neon wash across Pudong & Puxi!
         bundGlow.color.setHSL((time * 0.32) % 1, 0.95, 0.55);
@@ -353,9 +394,13 @@ export function buildAtmosphere(scene, renderer, { isMobile = false } = {}) {
         lujiazuiGlow.intensity = nightFactor * 1.8;
       }
 
-      // Fog sync — seamless urban horizon blend
+      // Fog sync — seamless urban horizon blend (soft warm amber inside enclosed spa!)
       fog.color.copy(horizonCol);
       fog.density = THREE.MathUtils.lerp(0.00056, 0.00072, nightFactor) + rainFactor * 0.00048;
+      if (spaWarmBlend > 0.005) {
+        fog.color.lerp(spaFogCol.clone().lerp(wetFogCol, wetDimBlend), spaWarmBlend);
+        fog.density = THREE.MathUtils.lerp(fog.density, THREE.MathUtils.lerp(0.00032, 0.00048, wetDimBlend), spaWarmBlend);
+      }
 
       // Searchlights at night
       beamGroup.visible = nightFactor > 0.35 && !raveOn;

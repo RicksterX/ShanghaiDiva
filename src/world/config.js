@@ -532,15 +532,15 @@ export function getQuShuiZone(x, y, z) {
   if (floor === 1) {
     if (lx > 20) return { floor: 1, id: 'qs_lobby', label: '曲水兰亭 · 1F 挑高迎宾大堂 & 换鞋区' };
     if (lx > 8) {
-      return lz < 0
+      return lz < 4.6
         ? { floor: 1, id: 'qs_m_locker', label: '曲水兰亭 · 1F 男宾独立更衣柜 & 戴森洗护区' }
         : { floor: 1, id: 'qs_f_locker', label: '曲水兰亭 · 1F 女宾独立更衣柜 & 戴森梳妆区' };
     }
-    if (lz < 0) {
-      if (lx < -20 && lz > -18) return { floor: 1, id: 'qs_m_scrub', label: '曲水兰亭 · 1F 男宾沐浴区 · 恒温石床搓澡区' };
+    if (lz < 4.6) {
+      if (lx < -30 && lz > -16) return { floor: 1, id: 'qs_m_scrub', label: '曲水兰亭 · 1F 男宾沐浴区 · 恒温玉石床搓澡区' };
       return { floor: 1, id: 'qs_m_bath', label: '曲水兰亭 · 1F 男宾挑高沐浴汤泉区' };
     }
-    if (lx < -20 && lz < 18) return { floor: 1, id: 'qs_f_scrub', label: '曲水兰亭 · 1F 女宾沐浴区 · 恒温石床搓澡区' };
+    if (lx < -30 && lz < 25) return { floor: 1, id: 'qs_f_scrub', label: '曲水兰亭 · 1F 女宾沐浴区 · 恒温玉石床搓澡区' };
     return { floor: 1, id: 'qs_f_bath', label: '曲水兰亭 · 1F 女宾挑高沐浴汤泉区' };
   }
   if (floor === 2) {

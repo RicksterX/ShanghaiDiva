@@ -1504,30 +1504,93 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
   {
     const y1 = 0.22;
 
-    // --- 3A-1) OUTER LOBBY-TO-LOCKER PRIVACY WALL at lx = +20.0 (separating Lobby from Dry Locker Rooms!) ---
-    //   Men's Portal:   lz in [-16.5, -12.5] (center -14.5)
-    //   Women's Portal: lz in [+12.5, +16.5] (center +14.5)
-    addWall(root, 20.0, 0, -20.6, 0.55, floor1H, 8.2, marbleMat, true);    // North of Men's door (-24.7 .. -16.5)
-    addWall(root, 20.0, 0, 0.0, 0.55, floor1H, 25.0, marbleMat, true);      // Center solid lobby backdrop (-12.5 .. +12.5)
-    addWall(root, 20.0, 0, 25.25, 0.55, floor1H, 17.5, marbleMat, true);    // South of Women's door (+16.5 .. +34.0)
-    addWall(root, 20.0, 3.4, -14.5, 0.6, floor1H - 3.4, 4.2, marbleMat, false);
-    addWall(root, 20.0, 3.4, 14.5, 0.6, floor1H - 3.4, 4.2, marbleMat, false);
+    // --- 3A-1) OUTER LOBBY-TO-LOCKER PRIVACY WALL at lx = +20.0 (1:1 Equal Men's & Women's Wings split at lz = +4.6!) ---
+    //   Men's Portal:   lz in [-14.0, -10.0] (center -12.0)
+    //   Women's Portal: lz in [+14.5, +18.5] (center +16.5)
+    const splitZ = 4.6; // Exact midpoint of [-24.8, +34.0] -> Men's & Women's wings are BOTH exactly 29.4m deep (1,764 m² each)!
+    addWall(root, 20.0, 0, -19.4, 0.55, floor1H, 10.8, marbleMat, true);   // North of Men's door (-24.8 .. -14.0)
+    addWall(root, 20.0, 0, 2.25, 0.55, floor1H, 24.5, marbleMat, true);    // Center solid lobby backdrop (-10.0 .. +14.5)
+    addWall(root, 20.0, 0, 26.25, 0.55, floor1H, 15.5, marbleMat, true);   // South of Women's door (+18.5 .. +34.0)
+    addWall(root, 20.0, 3.4, -12.0, 0.6, floor1H - 3.4, 4.2, marbleMat, false);
+    addWall(root, 20.0, 3.4, 16.5, 0.6, floor1H - 3.4, 4.2, marbleMat, false);
 
     // --- 3A-2) INNER LOCKER-TO-BATHING PRIVACY WALL at lx = +8.0 (separating Dry Locker Rooms from Wet Baths!) ---
-    //   Men's Wet-Zone Portal:   lz in [-20.5, -16.5] (center -18.5)
-    //   Women's Wet-Zone Portal: lz in [+20.5, +24.5] (center +22.5)
-    addWall(root, 8.0, 0, -22.65, 0.5, floor1H, 4.3, marbleMat, true);      // North of Men's wet door (-24.8 .. -20.5)
-    addWall(root, 8.0, 0, 2.0, 0.5, floor1H, 37.0, marbleMat, true);        // Center solid dry/wet divider (-16.5 .. +20.5)
-    addWall(root, 8.0, 0, 29.25, 0.5, floor1H, 9.5, marbleMat, true);       // South of Women's wet door (+24.5 .. +34.0)
-    addWall(root, 8.0, 3.4, -18.5, 0.54, floor1H - 3.4, 4.2, marbleMat, false);
-    addWall(root, 8.0, 3.4, 22.5, 0.54, floor1H - 3.4, 4.2, marbleMat, false);
+    //   Men's Wet-Zone Portal:   lz in [-18.4, -14.4] (center -16.4)
+    //   Women's Wet-Zone Portal: lz in [+23.6, +27.6] (center +25.6)
+    addWall(root, 8.0, 0, -21.6, 0.5, floor1H, 6.4, marbleMat, true);      // North of Men's wet door (-24.8 .. -18.4)
+    addWall(root, 8.0, 0, splitZ, 0.5, floor1H, 38.0, marbleMat, true);    // Center solid dry/wet divider (-14.4 .. +23.6)
+    addWall(root, 8.0, 0, 30.8, 0.5, floor1H, 6.4, marbleMat, true);       // South of Women's wet door (+27.6 .. +34.0)
+    addWall(root, 8.0, 3.4, -16.4, 0.54, floor1H - 3.4, 4.2, marbleMat, false);
+    addWall(root, 8.0, 3.4, 25.6, 0.54, floor1H - 3.4, 4.2, marbleMat, false);
 
-    // Interior Privacy Baffle Screens (影壁玄关墙) just inside the Wet-Zone portals at lx = +5.2
-    addWall(root, 5.2, 0, -18.5, 0.4, 4.2, 5.2, darkWoodMat, true);
-    addWall(root, 5.2, 0, 22.5, 0.4, 4.2, 5.2, darkWoodMat, true);
+    // Architectural Luxury Zen Privacy Baffle Screens (高端禅意光影影壁屏风) just inside the Wet-Zone portals at lx = +5.2!
+    const baffleStoneMat = new THREE.MeshStandardMaterial({ color: 0x3b312a, roughness: 0.34, metalness: 0.18 });
+    const baffleGlassMat = new THREE.MeshStandardMaterial({
+      color: 0xf0dfbe,
+      emissive: 0xd99b4e,
+      emissiveIntensity: 0.28,
+      transparent: true,
+      opacity: 0.78,
+      roughness: 0.32,
+      metalness: 0.12
+    });
+    const baffleBranchMat = new THREE.MeshStandardMaterial({ color: 0x261d17, roughness: 0.8 });
+    const baffleLeafMat = new THREE.MeshStandardMaterial({ color: 0x456b48, roughness: 0.75 });
+    for (const bZ of [-16.4, 25.6]) {
+      // Invisible collider matching the screen footprint so player walks cleanly around either side
+      registerCollider(cx + 5.2, cz + bZ, 0.28, 2.35, 3.8, GROUND_Y);
 
-    // Solid Double-Height Central Gender Separation Wall (lz = 0, lx in [-40, +20])
-    addWall(root, -10.0, 0, 0.0, 60.0, floor1H, 0.55, marbleMat, true);
+      // Sleek brushed-bronze portal jambs framing the lx = +8.0 doorway opening
+      for (const jOff of [-2.05, 2.05]) {
+        const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.62, 3.45, 0.14), bronzeGoldMat);
+        jamb.position.set(8.0, 1.72, bZ + jOff);
+        interiorGroup.add(jamb);
+      }
+
+      // Floating dark-stone plinth base with warm amber recessed under-glow wash
+      const bGlow = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 4.5), warmGlowMat);
+      bGlow.position.set(5.2, y1 + 0.04, bZ);
+      const bPlinth = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.32, 4.7), baffleStoneMat);
+      bPlinth.position.set(5.2, y1 + 0.2, bZ);
+      // Outer brushed-bronze architectural frame (4.7m wide x 3.65m tall)
+      const bTopBar = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.12, 4.75), bronzeGoldMat);
+      bTopBar.position.set(5.2, y1 + 3.68, bZ);
+      for (const pOff of [-2.32, -1.25, 1.25, 2.32]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.36, 3.42, 0.1), bronzeGoldMat);
+        post.position.set(5.2, y1 + 1.98, bZ + pOff);
+        interiorGroup.add(post);
+      }
+      // Flanking vertical fluted walnut & bronze slat wings (light & steam filter softly through!)
+      for (const side of [-1, 1]) {
+        for (let sl = 0; sl < 5; sl++) {
+          const sz = bZ + side * (1.42 + sl * 0.2);
+          const slat = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.32, 0.065), sl % 2 === 0 ? darkWoodMat : bronzeGoldMat);
+          slat.position.set(5.2, y1 + 1.98, sz);
+          interiorGroup.add(slat);
+        }
+      }
+      // Central backlit translucent amber-frosted architectural glass panel
+      const bCenterGlass = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.3, 2.42), baffleGlassMat);
+      bCenterGlass.position.set(5.2, y1 + 1.98, bZ);
+      // Recessed warm bronze Zen halo ring + sculpted dark-stone flower pedestal & bonsai branch on East face!
+      const bHalo = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.035, 8, 32), warmGlowMat);
+      bHalo.rotation.y = Math.PI * 0.5;
+      bHalo.position.set(5.32, y1 + 2.05, bZ);
+      const bPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.88, 12), baffleStoneMat);
+      bPedestal.position.set(5.65, y1 + 0.44, bZ);
+      const bVase = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 0.36, 12), bronzeGoldMat);
+      bVase.position.set(5.65, y1 + 1.06, bZ);
+      const bBranch = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.038, 0.92, 6), baffleBranchMat);
+      bBranch.position.set(5.65, y1 + 1.56, bZ + 0.06);
+      bBranch.rotation.x = 0.24;
+      const bFoliage = new THREE.Mesh(new THREE.DodecahedronGeometry(0.26, 1), baffleLeafMat);
+      bFoliage.scale.set(0.85, 0.55, 1.35);
+      bFoliage.position.set(5.65, y1 + 1.98, bZ + 0.22);
+      interiorGroup.add(bGlow, bPlinth, bTopBar, bCenterGlass, bHalo, bPedestal, bVase, bBranch, bFoliage);
+    }
+
+    // Solid Double-Height Central Gender Separation Wall at lz = +4.6 (Exact 1:1 Equal Men's & Women's Bathhouses!)
+    addWall(root, -10.0, 0, splitZ, 60.0, floor1H, 0.55, marbleMat, true);
 
     // --- 3B) ULTRA-LUXURY SCULPTED MARBLE WELCOME LOBBY & RECEPTION (East Wing lx in [+20, +40]) ---
     // 1) Soaring 6.6m Double-Height Backlit Ink-Wash Mountain & Golden Moon Feature Screen!
@@ -1692,14 +1755,14 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
     addSign(interiorGroup, 33.08, 3.35, 21.0, 6.2, 1.2, -Math.PI * 0.5, '独立换鞋区 · 恒温加热鞋柜', 'VALET · HEATED SHOE CABINETS');
 
     // Prominent Separate Entrance Portal Signs on the Lobby West Wall (lx = +20.0)!
-    addSign(interiorGroup, 20.45, 4.15, -14.5, 5.2, 1.35, Math.PI * 0.5, '男宾更衣与沐浴入口 →', 'MEN\'S LOCKER & THERMAL BATH', '#101d2c', '#bce4ff', '#48b8ff');
-    addSign(interiorGroup, 20.45, 4.15, 14.5, 5.2, 1.35, Math.PI * 0.5, '女宾更衣与沐浴入口 →', 'WOMEN\'S LOCKER & THERMAL BATH', '#2b121e', '#ffd4e8', '#ff7ab8');
+    addSign(interiorGroup, 20.45, 4.15, -12.0, 5.2, 1.35, Math.PI * 0.5, '男宾更衣与沐浴入口 →', 'MEN\'S LOCKER & THERMAL BATH', '#101d2c', '#bce4ff', '#48b8ff');
+    addSign(interiorGroup, 20.45, 4.15, 16.5, 5.2, 1.35, Math.PI * 0.5, '女宾更衣与沐浴入口 →', 'WOMEN\'S LOCKER & THERMAL BATH', '#2b121e', '#ffd4e8', '#ff7ab8');
 
     // Traditional 3-Panel Split Linen Fabric Curtains (布艺门帘: 男汤 / 女汤) at lx = +20.05!
     const menNorenChars = ['曲', '男', '汤'];
     const womenNorenChars = ['曲', '女', '汤'];
     for (const isFem of [false, true]) {
-      const doorZ = isFem ? 14.5 : -14.5;
+      const doorZ = isFem ? 16.5 : -12.0;
       const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 4.3, 8), darkWoodMat);
       rod.rotation.x = Math.PI * 0.5;
       rod.position.set(20.05, 3.36, doorZ);
@@ -1814,14 +1877,14 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
     const underwaterLampMat = new THREE.MeshBasicMaterial({ color: 0xdcfbff });
 
     function buildPrivateBathWing(isFemale) {
-      const s = isFemale ? 1 : -1; // +1 = South Women's Wing (lz in [0..+34]), -1 = North Men's Wing (lz in [-24.8..0])
-      const zMid = isFemale ? 16.5 : -12.4;
+      const s = isFemale ? 1 : -1; // +1 = South Women's Wing ([+4.6..+34.0]), -1 = North Men's Wing ([-24.8..+4.6])
+      const zOf = (d) => splitZ + s * d; // 1:1 Mirror-symmetric coordinate helper (d in [0..29.4m] from central wall!)
+      const zMid = zOf(14.7);
 
-      // 0) Reference-Matched Luxury Spa Architecture:
-      //    Veined Mocha Marble Feature Walls + Coffered Slatted Timber Ceiling + Vertical Lightboxes + Sloped Eave Pavilion + Poolside HD TV!
-      const wallFaceZ = s * 0.34;
-      const wingDepth = isFemale ? 33.2 : 24.0;
-      const wingCenterZ = isFemale ? 17.0 : -12.4;
+      // 0) Reference-Matched Luxury Spa Architecture (Identical 29.4m x 60m = 1,764 m² on BOTH Men's & Women's Wings!):
+      const wallFaceZ = zOf(0.34);
+      const wingDepth = 29.0;
+      const wingCenterZ = zOf(14.7);
 
       // Coffered Diagonal Slatted Timber Ceiling soaring at 10.22m double-height over Wet Bathing Hall (lx in [-40, +8])!
       const cofferCeiling = new THREE.Mesh(new THREE.PlaneGeometry(47.2, wingDepth), cofferedCeilingMat);
@@ -1899,7 +1962,7 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
 
       // 1) DEDICATED WALLED LOCKER ROOM & REFINED DYSON VANITY HALL (独立隔断更衣柜区: lx in [+8, +20]!)
       //    Cleanly separated from BOTH the Welcome Lobby (lx > 20) AND the Wet Thermal Bathing Hall (lx < 8)!
-      const wetDoorZ = isFemale ? 22.5 : -18.5;
+      const wetDoorZ = zOf(21.0); // -16.4 Men, +25.6 Women
       addSign(
         interiorGroup,
         8.35,
@@ -1965,36 +2028,29 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
       interiorGroup.add(lockCladW, lockCladE, lockCladCenter, lockCeil, lockCoveW, lockCoveE);
 
       // Dense Full-Perimeter Banks of TWO-TIER Smart Lockers covering BOTH West (lx=9.0) & East (lx=19.0) walls!
-      const westBanks = isFemale
-        ? [
-            { z: 6.2, len: 8.4 },
-            { z: 15.2, len: 8.6 },
-            { z: 29.0, len: 7.8 }
-          ]
-        : [
-            { z: -6.0, len: 8.2 },
-            { z: -13.2, len: 5.2 },
-            { z: -22.5, len: 3.2 }
-          ];
+      const westBanks = [
+        { z: zOf(6.0), len: 8.2 },
+        { z: zOf(14.6), len: 7.8 },
+        { z: zOf(26.1), len: 4.8 }
+      ];
       for (const wb of westBanks) {
         addTwoTierLockerBank(9.0, wb.z, wb.len, 1); // Facing East (+X) into locker aisle
       }
       const eastBanks = isFemale
         ? [
-            { z: 6.4, len: 9.2 },
-            { z: 21.6, len: 8.6 },
-            { z: 29.8, len: 6.2 }
+            { z: 9.6, len: 8.8 },
+            { z: 26.0, len: 13.6 }
           ]
         : [
-            { z: -6.4, len: 9.2 },
-            { z: -20.5, len: 7.0 }
+            { z: -2.2, len: 12.6 },
+            { z: -19.3, len: 9.6 }
           ];
       for (const eb of eastBanks) {
         addTwoTierLockerBank(19.0, eb.z, eb.len, -1); // Facing West (-X) into locker aisle
       }
 
       // SILK YUKATA HANGING DISPLAY BOUTIQUE (真丝浴衣自选展示区 — 挂满多色真丝浴衣供客人自由挑选!)
-      const rackZ = isFemale ? 33.15 : -24.15;
+      const rackZ = zOf(28.55); // -23.95 Men, +33.15 Women
       const rackDir = isFemale ? -1 : 1; // Faces inward into the locker room!
       const rackBack = new THREE.Mesh(new THREE.BoxGeometry(7.6, 3.1, 0.25), darkWoodMat);
       rackBack.position.set(14.0, y1 + 1.55, rackZ);
@@ -2074,7 +2130,7 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
       );
 
       // Central Plush Leather Changing Bench (更衣软包长凳)
-      const benchZ = isFemale ? 9.5 : -9.0;
+      const benchZ = zOf(11.5);
       const changeBench = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.48, 6.8), new THREE.MeshStandardMaterial({ color: 0x5c4230, roughness: 0.45 }));
       changeBench.position.set(14.0, y1 + 0.24, benchZ);
       const benchBase = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.16, 6.4), bronzeGoldMat);
@@ -2082,17 +2138,11 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
       interiorGroup.add(changeBench, benchBase);
 
       // 3 Towel-Wrapped Guests Changing Clothes in Front of Lockers (裹着毛巾换衣服的客人!)
-      const changerSpots = isFemale
-        ? [
-            { x: 10.25, z: 6.2, yaw: -Math.PI * 0.5 },
-            { x: 10.25, z: 14.8, yaw: -Math.PI * 0.5 },
-            { x: 17.65, z: 7.4, yaw: Math.PI * 0.5 }
-          ]
-        : [
-            { x: 10.25, z: -5.8, yaw: -Math.PI * 0.5 },
-            { x: 10.25, z: -12.4, yaw: -Math.PI * 0.5 },
-            { x: 17.65, z: -6.8, yaw: Math.PI * 0.5 }
-          ];
+      const changerSpots = [
+        { x: 10.25, z: zOf(6.2), yaw: -Math.PI * 0.5 },
+        { x: 10.25, z: zOf(14.8), yaw: -Math.PI * 0.5 },
+        { x: 17.65, z: zOf(7.4), yaw: Math.PI * 0.5 }
+      ];
       changerSpots.forEach((cs, idx) => {
         const cg = createTowelChangingGuest(isFemale, idx % 2 === 0 ? 0xf2cba6 : 0xe4b58f);
         cg.group.position.set(cs.x, y1, cs.z);
@@ -2103,15 +2153,10 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
       });
 
       // 2 Animated Spa Attendants / Service Staff patrolling the Locker Room walkways (走动的服务生!)
-      const staffPaths = isFemale
-        ? [
-            { x: 12.1, zA: 4.5, zB: 19.5, speed: 0.11, phase: 0.0 },
-            { x: 16.0, zA: 5.0, zB: 18.5, speed: 0.095, phase: 2.3 }
-          ]
-        : [
-            { x: 12.1, zA: -17.5, zB: -4.2, speed: 0.11, phase: 1.1 },
-            { x: 16.0, zA: -16.5, zB: -4.5, speed: 0.095, phase: 3.4 }
-          ];
+      const staffPaths = [
+        { x: 12.1, zA: zOf(4.8), zB: zOf(20.5), speed: 0.105, phase: isFemale ? 0.0 : 1.1 },
+        { x: 16.0, zA: zOf(5.2), zB: zOf(19.5), speed: 0.095, phase: isFemale ? 2.3 : 3.4 }
+      ];
       staffPaths.forEach((sp, idx) => {
         const st = createSpaAttendant(isFemale, idx % 2 === 0 ? 0xebc09a : 0xdba87e);
         st.group.position.set(sp.x, y1, (sp.zA + sp.zB) * 0.5);
@@ -2121,8 +2166,8 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
       });
 
       // Refined 4-Station Dyson & Aesop/La Mer Vanity Counter neatly placed inside the Dry Locker Room!
-      const vanityZ = isFemale ? 1.15 : -1.15;
-      const vanityBackZ = s * 0.48;
+      const vanityZ = zOf(1.15);
+      const vanityBackZ = zOf(0.48);
       const vanityFrontZ = vanityZ + s * 0.95;
 
       const vanBase = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.84, 1.05), darkWoodMat);
@@ -2197,10 +2242,10 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
         isFemale ? 'DYSON · LA MER · 智能感应更衣柜' : 'DYSON · AESOP · 智能感应更衣柜'
       );
 
-      // 2) GRAND EXPANSIVE RECTANGULAR AQUA UNDERWATER-LIT MAIN THERMAL POOL (参考图主大池!) + Specialty Side Pools!
-      const mainPoolZ = isFemale ? 12.2 : -11.4;
+      // 2) GRAND EXPANSIVE RECTANGULAR AQUA UNDERWATER-LIT MAIN THERMAL POOL (Identical 18.5m x 13.5m on BOTH wings!)
+      const mainPoolZ = zOf(11.8);
       const mainPoolW = 18.5;
-      const mainPoolD = isFemale ? 14.5 : 12.0;
+      const mainPoolD = 13.5;
 
       // Rich mocha-marble coping border around the grand rectangular turquoise pool
       const borderN = new THREE.Mesh(new THREE.BoxGeometry(mainPoolW + 1.2, 0.42, 0.6), poolEdgeMarbleMat);
@@ -2355,15 +2400,16 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
         steamWisps.push({ mesh: sp, bx, bz, baseY: y1 + 0.65, phase: b * 1.5 + (isFemale ? 2.8 : 0) });
       }
 
-      // Elevated Side Terraced Specialty Spa Pools (微气泡丝绢泉 / 玫瑰精油池 / 中药养生池 / 12℃冷水池)
+      // Elevated Side Terraced Specialty Spa Pools (Identical 7.0m x 5.2m on BOTH wings!)
+      const sidePoolZ = zOf(23.5);
       const sidePools = isFemale
         ? [
-            { x: -12.5, z: 24.8, w: 7.2, d: 5.4, col: 0xf4f8ff, em: 0xcce2ff, name: '微气泡丝绢泉', sub: '39°C SILK SPRING' },
-            { x: -3.2, z: 24.8, w: 7.2, d: 5.4, col: 0xf27ea8, em: 0xb83868, name: '玫瑰精油美颜池', sub: '40°C ROSE AROMA' }
+            { x: -12.5, z: sidePoolZ, w: 7.0, d: 5.2, col: 0xf4f8ff, em: 0xcce2ff, name: '微气泡丝绢泉', sub: '39°C SILK SPRING' },
+            { x: -3.2, z: sidePoolZ, w: 7.0, d: 5.2, col: 0xf27ea8, em: 0xb83868, name: '玫瑰精油美颜池', sub: '40°C ROSE AROMA' }
           ]
         : [
-            { x: -12.5, z: -20.8, w: 6.8, d: 4.8, col: 0xd98a36, em: 0x9c5514, name: '中药养生池', sub: '41°C HERBAL POOL' },
-            { x: -3.2, z: -20.8, w: 6.8, d: 4.8, col: 0x2674ff, em: 0x1044b8, name: '12℃ 冷水池', sub: '12°C COLD PLUNGE' }
+            { x: -12.5, z: sidePoolZ, w: 7.0, d: 5.2, col: 0xd98a36, em: 0x9c5514, name: '中药养生池', sub: '41°C HERBAL POOL' },
+            { x: -3.2, z: sidePoolZ, w: 7.0, d: 5.2, col: 0x2674ff, em: 0x1044b8, name: '12℃ 冷水池', sub: '12°C COLD PLUNGE' }
           ];
 
       sidePools.forEach((ps, idx) => {
@@ -2394,7 +2440,7 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
       // 3) SIDE-BY-SIDE FINNISH DRY SAUNA + HERBAL STEAM ROOM (干蒸房与湿蒸房并列紧贴墙角、同向开门、浅纵深留足步行空间!)
       const roomD = 4.4; // Compact 4.4m depth leaving a wide 4.2m+ open promenade in front of both doors!
       const roomH = 3.8;
-      const roomZ = isFemale ? 31.4 : -22.2; // Flush against outer corner wall (+33.6 / -24.4)!
+      const roomZ = zOf(26.8); // Flush against outer corner wall (+33.6 Women / -24.4 Men)!
       const roomBackZ = roomZ + s * roomD * 0.5;
       const roomFrontZ = roomZ - s * roomD * 0.5; // Both entrances face directly inward into the main bathing hall!
 
@@ -2638,9 +2684,9 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
         registerSpeaker('sauna', stCx + gxOff, y1, steamBackZ - s * 0.68, null, isFemale ? 'f' : 'm');
       }
 
-      // 3.5) INDIVIDUAL PRIVATE SOAKING TUBS (独立单人私汤泡池 — Reference-Matched Frosted Glass Dividers, Floating Base Glow & Pebble Bed!)
+      // 3.5) INDIVIDUAL PRIVATE SOAKING TUBS (独立单人私汤泡池 — 1:1 Mirror-Equal 4 Tubs on BOTH Wings!)
       const soloX = -24.2;
-      const soloZs = isFemale ? [4.2, 8.8, 13.4, 18.0] : [-3.8, -7.4, -11.0, -14.6];
+      const soloZs = [zOf(4.2), zOf(8.4), zOf(12.6), zOf(16.8)];
       const soloTubMat = new THREE.MeshStandardMaterial({ color: 0xd8cbb8, roughness: 0.24, metalness: 0.12 });
       const soloFrameMat = new THREE.MeshStandardMaterial({ color: 0x1a1c22, roughness: 0.32, metalness: 0.85 });
       const frostedGlassMat = new THREE.MeshStandardMaterial({
@@ -2702,7 +2748,7 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
         interiorGroup.add(baseGlow, tubShell, tubWater, spout, stream, railBar, sconce);
 
         // Tall Black-Steel Framed Frosted/Fluted Privacy Glass Divider Screens between tubs!
-        const divZ = sz + (isFemale ? -2.3 : 1.8);
+        const divZ = sz - s * 2.1;
         const divFrameL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.75, 0.06), soloFrameMat);
         divFrameL.position.set(soloX - 1.15, y1 + 1.38, divZ);
         const divFrameR = divFrameL.clone();
@@ -2729,10 +2775,10 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
         }
       });
 
-      // 4) ULTRA-LUXURY CORNER-TUCKED 6-BED HEATED JADE-MARBLE SCRUB SANCTUARY (高端独立搓澡区 · 6床恒温玉石床!)
+      // 4) ULTRA-LUXURY CORNER-TUCKED 6-BED HEATED JADE-MARBLE SCRUB SANCTUARY (1:1 Mirror-Equal 6 Beds on BOTH Wings!)
       const scrubCount = 6;
-      const scrubStartZ = isFemale ? 2.6 : -2.2;
-      const scrubStepZ = isFemale ? 3.8 : -2.65;
+      const scrubStartZ = zOf(2.4);
+      const scrubStepZ = s * 3.35;
       const scrubX = -36.5;
       const scrubSignZ = scrubStartZ + scrubStepZ * 2.5;
       const scrubSpanZ = Math.abs(scrubStepZ) * scrubCount + 1.2;
@@ -2852,9 +2898,9 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
         }
       }
 
-      // 5) LUXURY BATHHOUSE BEVERAGE & FRESH FRUIT HYDRATION BAR (沐浴区 · 冰饮鲜果补水吧 — 随时补充水分!)
+      // 5) LUXURY BATHHOUSE BEVERAGE & FRESH FRUIT HYDRATION BAR (沐浴区 · 冰饮鲜果补水吧 — 1:1 Mirror-Equal!)
       const barX = 6.6;
-      const barZ = s * 8.2;
+      const barZ = zOf(8.2);
       addWall(interiorGroup, barX, 0, barZ, 1.45, 0.96, 5.8, darkWoodMat, true);
       const barTop = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.1, 6.0), darkMarbleCounterMat);
       barTop.position.set(barX - 0.06, y1 + 0.98, barZ);
@@ -3337,43 +3383,43 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
     }
 
     // --- 1F-B) DRY LOCKER ROOMS (lx in [+8..+20], transition zone — NO exposed lamps!) ---
-    addRug(14.0, y1, -12.0, 3.8, 18.0, 0xc9bba8, 0x8c7862); // Men's locker aisle runner
-    addRug(14.0, y1, 16.5, 3.8, 26.0, 0xc9bba8, 0x8c7862);  // Women's locker aisle runner
-    addChangingBench(14.0, -15.5, 3.4);
-    addChangingBench(14.0, -7.5, 3.4);
-    addChangingBench(14.0, 11.5, 3.8);
-    addChangingBench(14.0, 21.5, 3.8);
+    addRug(14.0, y1, -10.1, 3.8, 22.0, 0xc9bba8, 0x8c7862); // Men's locker aisle runner (1:1 equal!)
+    addRug(14.0, y1, 19.3, 3.8, 22.0, 0xc9bba8, 0x8c7862);  // Women's locker aisle runner (1:1 equal!)
+    addChangingBench(14.0, -13.5, 3.6);
+    addChangingBench(14.0, -4.5, 3.6);
+    addChangingBench(14.0, 13.7, 3.6);
+    addChangingBench(14.0, 22.7, 3.6);
     for (const [tx, tz, sc, st] of [
-      [18.2, 3.2, 0.95, 'olive'], [18.2, -3.2, 0.95, 'olive']
+      [18.2, 7.6, 0.95, 'olive'], [18.2, 1.6, 0.95, 'olive']
     ]) {
       addPottedTree(tx, y1, tz, sc, st);
     }
 
     // --- 1F-C) WET BATHING & THERMAL POOL HALL (lx in [-38..+8], STRICTLY ZERO EXPOSED ELECTRIC LAMPS!) ---
-    // Waterproof Teakwood Poolside Loungers (3 in Men's North Wing, 3 in Women's South Wing)
-    addPoolLounger(3.6, -15.5, -Math.PI * 0.5);
-    addPoolLounger(3.6, -11.8, -Math.PI * 0.5);
-    addPoolLounger(3.6, -8.1, -Math.PI * 0.5);
-    addPoolLounger(3.6, 12.0, -Math.PI * 0.5);
-    addPoolLounger(3.6, 16.0, -Math.PI * 0.5);
-    addPoolLounger(3.6, 20.0, -Math.PI * 0.5);
+    // Waterproof Teakwood Poolside Loungers (3 in Men's North Wing, 3 in Women's South Wing — 1:1 Mirror-Equal!)
+    addPoolLounger(3.6, -11.5, -Math.PI * 0.5);
+    addPoolLounger(3.6, -7.5, -Math.PI * 0.5);
+    addPoolLounger(3.6, -3.5, -Math.PI * 0.5);
+    addPoolLounger(3.6, 12.7, -Math.PI * 0.5);
+    addPoolLounger(3.6, 16.7, -Math.PI * 0.5);
+    addPoolLounger(3.6, 20.7, -Math.PI * 0.5);
 
     // Stacked Fluffy Spa Towel Racks right beside the Pools & Steam Rooms
-    addTowelRack(5.8, -3.2, Math.PI * 0.5);
-    addTowelRack(-17.8, -16.8, 0);
-    addTowelRack(5.8, 3.8, Math.PI * 0.5);
-    addTowelRack(-17.8, 22.8, 0);
+    addTowelRack(5.8, 1.6, Math.PI * 0.5);
+    addTowelRack(-17.8, -14.5, 0);
+    addTowelRack(5.8, 7.6, Math.PI * 0.5);
+    addTowelRack(-17.8, 23.7, 0);
 
     // Clear unobstructed view across the grand main thermal pools!
 
     // Lush Tropical Waterproof Bamboo & Ficus Planters + Zen River-Stone Arrangements around the Wet Pools!
     const wetTrees1F = [
-      [5.8, -21.5, 1.15, 'bamboo'], [5.8, -2.5, 1.1, 'ficus'],
-      [-18.8, -2.5, 1.1, 'olive'],
-      [-23.5, -2.5, 1.05, 'bamboo'],
-      [5.8, 2.5, 1.1, 'ficus'], [5.8, 28.5, 1.2, 'bamboo'],
-      [-18.8, 3.0, 1.1, 'olive'],
-      [-23.5, 3.0, 1.05, 'bamboo']
+      [5.8, -21.5, 1.15, 'bamboo'], [5.8, 1.8, 1.1, 'ficus'],
+      [-18.8, 1.8, 1.1, 'olive'],
+      [-23.5, 1.8, 1.05, 'bamboo'],
+      [5.8, 7.4, 1.1, 'ficus'], [5.8, 30.8, 1.2, 'bamboo'],
+      [-18.8, 7.4, 1.1, 'olive'],
+      [-23.5, 7.4, 1.05, 'bamboo']
     ];
     for (const [tx, tz, sc, st] of wetTrees1F) {
       addPottedTree(tx, y1, tz, sc, st);
@@ -4553,7 +4599,17 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
       autoDoorL.position.z = -1.25 - autoDoorOpen * 2.15;
       autoDoorR.position.z = 1.25 + autoDoorOpen * 2.15;
 
-      warmGlowMat.emissiveIntensity = THREE.MathUtils.lerp(0.65, 1.65, nightFactor);
+      const inEnclosedSpaZone =
+        Boolean(playerPos) &&
+        playerPos.y - GROUND_Y >= -1.5 &&
+        playerPos.y - GROUND_Y <= floor1H + 0.5 &&
+        playerPos.x - cx >= -halfW - 0.5 &&
+        playerPos.x - cx <= 20.5 &&
+        playerPos.z - cz >= -25.0 &&
+        playerPos.z - cz <= halfD + 0.5;
+      warmGlowMat.emissiveIntensity = inEnclosedSpaZone
+        ? 1.2
+        : THREE.MathUtils.lerp(0.65, 1.65, nightFactor);
 
       // Animate rooftop bonfire flames
       for (const fl of fireFlames) {
