@@ -5,6 +5,7 @@ import {
   getWaibaiduBridgeHeight,
   getRiverBanks
 } from './config.js';
+import { createDetailedHead } from './humanFactory.js';
 
 // 8 Iconic Shanghai City Sightseeing Bus Stops offset a few steps along the curb from each landmark entrance!
 export const SIGHTSEEING_STOPS = [
@@ -172,10 +173,13 @@ function buildOpenTopDoubleDeckerBus() {
           new THREE.MeshStandardMaterial({ color: pCol, roughness: 0.6 })
         );
         torso.position.set(sx, 3.48, rz + 0.04);
-        const head = new THREE.Mesh(
-          new THREE.SphereGeometry(0.15, 8, 8),
-          new THREE.MeshStandardMaterial({ color: 0xf2cba6, roughness: 0.55 })
-        );
+        const head = createDetailedHead({
+          isFemale: row % 2 === 1,
+          skinColor: 0xf2cba6,
+          hairColor: 0x1c1718,
+          variant: row,
+          includeNeck: false
+        });
         head.position.set(sx, 3.88, rz + 0.04);
         g.add(torso, head);
       }

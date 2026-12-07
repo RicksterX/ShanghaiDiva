@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GROUND_Y, COACHELLA, registerCollider } from './config.js';
+import { createDetailedHead } from './humanFactory.js';
 
 function createFestivalBannerTexture(title, sub, colors = ['#ff5ca8', '#ff9f43', '#ffd166', '#38e8ff'], bg = '#1a0b24') {
   const c = document.createElement('canvas');
@@ -213,7 +214,13 @@ export function buildCoachellaFestival(scene) {
       legs.position.y = 0.39;
       const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.17, 0.62, 7), topMat);
       torso.position.y = 1.06;
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), skMat);
+      const head = createDetailedHead({
+        isFemale: i % 2 === 1,
+        skinColor: festSkins[i % festSkins.length],
+        hairColor: i % 3 === 0 ? 0x2c1d18 : 0x1a1518,
+        variant: i,
+        includeNeck: false
+      });
       head.position.y = 1.54;
       const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.52, 6), skMat);
       armL.position.set(-0.26, 1.38, 0);

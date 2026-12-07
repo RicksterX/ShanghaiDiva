@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GROUND_Y, W_HOTEL, registerCollider } from './config.js';
+import { createRealisticHuman } from './humanFactory.js';
 
 function createWHotelFacadeTexture() {
   const c = document.createElement('canvas');
@@ -880,22 +881,23 @@ export function buildWHotel(scene) {
     lobbyGroup.add(pot, trunk, foliage);
   }
 
-  // Stylized Fashionable W Talent (Receptionists, Bartender, Bellhop) & Chic Lobby Guests!
+  // Stylized Fashionable W Talent (Receptionists, Bartender, Bellhop) & Chic Lobby Guests (High-Craft Realistic Humans!)
+  let wFigIdx = 0;
   function addChicFigure(fx, fz, rotY, outfitHex, accentHex) {
-    const fg = new THREE.Group();
-    fg.position.set(fx, 0.14, fz);
-    fg.rotation.y = rotY;
-    const oMat = new THREE.MeshStandardMaterial({ color: outfitHex, roughness: 0.5 });
-    const aMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.35 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf0c6a2, roughness: 0.55 });
-    const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.82, 8), oMat);
-    legs.position.y = 0.41;
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.68, 10), aMat);
-    torso.position.y = 1.12;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10), skinMat);
-    head.position.y = 1.62;
-    fg.add(legs, torso, head);
-    lobbyGroup.add(fg);
+    const isFem = wFigIdx % 2 === 0;
+    const h = createRealisticHuman({
+      isFemale: isFem,
+      skinColor: wFigIdx % 3 === 0 ? 0xf4cfb0 : 0xe8bc96,
+      hairColor: wFigIdx % 3 === 1 ? 0x2c1d18 : 0x181518,
+      topColor: accentHex,
+      bottomColor: outfitHex,
+      accentColor: 0xebc26c,
+      outfit: wFigIdx < 4 ? 'uniform' : 'casual',
+      variant: wFigIdx++
+    });
+    h.group.position.set(fx, 0.14, fz);
+    h.group.rotation.y = rotY;
+    lobbyGroup.add(h.group);
   }
   addChicFigure(-1.8, -10.8, 0, 0x16141e, 0xff2e97);   // W Talent Receptionist 1
   addChicFigure(1.8, -10.8, 0, 0x16141e, 0x38e8ff);    // W Talent Receptionist 2

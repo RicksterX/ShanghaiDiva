@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createContactShadow } from '../world/humanFactory.js';
 
 function createHeroFaceTexture() {
   const c = document.createElement('canvas');
@@ -278,6 +279,7 @@ function buildGymHeroAvatar(faceTex) {
 
   const leftLeg = makeMuscularLeg(-1);
   const rightLeg = makeMuscularLeg(1);
+  root.add(createContactShadow(0.45));
 
   return { root, torsoGroup, headGroup, pelvis, leftArm, rightArm, leftLeg, rightLeg };
 }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GROUND_Y, QUSHUI, QUSHUI_ELEVATOR, getQuShuiLevelY, registerCollider } from './config.js';
+import { createRealisticHuman, createDetailedHead } from './humanFactory.js';
 
 function createZenSignTexture(title, sub = '', bg = '#1c1510', fg = '#f6dfb0', accent = '#d4a65a') {
   const c = document.createElement('canvas');
@@ -500,15 +501,13 @@ function createPoolSoaker(skinColor = 0xf0c6a2, hasTowel = true) {
   const hairMat = new THREE.MeshStandardMaterial({ color: 0x1a1717, roughness: 0.78 });
   const towelMat = new THREE.MeshStandardMaterial({ color: 0xf8f6f0, roughness: 0.85 });
 
-  // Shoulders & upper chest emerging calmly from the warm thermal water
+  // Shoulders & upper chest emerging calmly from the warm thermal water + 3D Detailed Head!
   const shoulders = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.24, 4, 8), skinMat);
   shoulders.rotation.z = Math.PI * 0.5;
   shoulders.position.y = 0.08;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 10, 10), skinMat);
+  const head = createDetailedHead({ isFemale: !hasTowel, skinColor, hairColor: 0x1a1717, includeNeck: false });
   head.position.y = 0.34;
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.142, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
-  hair.position.y = 0.36;
-  g.add(shoulders, head, hair);
+  g.add(shoulders, head);
 
   if (hasTowel) {
     // Classic folded white onsen towel resting on top of head!
@@ -544,10 +543,13 @@ function createSeatedRobedDiner(robeColor = 0xf2eadc, skinColor = 0xf0c6a2) {
   sash.position.set(0, 0.66, -0.04);
   const lap = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.14, 0.44), robeMat);
   lap.position.set(0, 0.55, 0.14);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 10, 10), skinMat);
+  const head = createDetailedHead({
+    isFemale: robeColor === 0xf2dde2 || robeColor === 0xf2eadc,
+    skinColor,
+    hairColor: 0x1a1717,
+    includeNeck: false
+  });
   head.position.set(0, 1.18, -0.04);
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.142, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
-  hair.position.set(0, 1.21, -0.04);
   // Arms reaching forward toward the dishes & wine glass
   for (const sx of [-0.21, 0.21]) {
     const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.36, 4, 8), robeMat);
@@ -555,7 +557,7 @@ function createSeatedRobedDiner(robeColor = 0xf2eadc, skinColor = 0xf0c6a2) {
     arm.rotation.x = -1.05;
     g.add(arm);
   }
-  g.add(torso, sash, lap, head, hair);
+  g.add(torso, sash, lap, head);
   return g;
 }
 
@@ -671,130 +673,67 @@ function createTowelChangingGuest(isFemale = false, skinColor = 0xf0c6a2) {
   return { group: g, leftArm, rightArm };
 }
 
-// Walking Luxury Spa Attendant / Service Staff (走动的服务生 — 新中式深咖金边制服 + 托盘浴巾!)
+// Walking Luxury Spa Attendant / Service Staff (High-Craft Realistic Human + Neo-Chinese Uniform & Brass Towel Tray!)
+let qsStaffCounter = 0;
 function createSpaAttendant(isFemale = false, skinColor = 0xebc09a) {
-  const g = new THREE.Group();
-  const uniformMat = new THREE.MeshStandardMaterial({ color: isFemale ? 0x4a2530 : 0x2c221d, roughness: 0.62 });
+  const h = createRealisticHuman({
+    isFemale,
+    skinColor,
+    hairColor: 0x1a1516,
+    topColor: isFemale ? 0x4a2530 : 0x2c221d,
+    bottomColor: 0x1a181a,
+    accentColor: 0xd4a65a,
+    outfit: 'uniform',
+    variant: qsStaffCounter++
+  });
   const trimMat = new THREE.MeshStandardMaterial({ color: 0xd4a65a, roughness: 0.35, metalness: 0.65 });
-  const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1a181a, roughness: 0.7 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.52 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: 0x1a1616, roughness: 0.8 });
   const towelMat = new THREE.MeshStandardMaterial({ color: 0xfaf8f2, roughness: 0.85 });
-
-  const leftLeg = new THREE.Group();
-  leftLeg.position.set(-0.1, 0.74, 0);
-  const llMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.058, 0.74, 8), pantsMat);
-  llMesh.position.y = -0.37;
-  leftLeg.add(llMesh);
-
-  const rightLeg = new THREE.Group();
-  rightLeg.position.set(0.1, 0.74, 0);
-  const rlMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.058, 0.74, 8), pantsMat);
-  rlMesh.position.y = -0.37;
-  rightLeg.add(rlMesh);
-
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.58, 0.22), uniformMat);
-  torso.position.y = 1.06;
-  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.08, 10), trimMat);
-  collar.position.y = 1.37;
-  const sash = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 0.24), trimMat);
-  sash.position.y = 0.84;
-
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 10, 10), skinMat);
-  head.position.y = 1.52;
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.142, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
-  hair.position.y = 1.55;
-
-  // Arms holding a sleek brass tray with folded fresh white bath towels!
   const tray = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.3), trimMat);
-  tray.position.set(0, 1.05, 0.3);
+  tray.position.set(0, 1.04, 0.34);
   const foldedTowel = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.22), towelMat);
-  foldedTowel.position.set(0, 1.13, 0.3);
-
-  g.add(leftLeg, rightLeg, torso, collar, sash, head, hair, tray, foldedTowel);
-  return { group: g, leftLeg, rightLeg };
+  foldedTowel.position.set(0, 1.12, 0.34);
+  h.group.add(tray, foldedTowel);
+  h.leftArm.rotation.x = -0.55;
+  h.rightArm.rotation.x = -0.55;
+  h.leftElbow.rotation.x = -0.65;
+  h.rightElbow.rotation.x = -0.65;
+  return { group: h.group, leftLeg: h.leftLeg, rightLeg: h.rightLeg };
 }
 
-// Interactive Bare Bathhouse Guest inside Finnish Dry Sauna (sits on cedar bench, stands up & follows player inside sauna!)
+// Interactive Bare Bathhouse Guest inside Finnish Dry Sauna (Realistic Human seated & standing poses!)
+let qsSaunaCounter = 0;
 function createSeatedSaunaGuest(isFemale = false, skinColor = 0xf0c6a2) {
+  const v = qsSaunaCounter++;
   const g = new THREE.Group();
-  const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.46 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: 0x1a1717, roughness: 0.78 });
-
-  // --- 1) SEATED POSE (on cedar bench) ---
-  const seatGroup = new THREE.Group();
-  const torso = new THREE.Mesh(
-    new THREE.CapsuleGeometry(isFemale ? 0.145 : 0.165, 0.42, 5, 10),
-    skinMat
-  );
-  torso.position.set(0, 0.36, -0.04);
-  torso.rotation.x = -0.14;
-  seatGroup.add(torso);
-
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.132, 10, 10), skinMat);
-  head.position.set(0, 0.74, -0.08);
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.138, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
-  hair.position.set(0, 0.77, -0.08);
-  seatGroup.add(head, hair);
-
-  for (const sx of [-0.11, 0.11]) {
-    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.34, 4, 8), skinMat);
-    thigh.rotation.x = Math.PI * 0.5;
-    thigh.position.set(sx, 0.08, 0.2);
-    const calf = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.38, 4, 8), skinMat);
-    calf.position.set(sx, -0.16, 0.38);
-    seatGroup.add(thigh, calf);
-  }
-  for (const sx of [-0.21, 0.21]) {
-    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.42, 4, 8), skinMat);
-    arm.position.set(sx, 0.32, 0.08);
-    arm.rotation.x = -0.45;
-    seatGroup.add(arm);
-  }
-  g.add(seatGroup);
-
-  // --- 2) STANDING & WALKING POSE (stands up & follows player inside sauna!) ---
-  const standGroup = new THREE.Group();
-  standGroup.visible = false;
-
-  const leftLeg = new THREE.Group();
-  leftLeg.position.set(-0.1, 0.78, 0);
-  const llMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.62, 4, 8), skinMat);
-  llMesh.position.y = -0.37;
-  leftLeg.add(llMesh);
-
-  const rightLeg = new THREE.Group();
-  rightLeg.position.set(0.1, 0.78, 0);
-  const rlMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.62, 4, 8), skinMat);
-  rlMesh.position.y = -0.37;
-  rightLeg.add(rlMesh);
-
-  const sTorso = new THREE.Mesh(
-    new THREE.CapsuleGeometry(isFemale ? 0.145 : 0.165, 0.44, 5, 10),
-    skinMat
-  );
-  sTorso.position.y = 1.08;
-  const sHead = new THREE.Mesh(new THREE.SphereGeometry(0.132, 10, 10), skinMat);
-  sHead.position.y = 1.5;
-  const sHair = new THREE.Mesh(new THREE.SphereGeometry(0.138, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
-  sHair.position.y = 1.53;
-
-  const leftArm = new THREE.Group();
-  leftArm.position.set(-0.22, 1.3, 0);
-  const laMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.046, 0.42, 4, 8), skinMat);
-  laMesh.position.y = -0.22;
-  leftArm.add(laMesh);
-
-  const rightArm = new THREE.Group();
-  rightArm.position.set(0.22, 1.3, 0);
-  const raMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.046, 0.42, 4, 8), skinMat);
-  raMesh.position.y = -0.22;
-  rightArm.add(raMesh);
-
-  standGroup.add(leftLeg, rightLeg, sTorso, sHead, sHair, leftArm, rightArm);
-  g.add(standGroup);
-
-  return { group: g, seatGroup, standGroup, leftLeg, rightLeg, leftArm, rightArm };
+  const seated = createRealisticHuman({
+    isFemale,
+    skinColor,
+    hairColor: 0x1a1717,
+    outfit: 'bare',
+    pose: 'seated',
+    variant: v,
+    shadow: false
+  });
+  const standing = createRealisticHuman({
+    isFemale,
+    skinColor,
+    hairColor: 0x1a1717,
+    outfit: 'bare',
+    pose: 'standing',
+    variant: v,
+    shadow: true
+  });
+  standing.group.visible = false;
+  g.add(seated.group, standing.group);
+  return {
+    group: g,
+    seatGroup: seated.group,
+    standGroup: standing.group,
+    leftLeg: standing.leftLeg,
+    rightLeg: standing.rightLeg,
+    leftArm: standing.leftArm,
+    rightArm: standing.rightArm
+  };
 }
 
 
@@ -830,20 +769,20 @@ function createParkedLuxuryCar(bodyColor = 0x151820, isSuv = false) {
 
 
 
+let qsRobeCounter = 0;
 function createRobeGuest(robeColor = 0xe8dfd0, skinColor = 0xf0c8a4) {
-  const g = new THREE.Group();
-  const robeMat = new THREE.MeshStandardMaterial({ color: robeColor, roughness: 0.72 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.55 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: 0x1b1818, roughness: 0.8 });
-
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 1.15, 8), robeMat);
-  body.position.y = 0.76;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 10), skinMat);
-  head.position.y = 1.54;
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.152, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
-  hair.position.y = 1.57;
-  g.add(body, head, hair);
-  return g;
+  const idx = qsRobeCounter++;
+  const h = createRealisticHuman({
+    isFemale: idx % 2 === 1,
+    skinColor,
+    hairColor: idx % 3 === 0 ? 0x1b1818 : 0x2c1d18,
+    topColor: robeColor,
+    bottomColor: robeColor,
+    accentColor: 0xb89660,
+    outfit: 'robe',
+    variant: idx
+  });
+  return h.group;
 }
 
 
@@ -3217,78 +3156,22 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
   const b1Doors = [];
   const b1Therapists = [];
 
-  // Stylized Seated VIP Therapist resting on the edge of each B1 King-Size Bed!
+  // High-Craft Realistic Seated VIP Therapist resting on the edge of each B1 King-Size Bed!
+  let b1ThIdx = 0;
   function createSeatedB1Therapist(isFemale = false, outfitColor = 0x8b1530, skinColor = 0xf2cba6) {
-    const g = new THREE.Group();
-    const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.46 });
-    const hairMat = new THREE.MeshStandardMaterial({ color: isFemale ? 0x24161a : 0x181518, roughness: 0.72 });
-    const outfitMat = new THREE.MeshStandardMaterial({ color: outfitColor, roughness: 0.52, metalness: 0.14 });
-    const laceTrimMat = new THREE.MeshStandardMaterial({ color: 0xf7e6cf, roughness: 0.6 });
-
-    // Seated torso
-    const torso = new THREE.Mesh(
-      new THREE.CapsuleGeometry(isFemale ? 0.14 : 0.165, 0.42, 5, 10),
-      skinMat
-    );
-    torso.position.set(0, 0.38, 0);
-    torso.rotation.x = -0.08;
-    g.add(torso);
-
-    // Outfit: Male -> fitted briefs w/ gold waistband; Female -> lace-trimmed two-piece satin set
-    const briefs = new THREE.Mesh(
-      new THREE.CylinderGeometry(isFemale ? 0.152 : 0.172, isFemale ? 0.135 : 0.15, 0.18, 10),
-      outfitMat
-    );
-    briefs.position.set(0, 0.15, 0.02);
-    const band = new THREE.Mesh(
-      new THREE.TorusGeometry(isFemale ? 0.152 : 0.172, 0.018, 6, 16),
-      isFemale ? laceTrimMat : bronzeGoldMat
-    );
-    band.rotation.x = Math.PI * 0.5;
-    band.position.set(0, 0.23, 0.02);
-    g.add(briefs, band);
-
-    if (isFemale) {
-      const topBand = new THREE.Mesh(new THREE.CylinderGeometry(0.152, 0.146, 0.16, 10), outfitMat);
-      topBand.position.set(0, 0.45, 0.01);
-      const laceTop = new THREE.Mesh(new THREE.TorusGeometry(0.153, 0.015, 6, 16), laceTrimMat);
-      laceTop.rotation.x = Math.PI * 0.5;
-      laceTop.position.set(0, 0.52, 0.01);
-      const laceBot = laceTop.clone();
-      laceBot.position.y = 0.38;
-      g.add(topBand, laceTop, laceBot);
-    }
-
-    // Head & Hair (longer wavy hair for female therapists)
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.132, 10, 10), skinMat);
-    head.position.set(0, 0.76, -0.02);
-    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.6), hairMat);
-    hairCap.position.set(0, 0.79, -0.03);
-    g.add(head, hairCap);
-    if (isFemale) {
-      const longHair = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.36, 10), hairMat);
-      longHair.position.set(0, 0.62, -0.09);
-      g.add(longHair);
-    }
-
-    // Seated thighs & calves resting over the bed edge
-    for (const sx of [-0.1, 0.1]) {
-      const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.34, 4, 8), skinMat);
-      thigh.rotation.x = Math.PI * 0.5;
-      thigh.position.set(sx, 0.08, 0.22);
-      const calf = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.4, 4, 8), skinMat);
-      calf.position.set(sx, -0.18, 0.38);
-      g.add(thigh, calf);
-    }
-
-    // Arms resting gracefully on the bed beside them
-    for (const sx of [-0.21, 0.21]) {
-      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.044, 0.42, 4, 8), skinMat);
-      arm.position.set(sx, 0.28, 0.06);
-      arm.rotation.z = sx > 0 ? -0.18 : 0.18;
-      g.add(arm);
-    }
-    return g;
+    const h = createRealisticHuman({
+      isFemale,
+      skinColor,
+      hairColor: isFemale ? 0x24161a : 0x181518,
+      topColor: outfitColor,
+      bottomColor: outfitColor,
+      accentColor: isFemale ? 0xf7e6cf : 0xd4a65a,
+      outfit: isFemale ? 'lingerie' : 'swim',
+      pose: 'seated',
+      variant: b1ThIdx++,
+      shadow: false
+    });
+    return h.group;
   }
 
   {

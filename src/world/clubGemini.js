@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GROUND_Y, CLUB_GEMINI, CLUB_ELEVATOR, getClubLevelY, registerCollider } from './config.js';
+import { createRealisticHuman } from './humanFactory.js';
 
 // Helper: Rui Chen real-portrait face texture (loads ./rui-chen.jpg seamlessly!)
 function createRuiChenFaceTexture() {
@@ -646,55 +647,21 @@ function createTowelFigure(skinColor = 0xe8bc96, hairColor = 0x1c181d) {
   return { group: fig, leftArm, rightArm, head };
 }
 
-// Helper: cute stylized clubber / performer humanoid figure
+// Helper: realistic articulated clubber / performer humanoid figure
+let clubFigCounter = 0;
 function createClubFigure(shirtColor, pantsColor, skinColor = 0xe8bc96, isPerformer = false) {
-  const fig = new THREE.Group();
-  const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.6 });
-  const shirtMat = new THREE.MeshStandardMaterial({
-    color: shirtColor,
-    emissive: isPerformer ? shirtColor : 0x000000,
-    emissiveIntensity: isPerformer ? 0.55 : 0,
-    roughness: 0.45
+  const idx = clubFigCounter++;
+  const h = createRealisticHuman({
+    isFemale: isPerformer ? false : idx % 4 === 3,
+    skinColor,
+    hairColor: idx % 3 === 0 ? 0x1a1518 : idx % 3 === 1 ? 0x2c1e18 : 0x141418,
+    topColor: shirtColor,
+    bottomColor: pantsColor,
+    accentColor: isPerformer ? 0xffd166 : 0x38e8ff,
+    outfit: 'casual',
+    variant: idx
   });
-  const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.65 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: 0x1c181d, roughness: 0.7 });
-
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.15, 0.58, 10), shirtMat);
-  torso.position.y = 1.15;
-  fig.add(torso);
-
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 10), skinMat);
-  head.position.y = 1.58;
-  fig.add(head);
-
-  const hair = new THREE.Mesh(
-    new THREE.SphereGeometry(0.152, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.58),
-    hairMat
-  );
-  hair.position.set(0, 1.61, -0.01);
-  fig.add(hair);
-
-  const leftArm = new THREE.Group();
-  leftArm.position.set(-0.23, 1.38, 0);
-  const laMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.52, 8), skinMat);
-  laMesh.position.y = -0.24;
-  leftArm.add(laMesh);
-  fig.add(leftArm);
-
-  const rightArm = new THREE.Group();
-  rightArm.position.set(0.23, 1.38, 0);
-  const raMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.52, 8), skinMat);
-  raMesh.position.y = -0.24;
-  rightArm.add(raMesh);
-  fig.add(rightArm);
-
-  for (const sx of [-0.09, 0.09]) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.055, 0.86, 8), pantsMat);
-    leg.position.set(sx, 0.43, 0);
-    fig.add(leg);
-  }
-
-  return { group: fig, leftArm, rightArm, head };
+  return { group: h.group, leftArm: h.leftArm, rightArm: h.rightArm, head: h.headGroup };
 }
 
 export function buildClubGemini(scene) {
