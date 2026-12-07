@@ -65,11 +65,11 @@ const isMobile =
 
 const container = document.getElementById('canvas-container');
 const renderer = new THREE.WebGLRenderer({
-  antialias: !isMobile,
-  precision: isMobile ? 'mediump' : 'highp',
+  antialias: true,
+  precision: 'highp',
   powerPreference: isMobile ? 'default' : 'high-performance'
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.0 : 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = !isMobile;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -158,14 +158,12 @@ if (isMobile) {
   const shrinkTexture = (tex) => {
     if (!tex || seenTex.has(tex)) return;
     seenTex.add(tex);
-    tex.anisotropy = 1;
-    tex.generateMipmaps = false;
-    tex.minFilter = THREE.LinearFilter;
+    tex.anisotropy = 2;
     const img = tex.image;
-    if (img && img instanceof HTMLCanvasElement && (img.width > 256 || img.height > 256)) {
-      const scale = 256 / Math.max(img.width, img.height);
-      const nw = Math.max(32, Math.round(img.width * scale));
-      const nh = Math.max(32, Math.round(img.height * scale));
+    if (img && img instanceof HTMLCanvasElement && (img.width > 512 || img.height > 512)) {
+      const scale = 512 / Math.max(img.width, img.height);
+      const nw = Math.max(64, Math.round(img.width * scale));
+      const nh = Math.max(64, Math.round(img.height * scale));
       const small = document.createElement('canvas');
       small.width = nw;
       small.height = nh;
@@ -174,8 +172,8 @@ if (isMobile) {
         sctx.drawImage(img, 0, 0, nw, nh);
         tex.image = small;
       }
+      tex.needsUpdate = true;
     }
-    tex.needsUpdate = true;
   };
 
   scene.traverse((obj) => {
