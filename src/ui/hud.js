@@ -17,7 +17,8 @@ export function setupHUD({
   divaSong,
   pedestrians,
   qushuiLanting,
-  clubGemini
+  clubGemini,
+  sightseeingBus
 }) {
   const welcomeOverlay = document.getElementById('welcome-overlay');
   const startBtn = document.getElementById('start-btn');
@@ -65,6 +66,49 @@ export function setupHUD({
   const gtaBannerEl = document.getElementById('gta-district-banner');
   const gtaBannerEnEl = document.getElementById('gta-banner-en');
   const gtaBannerCnEl = document.getElementById('gta-banner-cn');
+  const busPanel = document.getElementById('bus-panel');
+  const busStatusEl = document.getElementById('bus-status');
+  const busStopsGrid = document.getElementById('bus-stops-grid');
+  const busDisembarkBtn = document.getElementById('bus-disembark-btn');
+  let nearbyBusStop = null;
+
+  if (sightseeingBus && busStopsGrid) {
+    for (const stop of sightseeingBus.stops) {
+      const btn = document.createElement('button');
+      btn.className = 'bus-stop-btn';
+      btn.dataset.stopId = stop.id;
+      btn.innerHTML = `<span>${stop.icon}</span><span>${stop.name}</span>`;
+      btn.addEventListener('click', () => {
+        soundEngine.init();
+        const fromId = nearbyBusStop?.id || stop.id;
+        if (!sightseeingBus.isRiding() && fromId === stop.id) {
+          showToast(`🚌 你已经在「${stop.name}站」啦，请选择其他目的地！`);
+          return;
+        }
+        sightseeingBus.boardAndGoTo(fromId, stop.id, (arrived) => {
+          showToast(`🚌 已抵达「${arrived.name}站」！可点击下车或继续前往下一站`);
+        });
+        if (!controller.isBusRiding()) {
+          controller.startBusRide(
+            () => sightseeingBus.getUpperDeckSeatTransform(),
+            () => {
+              if (sightseeingBus.isRiding()) sightseeingBus.disembark();
+            }
+          );
+        }
+        showToast(`🚌 已登上敞篷观光巴士顶层，正在前往：${stop.name}站（可拖动360°观景）`);
+      });
+      busStopsGrid.appendChild(btn);
+    }
+    if (busDisembarkBtn) {
+      busDisembarkBtn.addEventListener('click', () => {
+        const dropPos = sightseeingBus.disembark();
+        controller.stopBusRide(dropPos);
+        showToast('🚶 已下车，祝你游览愉快！');
+      });
+    }
+  }
+
   const elevatorPanel = document.getElementById('elevator-panel');
   const elevTitleEl = elevatorPanel?.querySelector('.elev-title');
   const elevBtnsWrap = elevatorPanel?.querySelector('.elev-btns');
@@ -679,8 +723,35 @@ export function setupHUD({
       if (vehicleDock) {
         const insideBuilding =
           controller.active &&
-          isInsideWalkableBuilding(controller.position.x, controller.position.y, controller.position.z, 0.25);
+          (controller.isBusRiding() ||
+            isInsideWalkableBuilding(controller.position.x, controller.position.y, controller.position.z, 0.25));
         vehicleDock.classList.toggle('hidden', insideBuilding);
+      }
+
+      if (busPanel && sightseeingBus) {
+        const isRiding = sightseeingBus.isRiding();
+        nearbyBusStop = isRiding ? null : sightseeingBus.getNearbyStop(controller.position);
+        const showBusPanel = controller.active && (isRiding || Boolean(nearbyBusStop));
+        busPanel.classList.toggle('hidden', !showBusPanel);
+        if (showBusPanel) {
+          const rs = sightseeingBus.getRideState();
+          if (busStatusEl) {
+            if (isRiding && rs.targetStop) {
+              busStatusEl.textContent =
+                rs.remainingMeters > 5
+                  ? `敞篷顶层观光中 → ${rs.targetStop.name}（剩余 ${rs.remainingMeters}m）`
+                  : `已停靠：${rs.targetStop.name}站 · 可下车或选下一站`;
+            } else if (nearbyBusStop) {
+              busStatusEl.textContent = `当前站台：${nearbyBusStop.name}站 · 选择目的地立即上车`;
+            }
+          }
+          if (busDisembarkBtn) busDisembarkBtn.classList.toggle('hidden', !isRiding);
+          busStopsGrid?.querySelectorAll('.bus-stop-btn').forEach((b) => {
+            const sid = b.dataset.stopId;
+            b.classList.toggle('active', Boolean(isRiding && rs.targetStop?.id === sid));
+            b.classList.toggle('here', Boolean(!isRiding && nearbyBusStop?.id === sid));
+          });
+        }
       }
 
       if (elevatorPanel) {

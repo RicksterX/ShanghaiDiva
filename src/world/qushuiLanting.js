@@ -129,9 +129,10 @@ const QUSHUI_DIALOGUES = {
     label: '干蒸房客人',
     pitch: 0.9,
     lines: [
-      '呼……这芬兰干蒸太解乏了，出一身透汗再去旁边冲个冷水池，绝了！',
-      '雪松木的味道好香啊，再蒸五分钟我就去二楼吃哈根达斯！',
-      '温度够劲儿！把一周的疲惫全蒸出来了。'
+      '哎你们听说了吗？刚才干蒸房门口好像有暴露狂出没，吓我一跳！',
+      '小伙子，练的挺好啊，让我看看下面不？',
+      '刚看见个不围毛巾到处晃悠的暴露狂，快叫经理来管管吧！',
+      '呼……这芬兰干蒸太解乏了，出一身透汗再去旁边冲个冷水池，绝了！'
     ]
   },
   scrub_master: {
@@ -714,47 +715,86 @@ function createSpaAttendant(isFemale = false, skinColor = 0xebc09a) {
   return { group: g, leftLeg, rightLeg };
 }
 
-// Seated Bare Bathhouse Guest Relaxing inside the Finnish Dry Sauna (干蒸房里不穿衣服正在干蒸的人!)
+// Interactive Bare Bathhouse Guest inside Finnish Dry Sauna (sits on cedar bench, stands up & follows player inside sauna!)
 function createSeatedSaunaGuest(isFemale = false, skinColor = 0xf0c6a2) {
   const g = new THREE.Group();
   const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.46 });
   const hairMat = new THREE.MeshStandardMaterial({ color: 0x1a1717, roughness: 0.78 });
 
-  // Seated torso leaning slightly back against the cedar bench
+  // --- 1) SEATED POSE (on cedar bench) ---
+  const seatGroup = new THREE.Group();
   const torso = new THREE.Mesh(
     new THREE.CapsuleGeometry(isFemale ? 0.145 : 0.165, 0.42, 5, 10),
     skinMat
   );
   torso.position.set(0, 0.36, -0.04);
   torso.rotation.x = -0.14;
-  g.add(torso);
+  seatGroup.add(torso);
 
-  // Head & hair
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.132, 10, 10), skinMat);
   head.position.set(0, 0.74, -0.08);
   const hair = new THREE.Mesh(new THREE.SphereGeometry(0.138, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
   hair.position.set(0, 0.77, -0.08);
-  g.add(head, hair);
+  seatGroup.add(head, hair);
 
-  // Seated thighs extending forward + calves hanging down from cedar bench
   for (const sx of [-0.11, 0.11]) {
     const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.34, 4, 8), skinMat);
     thigh.rotation.x = Math.PI * 0.5;
     thigh.position.set(sx, 0.08, 0.2);
     const calf = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.38, 4, 8), skinMat);
     calf.position.set(sx, -0.16, 0.38);
-    g.add(thigh, calf);
+    seatGroup.add(thigh, calf);
   }
-
-  // Relaxed arms resting on knees / bench
   for (const sx of [-0.21, 0.21]) {
     const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.42, 4, 8), skinMat);
     arm.position.set(sx, 0.32, 0.08);
     arm.rotation.x = -0.45;
-    g.add(arm);
+    seatGroup.add(arm);
   }
+  g.add(seatGroup);
 
-  return g;
+  // --- 2) STANDING & WALKING POSE (stands up & follows player inside sauna!) ---
+  const standGroup = new THREE.Group();
+  standGroup.visible = false;
+
+  const leftLeg = new THREE.Group();
+  leftLeg.position.set(-0.1, 0.78, 0);
+  const llMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.62, 4, 8), skinMat);
+  llMesh.position.y = -0.37;
+  leftLeg.add(llMesh);
+
+  const rightLeg = new THREE.Group();
+  rightLeg.position.set(0.1, 0.78, 0);
+  const rlMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.62, 4, 8), skinMat);
+  rlMesh.position.y = -0.37;
+  rightLeg.add(rlMesh);
+
+  const sTorso = new THREE.Mesh(
+    new THREE.CapsuleGeometry(isFemale ? 0.145 : 0.165, 0.44, 5, 10),
+    skinMat
+  );
+  sTorso.position.y = 1.08;
+  const sHead = new THREE.Mesh(new THREE.SphereGeometry(0.132, 10, 10), skinMat);
+  sHead.position.y = 1.5;
+  const sHair = new THREE.Mesh(new THREE.SphereGeometry(0.138, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
+  sHair.position.y = 1.53;
+
+  const leftArm = new THREE.Group();
+  leftArm.position.set(-0.22, 1.3, 0);
+  const laMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.046, 0.42, 4, 8), skinMat);
+  laMesh.position.y = -0.22;
+  leftArm.add(laMesh);
+
+  const rightArm = new THREE.Group();
+  rightArm.position.set(0.22, 1.3, 0);
+  const raMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.046, 0.42, 4, 8), skinMat);
+  raMesh.position.y = -0.22;
+  rightArm.add(raMesh);
+
+  standGroup.add(leftLeg, rightLeg, sTorso, sHead, sHair, leftArm, rightArm);
+  g.add(standGroup);
+
+  return { group: g, seatGroup, standGroup, leftLeg, rightLeg, leftArm, rightArm };
 }
 
 
@@ -1353,6 +1393,8 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
   const scrubMasters = [];
   const norenPanels = [];
   const poolSoakers = [];
+  const saunaDoors = [];
+  const saunaRoomsLive = [];
   const changingGuests = [];
   const walkingStaff = [];
   const deliveryRobots = [];
@@ -1946,12 +1988,29 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
       saunaRoof.position.set(sCx, sH, saunaZ);
       interiorGroup.add(saunaRoof);
 
-      // East Front Glass & Cedar Wall with WIDE 2.6m Open Walkable Doorway at saunaZ!
+      // East Front Glass & Cedar Wall with Hinged Tempered-Glass Sauna Door (干蒸房玻璃门!)
       const frontX = sCx + sW * 0.5;
       addWall(interiorGroup, frontX, 0, saunaZ - 2.2, 0.22, sH, 1.8, glassMat, true);
       addWall(interiorGroup, frontX, 0, saunaZ + 2.2, 0.22, sH, 1.8, glassMat, true);
       addWall(interiorGroup, frontX, 2.75, saunaZ, 0.24, sH - 2.75, 2.6, cedarMat, false);
-      addSign(interiorGroup, frontX + 0.22, 3.25, saunaZ, 4.6, 0.95, Math.PI * 0.5, '芬兰干蒸 & 草本湿蒸房', 'FINNISH SAUNA · 欢迎步入');
+      addSign(interiorGroup, frontX + 0.22, 3.25, saunaZ, 4.6, 0.95, Math.PI * 0.5, '芬兰干蒸 & 草本湿蒸房', 'FINNISH SAUNA · 推门步入');
+
+      // Hinged Tempered-Glass & Cedar Sauna Door (pivots smoothly open when player approaches!)
+      const doorPivot = new THREE.Group();
+      doorPivot.position.set(frontX, 0, saunaZ - 1.26);
+      const doorGlass = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.68, 2.48), autoDoorGlassMat);
+      doorGlass.position.set(0, 1.36, 1.24);
+      const doorTopFrame = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 2.52), cedarMat);
+      doorTopFrame.position.set(0, 2.68, 1.24);
+      const doorBotFrame = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 2.52), cedarMat);
+      doorBotFrame.position.set(0, 0.08, 1.24);
+      const doorHandleOut = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.65, 8), cedarMat);
+      doorHandleOut.position.set(0.1, 1.22, 2.24);
+      const doorHandleIn = doorHandleOut.clone();
+      doorHandleIn.position.x = -0.1;
+      doorPivot.add(doorGlass, doorTopFrame, doorBotFrame, doorHandleOut, doorHandleIn);
+      interiorGroup.add(doorPivot);
+      saunaDoors.push({ pivot: doorPivot, doorX: frontX, doorZ: saunaZ, angle: 0 });
 
       // Inside Sauna: 2-Tier Stepped Cedar Wooden Benches + Warm Under-Bench LED Glow!
       const benchLow = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.52, sD - 0.8), cedarMat);
@@ -1973,19 +2032,41 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
       hotRocks.position.set(sCx + 2.2, y1 + 1.12, saunaZ - 1.6);
       interiorGroup.add(stoveBody, hotRocks);
 
-      // 3 Seated Bare Guests Relaxing & Sweating on the Cedar Sauna Benches (干蒸房里不穿衣服正在干蒸的人!)
+      // 3 Interactive Bare Guests inside the Dry Sauna (sit on benches; stand up & follow player inside sauna, never outside!)
       const saunaGuestSpots = [
-        { x: sCx - 3.35, y: y1 + 1.02, z: saunaZ - 1.35, skin: 0xf2cba6 },
-        { x: sCx - 3.35, y: y1 + 1.02, z: saunaZ + 1.25, skin: 0xe6ba94 },
-        { x: sCx - 2.15, y: y1 + 0.52, z: saunaZ + 0.15, skin: 0xf4d2b4 }
+        { x: sCx - 3.35, y: y1 + 1.02, z: saunaZ - 1.35, skin: 0xf2cba6, offAng: -0.9 },
+        { x: sCx - 3.35, y: y1 + 1.02, z: saunaZ + 1.25, skin: 0xe6ba94, offAng: 0.9 },
+        { x: sCx - 2.15, y: y1 + 0.52, z: saunaZ + 0.15, skin: 0xf4d2b4, offAng: 2.6 }
       ];
-      for (const sg of saunaGuestSpots) {
+      const thisRoomGuests = [];
+      saunaGuestSpots.forEach((sg, idx) => {
         const bather = createSeatedSaunaGuest(isFemale, sg.skin);
-        bather.position.set(sg.x, sg.y, sg.z);
-        bather.rotation.y = Math.PI * 0.5; // Facing East toward the glowing volcanic sauna stove!
-        interiorGroup.add(bather);
-        registerSpeaker('sauna', sg.x, y1, sg.z);
-      }
+        bather.group.position.set(sg.x, sg.y, sg.z);
+        bather.group.rotation.y = Math.PI * 0.5; // Facing East toward the glowing volcanic sauna stove!
+        interiorGroup.add(bather.group);
+        registerSpeaker('sauna', sg.x, y1, sg.z, bather.group);
+        thisRoomGuests.push({
+          bather,
+          seatX: sg.x,
+          seatY: sg.y,
+          seatZ: sg.z,
+          offAng: sg.offAng,
+          phase: idx * 1.9 + (isFemale ? 2.4 : 0),
+          standing: false
+        });
+      });
+      saunaRoomsLive.push({
+        minX: sCx - sW * 0.5 + 0.35,
+        maxX: frontX - 0.12,
+        walkMinX: sCx - 1.45, // Open floor in front of benches
+        walkMaxX: frontX - 0.72, // Strictly inside sauna door!
+        minZ: saunaZ - sD * 0.5 + 0.35,
+        maxZ: saunaZ + sD * 0.5 - 0.35,
+        walkMinZ: saunaZ - sD * 0.5 + 0.75,
+        walkMaxZ: saunaZ + sD * 0.5 - 0.75,
+        floorY: y1,
+        guests: thisRoomGuests
+      });
 
       // 4) DEDICATED HEATED STONE-BED SCRUB ZONE (搓澡区 — 3 Heated Marble Beds w/ Bare Guest + Scrub Master!)
       const scrubStartZ = isFemale ? 6.5 : -5.5;
@@ -3207,6 +3288,93 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
       }
       for (const ps of poolSoakers) {
         ps.group.position.y = ps.baseY + Math.sin(elapsed * 1.8 + ps.phase) * 0.025;
+      }
+
+      // Animate hinged sauna doors (swing open when player approaches, close smoothly behind!)
+      const pLxNow = playerPos ? playerPos.x - cx : 9999;
+      const pLyNow = playerPos ? playerPos.y - GROUND_Y : 9999;
+      const pLzNow = playerPos ? playerPos.z - cz : 9999;
+      for (const sd of saunaDoors) {
+        const dDoor = Math.hypot(pLxNow - sd.doorX, pLzNow - sd.doorZ);
+        const targetAng = dDoor < 3.6 && pLyNow < 4.2 ? -Math.PI * 0.52 : 0;
+        sd.angle = THREE.MathUtils.lerp(sd.angle, targetAng, Math.min(1, dt * 6.0));
+        sd.pivot.rotation.y = sd.angle;
+      }
+
+      // Interactive Dry Sauna Guests: stand up & follow player inside the sauna, NEVER follow outside!
+      for (const room of saunaRoomsLive) {
+        const playerInSauna =
+          pLyNow >= -0.8 &&
+          pLyNow < 4.0 &&
+          pLxNow >= room.minX &&
+          pLxNow <= room.maxX &&
+          pLzNow >= room.minZ &&
+          pLzNow <= room.maxZ;
+
+        for (const sg of room.guests) {
+          const gObj = sg.bather.group;
+          if (playerInSauna) {
+            if (!sg.standing) {
+              sg.standing = true;
+              sg.bather.seatGroup.visible = false;
+              sg.bather.standGroup.visible = true;
+            }
+            // Target a point near the player, strictly clamped inside the sauna floor!
+            const goalX = THREE.MathUtils.clamp(
+              pLxNow + Math.cos(sg.offAng) * 1.45,
+              room.walkMinX,
+              room.walkMaxX
+            );
+            const goalZ = THREE.MathUtils.clamp(
+              pLzNow + Math.sin(sg.offAng) * 1.45,
+              room.walkMinZ,
+              room.walkMaxZ
+            );
+            const dx = goalX - gObj.position.x;
+            const dz = goalZ - gObj.position.z;
+            const dist = Math.hypot(dx, dz);
+            gObj.position.y = THREE.MathUtils.lerp(gObj.position.y, room.floorY, Math.min(1, dt * 10));
+            if (dist > 0.22) {
+              const step = Math.min(dist, dt * 2.45);
+              gObj.position.x = THREE.MathUtils.clamp(gObj.position.x + (dx / dist) * step, room.walkMinX, room.walkMaxX);
+              gObj.position.z = THREE.MathUtils.clamp(gObj.position.z + (dz / dist) * step, room.walkMinZ, room.walkMaxZ);
+              gObj.rotation.y = Math.atan2(dx, dz);
+              const stride = Math.sin(elapsed * 7.2 + sg.phase) * 0.45;
+              sg.bather.leftLeg.rotation.x = stride;
+              sg.bather.rightLeg.rotation.x = -stride;
+              sg.bather.leftArm.rotation.x = -stride * 0.6;
+              sg.bather.rightArm.rotation.x = stride * 0.6;
+            } else {
+              // Face the player attentively once right beside them!
+              gObj.rotation.y = Math.atan2(pLxNow - gObj.position.x, pLzNow - gObj.position.z);
+              sg.bather.leftLeg.rotation.x = 0;
+              sg.bather.rightLeg.rotation.x = 0;
+              sg.bather.leftArm.rotation.x = 0;
+              sg.bather.rightArm.rotation.x = 0;
+            }
+          } else if (sg.standing) {
+            // Player left the sauna -> walk back to cedar bench and sit back down!
+            const dx = sg.seatX - gObj.position.x;
+            const dz = sg.seatZ - gObj.position.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist > 0.25) {
+              const step = Math.min(dist, dt * 2.2);
+              gObj.position.x += (dx / dist) * step;
+              gObj.position.z += (dz / dist) * step;
+              gObj.position.y = THREE.MathUtils.lerp(gObj.position.y, room.floorY, Math.min(1, dt * 8));
+              gObj.rotation.y = Math.atan2(dx, dz);
+              const stride = Math.sin(elapsed * 6.5 + sg.phase) * 0.42;
+              sg.bather.leftLeg.rotation.x = stride;
+              sg.bather.rightLeg.rotation.x = -stride;
+            } else {
+              sg.standing = false;
+              gObj.position.set(sg.seatX, sg.seatY, sg.seatZ);
+              gObj.rotation.y = Math.PI * 0.5;
+              sg.bather.seatGroup.visible = true;
+              sg.bather.standGroup.visible = false;
+            }
+          }
+        }
       }
 
       // Animate towel-wrapped guests changing clothes at their two-tier lockers!

@@ -15,6 +15,7 @@ import { buildDaimaruMall } from './world/daimaruMall.js';
 import { buildWHotel } from './world/wHotel.js';
 import { buildQuShuiLanTing } from './world/qushuiLanting.js';
 import { buildCoachellaFestival } from './world/coachella.js';
+import { buildSightseeingBusSystem } from './world/sightseeingBus.js';
 import { buildCityBuildings } from './world/cityBuildings.js';
 import { buildCityTraffic } from './world/traffic.js';
 import { buildAtmosphere } from './world/atmosphere.js';
@@ -94,6 +95,7 @@ const legendCruise = buildLegendCruiseShip(scene);
 const daimaruMall = buildDaimaruMall(scene);
 const wHotel = buildWHotel(scene);
 const coachella = buildCoachellaFestival(scene);
+const sightseeingBus = buildSightseeingBusSystem(scene);
 const buildings = buildCityBuildings(scene);
 const traffic = buildCityTraffic(scene);
 const giantDiva = buildGiantDiva(scene);
@@ -109,7 +111,7 @@ const coachellaAudio = new CoachellaAudioEngine(soundEngine);
 const divaSong = new DivaSongEngine();
 const pedestrians = buildPedestrians(scene, soundEngine);
 const controller = new VehicleController(scene, camera, renderer.domElement, soundEngine);
-const hud = setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaSong, pedestrians, qushuiLanting, clubGemini });
+const hud = setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaSong, pedestrians, qushuiLanting, clubGemini, sightseeingBus });
 
 // Handle window resize smoothly
 window.addEventListener('resize', () => {
@@ -174,6 +176,9 @@ function animate() {
     isHeli: controller.mode === 'heli',
     isOrbiting: controller.isDivaOrbiting()
   });
+
+  // Update Shanghai City Sightseeing Open-Top Double-Decker Bus System!
+  sightseeingBus.update(dt, elapsed);
 
   // Update vehicle physics, camera & HUD telemetry
   const telemetry = controller.update(dt, elapsed, nightFactor);
@@ -246,13 +251,14 @@ function animate() {
     }
   }
 
-  // Update Shanghai street pedestrians (proximity Chinese speech & vehicle knockdown physics)
+  // Update Shanghai street pedestrians (proximity Chinese speech & vehicle knockdown physics; civilized bus never knocks down pedestrians!)
   pedestrians.update(dt, elapsed, {
     pos: controller.position,
     yaw: controller.yaw,
-    speed: controller.speed,
+    speed: controller.isBusRiding() ? 0 : controller.speed,
     mode: controller.mode,
-    active: controller.active
+    active: controller.active,
+    busPos: sightseeingBus.getBusPosition()
   });
 
   hud.update(dt, elapsed, telemetry);

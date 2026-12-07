@@ -125,6 +125,8 @@ export class VehicleController {
 
     // Cinematic Helicopter Orbit Mode around Giant Diva
     this.divaOrbitTarget = null;
+    this.busRideGetter = null;
+    this.onBusDisembark = null;
     this.divaOrbitAngle = 0;
     this.divaOrbitRadius = 295;
     this.onDivaOrbitChange = null;
@@ -355,6 +357,8 @@ export class VehicleController {
   stopDivaOrbit() {
     if (!this.divaOrbitTarget) return;
     this.divaOrbitTarget = null;
+    this.busRideGetter = null;
+    this.onBusDisembark = null;
     this.onDivaOrbitChange?.(false);
   }
 
@@ -416,8 +420,37 @@ export class VehicleController {
     }
   }
 
+  startBusRide(seatGetter, onDisembark = null) {
+    this.stopDivaOrbit();
+    this.setVehicle('walk', false);
+    this.busRideGetter = seatGetter;
+    this.onBusDisembark = onDisembark;
+    this.camYawOffset = 0;
+    this.camPitch = 0.22;
+  }
+
+  stopBusRide(disembarkPos = null) {
+    if (!this.busRideGetter) return;
+    this.busRideGetter = null;
+    const cb = this.onBusDisembark;
+    this.onBusDisembark = null;
+    if (disembarkPos) {
+      this.position.set(disembarkPos.x, disembarkPos.y, disembarkPos.z);
+      if (typeof disembarkPos.yaw === 'number') this.yaw = disembarkPos.yaw;
+      this.speed = 0;
+      this.vy = 0;
+      this._snapCameraImmediate();
+    }
+    if (cb) cb();
+  }
+
+  isBusRiding() {
+    return Boolean(this.busRideGetter);
+  }
+
   teleport(x, y, z, yaw, preferredVehicle = null) {
     this.stopDivaOrbit();
+    this.stopBusRide();
     if (preferredVehicle) {
       this.setVehicle(preferredVehicle, false);
     }
@@ -492,6 +525,53 @@ export class VehicleController {
         altitude: Math.round(cy),
         headingDeg: 0
       };
+    }
+
+    // Open-Top Double-Decker Sightseeing Bus Passenger Mode (sitting on panoramic upper deck, 360° free camera!)
+    if (this.busRideGetter) {
+      const seat = this.busRideGetter();
+      if (seat) {
+        this.position.set(seat.x, seat.y, seat.z);
+        this.yaw = seat.yaw;
+        this.speed = seat.speed;
+        this.root.position.copy(this.position);
+        this.root.rotation.y = this.yaw;
+
+        const walkModel = this.models.walk;
+        walkModel.group.visible = true;
+        walkModel.animate(clampedDt, 0, 0, time, false, 0, 0);
+
+        const orbitYaw = this.yaw + this.camYawOffset;
+        const dist = 9.4 * this.camDistScale;
+        const desiredPos = new THREE.Vector3(
+          this.position.x - Math.sin(orbitYaw) * Math.cos(this.camPitch) * dist,
+          Math.max(WATER_Y + 3.0, this.position.y + 2.8 + Math.sin(this.camPitch) * dist * 0.72),
+          this.position.z - Math.cos(orbitYaw) * Math.cos(this.camPitch) * dist
+        );
+        const desiredLook = new THREE.Vector3(
+          this.position.x + Math.sin(this.yaw) * 10,
+          this.position.y + 1.6,
+          this.position.z + Math.cos(this.yaw) * 10
+        );
+        this.camPos.lerp(desiredPos, Math.min(1, clampedDt * 6.5));
+        this.camLook.lerp(desiredLook, Math.min(1, clampedDt * 8.0));
+        this.camera.position.copy(this.camPos);
+        this.camera.lookAt(this.camLook);
+
+        const headingDeg = (((180 - (this.yaw * 180) / Math.PI) % 360) + 360) % 360;
+        this.soundEngine?.update({
+          mode: 'car',
+          speed: Math.abs(this.speed) * 0.45,
+          altitude: Math.max(0, this.position.y - WATER_Y),
+          nearWater: true,
+          indoors: false
+        });
+        return {
+          speedKmh: Math.round(Math.abs(this.speed) * 3.6),
+          altitude: Math.max(0, Math.round(this.position.y - WATER_Y)),
+          headingDeg
+        };
+      }
     }
 
     const meta = VEHICLE_META[this.mode];

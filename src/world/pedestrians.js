@@ -1109,6 +1109,19 @@ export function buildPedestrians(scene, soundEngine) {
           }
 
           if (playerActive) {
+            // Politely step aside whenever the civilized Shanghai Sightseeing Bus glides nearby!
+            const bPos = playerInfo?.busPos;
+            if (bPos) {
+              const bdx = ped.root.position.x - bPos.x;
+              const bdz = ped.root.position.z - bPos.z;
+              const bDist = Math.hypot(bdx, bdz);
+              if (bDist < 7.5 && bDist > 0.01) {
+                const push = ((7.5 - bDist) / 7.5) * clampedDt * 5.2;
+                ped.root.position.x += (bdx / bDist) * push;
+                ped.root.position.z += (bdz / bDist) * push;
+              }
+            }
+
             const dx = ped.root.position.x - pPos.x;
             const dz = ped.root.position.z - pPos.z;
             const distXZ = Math.hypot(dx, dz);
