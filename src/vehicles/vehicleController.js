@@ -5,11 +5,13 @@ import {
   WATER_Y,
   CLUB_GEMINI,
   DAIMARU,
+  W_HOTEL,
   QUSHUI,
   getQuShuiLevelY,
   isInsideClubGemini,
   isInsideDaimaru,
   isInsideQuShui,
+  isInsideWHotelLobby,
   isInsideWalkableBuilding,
   getRiverBanks,
   isOverWater,
@@ -703,7 +705,8 @@ export class VehicleController {
           ? 2.3
           : isInsideClubGemini(this.position.x, this.position.z, 2) ||
               isInsideDaimaru(this.position.x, this.position.z, 2) ||
-              isInsideQuShui(this.position.x, this.position.z, 2)
+              isInsideQuShui(this.position.x, this.position.z, 2) ||
+              isInsideWHotelLobby(this.position.x, this.position.z, 2)
             ? 0.48
             : 1.0;
       this._resolveBuildingCollisions(colRadius);
@@ -809,9 +812,10 @@ export class VehicleController {
     const inClub = this.mode === 'walk' && isInsideClubGemini(this.position.x, this.position.z, 0.5);
     const inMall = this.mode === 'walk' && isInsideDaimaru(this.position.x, this.position.z, 0.5);
     const inQuShui = this.mode === 'walk' && isInsideQuShui(this.position.x, this.position.z, 0.5);
-    const indoors = inClub || inMall || inQuShui;
-    const dist = (inClub || inQuShui ? 4.0 : inMall ? 4.8 : meta.camDist) * this.camDistScale;
-    const height = (inClub || inQuShui ? 2.05 : inMall ? 2.35 : meta.camHeight) * this.camDistScale;
+    const inWHotel = this.mode === 'walk' && isInsideWHotelLobby(this.position.x, this.position.z, 0.5);
+    const indoors = inClub || inMall || inQuShui || inWHotel;
+    const dist = (inClub || inQuShui ? 4.0 : inMall || inWHotel ? 4.8 : meta.camDist) * this.camDistScale;
+    const height = (inClub || inQuShui ? 2.05 : inMall || inWHotel ? 2.35 : meta.camHeight) * this.camDistScale;
     const minCamY = inClub ? this.position.y + 0.75 : WATER_Y + 1.4;
     let camY = Math.max(minCamY, this.position.y + height + Math.sin(this.camPitch) * dist * (indoors ? 0.36 : 0.85));
     if (inClub) {

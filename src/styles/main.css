@@ -620,7 +620,20 @@ html, body {
 }
 
 .teleport-panel {
-  padding: 11px 14px;
+  padding: 10px 12px;
+}
+
+.tp-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.tp-header-row .panel-title {
+  margin-bottom: 0;
+  white-space: nowrap;
 }
 
 .panel-title {
@@ -631,29 +644,162 @@ html, body {
   font-weight: 600;
 }
 
-.teleport-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
+.tp-tabs {
+  display: flex;
+  gap: 3px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 999px;
+  padding: 2px;
 }
 
-.tp-btn {
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  background: rgba(255, 255, 255, 0.05);
-  color: #e6eefc;
-  border-radius: 8px;
-  padding: 6px 8px;
-  font-size: 11px;
+.tp-tab {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 7px;
+  border-radius: 999px;
   cursor: pointer;
-  text-align: left;
   transition: all 0.16s ease;
   font-family: var(--font-sans);
 }
 
+.tp-tab:hover {
+  color: #fff;
+}
+
+.tp-tab.active {
+  background: linear-gradient(135deg, rgba(240, 194, 123, 0.34), rgba(255, 86, 178, 0.28));
+  color: #fff;
+  box-shadow: 0 0 10px rgba(240, 194, 123, 0.25);
+}
+
+.teleport-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 295px;
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+
+.teleport-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.teleport-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+}
+
+.tp-group-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.56);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.tp-group-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.tp-group-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.tp-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-left: 2.5px solid rgba(240, 194, 123, 0.5);
+  background: rgba(255, 255, 255, 0.045);
+  color: #eef3fc;
+  border-radius: 9px;
+  padding: 6px 7px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.16s ease;
+  font-family: var(--font-sans);
+  min-width: 0;
+}
+
+.tp-btn[data-cat='indoor'] {
+  border-left-color: #ff66c4;
+}
+
+.tp-btn[data-cat='landmark'] {
+  border-left-color: #38e8ff;
+}
+
+.tp-btn[data-cat='action'] {
+  border-left-color: #f0c27b;
+}
+
 .tp-btn:hover {
-  background: rgba(240, 194, 123, 0.2);
+  background: rgba(255, 255, 255, 0.12);
   border-color: rgba(240, 194, 123, 0.55);
   transform: translateY(-1px);
+}
+
+.tp-btn[data-cat='indoor']:hover {
+  background: rgba(255, 86, 178, 0.16);
+  border-color: rgba(255, 102, 196, 0.6);
+}
+
+.tp-btn[data-cat='landmark']:hover {
+  background: rgba(56, 232, 255, 0.14);
+  border-color: rgba(56, 232, 255, 0.55);
+}
+
+.tp-btn.active {
+  background: rgba(240, 194, 123, 0.22);
+  border-color: var(--gold);
+  box-shadow: 0 0 12px rgba(240, 194, 123, 0.28);
+}
+
+.tp-icon {
+  font-size: 14px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.tp-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tp-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: #f4f7ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tp-tag {
+  font-size: 9px;
+  color: rgba(226, 234, 248, 0.58);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
 }
 
 /* Bottom Center: Vehicle Dock */

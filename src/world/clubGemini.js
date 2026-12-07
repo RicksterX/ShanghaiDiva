@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GROUND_Y, CLUB_GEMINI, registerCollider } from './config.js';
+import { GROUND_Y, CLUB_GEMINI, CLUB_ELEVATOR, getClubLevelY, registerCollider } from './config.js';
 
 // Helper: Rui Chen real-portrait face texture (loads ./rui-chen.jpg seamlessly!)
 function createRuiChenFaceTexture() {
@@ -1613,23 +1613,24 @@ export function buildClubGemini(scene) {
   // =========================================================================
   {
     const y2 = floorH;
-    const discoLight1 = new THREE.PointLight(0xff38b8, 32, 34, 1.3);
+    const discoLight1 = new THREE.PointLight(0xff38b8, 10, 28, 1.4);
     discoLight1.position.set(0, y2 + 4.3, 3.2);
-    const discoLight2 = new THREE.PointLight(0x38e8ff, 26, 30, 1.3);
+    const discoLight2 = new THREE.PointLight(0x38e8ff, 8, 26, 1.4);
     discoLight2.position.set(7, y2 + 4.2, 4.0);
     root.add(discoLight1, discoLight2);
 
-    // 48 Glowing RGB Checkerboard LED Dancefloor Tiles!
+    // 48 Moody RGB Checkerboard LED Dancefloor Tiles (soft club glow — zero blinding bloom!)
     const tileGeo = new THREE.PlaneGeometry(2.45, 2.45);
     tileGeo.rotateX(-Math.PI / 2);
     for (let gx = 0; gx < 8; gx++) {
       for (let gz = 0; gz < 6; gz++) {
         const col = rainbowColors[(gx + gz) % rainbowColors.length];
         const tMat = new THREE.MeshStandardMaterial({
-          color: col,
+          color: new THREE.Color(col).multiplyScalar(0.45),
           emissive: col,
-          emissiveIntensity: 0.9,
-          roughness: 0.25
+          emissiveIntensity: 0.24,
+          roughness: 0.38,
+          metalness: 0.22
         });
         const tile = new THREE.Mesh(tileGeo, tMat);
         tile.position.set(-7.5 + gx * 2.65, y2 + 0.04, -3.2 + gz * 2.65);
@@ -1644,9 +1645,9 @@ export function buildClubGemini(scene) {
       new THREE.MeshStandardMaterial({
         color: 0xffffff,
         emissive: 0xffe4ff,
-        emissiveIntensity: 0.45,
+        emissiveIntensity: 0.2,
         metalness: 0.98,
-        roughness: 0.08,
+        roughness: 0.1,
         flatShading: true
       })
     );
@@ -1664,7 +1665,7 @@ export function buildClubGemini(scene) {
         new THREE.MeshBasicMaterial({
           color: sCol,
           transparent: true,
-          opacity: 0.16,
+          opacity: 0.08,
           side: THREE.DoubleSide,
           depthWrite: false,
           blending: THREE.AdditiveBlending
@@ -1698,9 +1699,15 @@ export function buildClubGemini(scene) {
     djFront.rotation.y = Math.PI / 2;
     root.add(djFront);
 
-    // 6 Overhead Hanging Rainbow Pride Ceiling Ribbons spanning the 2F dancefloor!
-    for (let i = 0; i < rainbowMats.length; i++) {
-      const ribbon = new THREE.Mesh(new THREE.BoxGeometry(20.5, 0.1, 0.55), rainbowMats[i]);
+    // 6 Overhead Hanging Rainbow Pride Ceiling Ribbons spanning the 2F dancefloor (softened club glow!)
+    for (let i = 0; i < rainbowColors.length; i++) {
+      const softRibMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(rainbowColors[i]).multiplyScalar(0.55),
+        emissive: rainbowColors[i],
+        emissiveIntensity: 0.42,
+        roughness: 0.35
+      });
+      const ribbon = new THREE.Mesh(new THREE.BoxGeometry(20.5, 0.1, 0.55), softRibMat);
       ribbon.position.set(1.5, y2 + floorH - 0.42, -2.5 + i * 2.2);
       root.add(ribbon);
     }
@@ -1840,7 +1847,7 @@ export function buildClubGemini(scene) {
 
     // 3 Stylized Patrons wrapped in small white waist towels standing in scattered 3F maze corners!
     const towelCorners = [
-      { x: -13.4, z: 10.6, rotY: Math.PI * 0.28, skin: 0xf0c6a2, hair: 0x1a161d },
+      { x: -9.5, z: 10.8, rotY: Math.PI * 0.28, skin: 0xf0c6a2, hair: 0x1a161d },
       { x: 3.6, z: 10.8, rotY: Math.PI * 0.88, skin: 0xc98e5e, hair: 0x241c18 },
       { x: -3.0, z: -3.2, rotY: -Math.PI * 0.18, skin: 0xe3b289, hair: 0x181820 }
     ];
@@ -2032,7 +2039,8 @@ export function buildClubGemini(scene) {
     for (let i = 0; i < 8; i++) {
       const stMat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xff142e : 0xffffff });
       const bar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 4.1, 0.18), stMat);
-      bar.position.set(-14.6 + (i % 4) * 4.5, y5 + 2.2, i < 4 ? -4.2 : 11.2);
+      const bx = i === 4 ? -10.2 : -14.6 + (i % 4) * 4.5;
+      bar.position.set(bx, y5 + 2.2, i < 4 ? -4.2 : 11.2);
       root.add(bar);
       strobes5F.push({ mat: stMat, isRed: i % 2 === 0, idx: i });
     }
@@ -2296,7 +2304,7 @@ export function buildClubGemini(scene) {
     // ── A. 3 Glossy Black-Leather Platform Beds (皮革床) ─────────────────────
     const bedSpots = [
       { x: -11.5, z: 2.2, rotY: Math.PI * 0.5 },
-      { x: -11.5, z: 8.8, rotY: Math.PI * 0.5 },
+      { x: -8.2, z: 9.2, rotY: Math.PI * 0.5 },
       { x: 0.2, z: 9.8, rotY: 0 }
     ];
     for (const bs of bedSpots) {
@@ -2542,11 +2550,120 @@ export function buildClubGemini(scene) {
     if (obj.isPointLight) clubPointLights.push(obj);
   });
 
+  // =========================================================================
+  // 8. WALK-IN CORNER NEON GLASS ELEVATOR (SW Corner Flush Wall, B1–5F!)
+  // =========================================================================
+  const elX = CLUB_ELEVATOR.lx;
+  const elZ = CLUB_ELEVATOR.lz;
+  const elHW = CLUB_ELEVATOR.halfW;
+  const elHD = CLUB_ELEVATOR.halfD;
+  const shaftBotY = -floorH;
+  const shaftH = totalH + floorH; // B1 (-5.2) through 5F roof (+26.0) = 31.2m
+  const elevSteelMat = new THREE.MeshStandardMaterial({ color: 0x14151f, roughness: 0.35, metalness: 0.78 });
+  const elevNeonMat = new THREE.MeshStandardMaterial({
+    color: 0xff4da6,
+    emissive: 0xff2e97,
+    emissiveIntensity: 0.85,
+    roughness: 0.25
+  });
+  const elevGlassMat = new THREE.MeshStandardMaterial({
+    color: 0x9cd8ff,
+    transparent: true,
+    opacity: 0.26,
+    roughness: 0.1,
+    metalness: 0.45,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+
+  // 4 Vertical Steel & Neon Corner Posts spanning B1..5F
+  for (const [sx, sz] of [[-elHW, -elHD], [elHW, -elHD], [-elHW, elHD], [elHW, elHD]]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, shaftH, 0.16), elevSteelMat);
+    post.position.set(elX + sx, shaftBotY + shaftH * 0.5, elZ + sz);
+    root.add(post);
+  }
+  // Vertical neon accent strip on the East doorway frame
+  for (const sz of [-elHD, elHD]) {
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.06, shaftH, 0.06), elevNeonMat);
+    strip.position.set(elX + elHW + 0.06, shaftBotY + shaftH * 0.5, elZ + sz);
+    root.add(strip);
+  }
+  // Shaft North, West & South smoked glass enclosure panels
+  const shaftW = new THREE.Mesh(new THREE.BoxGeometry(0.08, shaftH, elHD * 2), elevGlassMat);
+  shaftW.position.set(elX - elHW, shaftBotY + shaftH * 0.5, elZ);
+  const shaftN = new THREE.Mesh(new THREE.BoxGeometry(elHW * 2, shaftH, 0.08), elevGlassMat);
+  shaftN.position.set(elX, shaftBotY + shaftH * 0.5, elZ - elHD);
+  const shaftS = new THREE.Mesh(new THREE.BoxGeometry(elHW * 2, shaftH, 0.08), elevGlassMat);
+  shaftS.position.set(elX, shaftBotY + shaftH * 0.5, elZ + elHD);
+  root.add(shaftW, shaftN, shaftS);
+
+  // Per-floor East landing headers & neon elevator signage (B1 through 5F!)
+  for (let f = -1; f < floors; f++) {
+    const ly = f * floorH;
+    const fTag = f === -1 ? 'B1' : `${f + 1}F`;
+    const header = new THREE.Mesh(new THREE.BoxGeometry(0.18, floorH - 2.65, elHD * 2), elevSteelMat);
+    header.position.set(elX + elHW, ly + 2.65 + (floorH - 2.65) * 0.5, elZ);
+    root.add(header);
+    const eSignTex = createNeonSignTexture(`🛗 ${fTag} 直达电梯`, 'B1–5F · 步入选择楼层', ['#ff4da6', '#38e8ff'], '#120c1a');
+    const eSign = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.62), new THREE.MeshBasicMaterial({ map: eSignTex }));
+    eSign.position.set(elX + elHW + 0.12, ly + 3.15, elZ);
+    eSign.rotation.y = Math.PI * 0.5;
+    root.add(eSign);
+  }
+
+  // Moving Walk-In Elevator Cab (Dark Marble Floor + Backlit Ceiling + Twin East Sliding Glass Doors!)
+  const elevatorCab = new THREE.Group();
+  elevatorCab.position.set(elX, CLUB_ELEVATOR.currentY, elZ);
+  const cabFloor = new THREE.Mesh(new THREE.BoxGeometry(elHW * 2 - 0.14, 0.14, elHD * 2 - 0.14), elevSteelMat);
+  cabFloor.position.y = 0.04;
+  const cabCeil = new THREE.Mesh(new THREE.BoxGeometry(elHW * 2 - 0.14, 0.14, elHD * 2 - 0.14), elevSteelMat);
+  cabCeil.position.y = 2.62;
+  const cabLight = new THREE.Mesh(new THREE.BoxGeometry(elHW * 1.4, 0.05, elHD * 1.4), elevNeonMat);
+  cabLight.position.y = 2.53;
+  const cabDoorL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.48, elHD - 0.08), elevGlassMat);
+  cabDoorL.position.set(elHW - 0.06, 1.32, -elHD * 0.5);
+  const cabDoorR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.48, elHD - 0.08), elevGlassMat);
+  cabDoorR.position.set(elHW - 0.06, 1.32, elHD * 0.5);
+  elevatorCab.add(cabFloor, cabCeil, cabLight, cabDoorL, cabDoorR);
+  root.add(elevatorCab);
+
+  let elevTargetY = getClubLevelY(CLUB_ELEVATOR.targetFloor);
+  let elevDoorOpen = 1;
+
   scene.add(root);
 
   return {
     group: root,
+    goToFloor(floorIdx) {
+      const clamped = Math.max(-1, Math.min(floors - 1, floorIdx));
+      CLUB_ELEVATOR.targetFloor = clamped;
+      elevTargetY = getClubLevelY(clamped);
+    },
+    getElevatorState() {
+      const moving = Math.abs(elevTargetY - CLUB_ELEVATOR.currentY) > 0.06;
+      return {
+        currentY: CLUB_ELEVATOR.currentY,
+        targetFloor: CLUB_ELEVATOR.targetFloor,
+        moving
+      };
+    },
     update(dt, time, beatEnergy = 0.5, nightFactor = 0.85, playerPos = null) {
+      // Smooth B1–5F Corner Elevator Motion & Automatic East Sliding Doors!
+      const dyElev = elevTargetY - CLUB_ELEVATOR.currentY;
+      const isMovingElev = Math.abs(dyElev) > 0.04;
+      if (isMovingElev) {
+        CLUB_ELEVATOR.currentY += Math.sign(dyElev) * Math.min(Math.abs(dyElev), dt * 9.2);
+      } else {
+        CLUB_ELEVATOR.currentY = elevTargetY;
+      }
+      elevatorCab.position.y = CLUB_ELEVATOR.currentY;
+      const targetDoor = isMovingElev ? 0 : 1;
+      elevDoorOpen = THREE.MathUtils.lerp(elevDoorOpen, targetDoor, Math.min(1, dt * 6.5));
+      const dSlide = elevDoorOpen * (elHD - 0.16);
+      cabDoorL.position.z = -elHD * 0.5 - dSlide;
+      cabDoorR.position.z = elHD * 0.5 + dSlide;
+      cabDoorL.visible = elevDoorOpen < 0.96;
+      cabDoorR.visible = elevDoorOpen < 0.96;
       const distToClub = playerPos
         ? Math.hypot(playerPos.x - CLUB_GEMINI.cx, playerPos.z - CLUB_GEMINI.cz)
         : 0;
@@ -2654,11 +2771,11 @@ export function buildClubGemini(scene) {
         }
       }
 
-      // 2. 2F Disco RGB Floor Tiles + Spinning Mirrorball + Dancers!
+      // 2. 2F Disco RGB Floor Tiles (moody vibrant club pulse — comfortable, not glaring!) + Mirrorball + Dancers!
       for (let i = 0; i < discoTiles.length; i++) {
         const dtile = discoTiles[i];
-        const pulse = 0.55 + 0.45 * Math.sin(time * 4.8 + dtile.phase);
-        dtile.mat.emissiveIntensity = 0.45 + pulse * 0.9 + beatEnergy * 0.55;
+        const pulse = 0.5 + 0.5 * Math.sin(time * 4.2 + dtile.phase);
+        dtile.mat.emissiveIntensity = 0.14 + pulse * 0.22 + beatEnergy * 0.14;
       }
       if (mirrorBall) mirrorBall.rotation.y = time * 0.85;
       if (mirrorSpotGroup) mirrorSpotGroup.rotation.y = -time * 0.65;

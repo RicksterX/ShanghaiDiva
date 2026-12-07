@@ -303,38 +303,38 @@ export function buildWHotel(scene) {
     roughness: 0.3
   });
 
-  // Lower curved podium tier (sweeping toward the river like the reference image)
-  const pod1 = new THREE.Mesh(new THREE.CylinderGeometry(31, 33, 9.5, 40), podiumWhiteMat);
-  pod1.scale.set(1.18, 1, 0.82);
-  pod1.position.set(11, GROUND_Y + 4.75, 10);
+  // Lower curved podium tier (sweeping East toward the river, cleanly clear of the South 3-Story Walkable Lobby!)
+  const pod1 = new THREE.Mesh(new THREE.CylinderGeometry(21, 22.5, 9.5, 40), podiumWhiteMat);
+  pod1.scale.set(1.12, 1, 0.78);
+  pod1.position.set(16, GROUND_Y + 4.75, 2);
   pod1.castShadow = true;
   pod1.receiveShadow = true;
   towerGroup.add(pod1);
 
   // Glass ribbon windows along podium 1
-  const pod1Glass = new THREE.Mesh(new THREE.CylinderGeometry(31.4, 32.2, 4.6, 40), podiumGlassMat);
-  pod1Glass.scale.set(1.18, 1, 0.82);
-  pod1Glass.position.set(11, GROUND_Y + 4.8, 10);
+  const pod1Glass = new THREE.Mesh(new THREE.CylinderGeometry(21.4, 22.0, 4.6, 40), podiumGlassMat);
+  pod1Glass.scale.set(1.12, 1, 0.78);
+  pod1Glass.position.set(16, GROUND_Y + 4.8, 2);
   towerGroup.add(pod1Glass);
 
   // Warm ribbon LED trim along podium edge
-  const pod1Trim = new THREE.Mesh(new THREE.TorusGeometry(31.2, 0.24, 8, 44), podiumAccentMat);
+  const pod1Trim = new THREE.Mesh(new THREE.TorusGeometry(21.2, 0.24, 8, 44), podiumAccentMat);
   pod1Trim.rotation.x = Math.PI / 2;
-  pod1Trim.scale.set(1.18, 0.82, 1);
-  pod1Trim.position.set(11, GROUND_Y + 9.4, 10);
+  pod1Trim.scale.set(1.12, 0.78, 1);
+  pod1Trim.position.set(16, GROUND_Y + 9.4, 2);
   towerGroup.add(pod1Trim);
 
   // Upper podium tier (houses the iconic WET® Deck outdoor infinity pool overlooking Lujiazui!)
-  const pod2 = new THREE.Mesh(new THREE.CylinderGeometry(24, 25.5, 8.2, 36), podiumWhiteMat);
-  pod2.scale.set(1.14, 1, 0.8);
-  pod2.position.set(14, GROUND_Y + 13.6, 12);
+  const pod2 = new THREE.Mesh(new THREE.CylinderGeometry(17.5, 18.8, 8.2, 36), podiumWhiteMat);
+  pod2.scale.set(1.1, 1, 0.78);
+  pod2.position.set(18, GROUND_Y + 13.6, 3);
   pod2.castShadow = true;
   pod2.receiveShadow = true;
   towerGroup.add(pod2);
 
-  const pod2Glass = new THREE.Mesh(new THREE.CylinderGeometry(24.4, 24.9, 4.0, 36), podiumGlassMat);
-  pod2Glass.scale.set(1.14, 1, 0.8);
-  pod2Glass.position.set(14, GROUND_Y + 13.6, 12);
+  const pod2Glass = new THREE.Mesh(new THREE.CylinderGeometry(17.9, 18.4, 4.0, 36), podiumGlassMat);
+  pod2Glass.scale.set(1.1, 1, 0.78);
+  pod2Glass.position.set(18, GROUND_Y + 13.6, 3);
   towerGroup.add(pod2Glass);
 
   // WET® Deck Infinity Pool on top of Podium 2 (y = GROUND_Y + 17.85)
@@ -346,20 +346,20 @@ export function buildWHotel(scene) {
     roughness: 0.12,
     metalness: 0.25
   });
-  const poolWater = new THREE.Mesh(new THREE.BoxGeometry(20, 0.35, 9.5), poolMat);
-  poolWater.position.set(18, poolY, 15);
+  const poolWater = new THREE.Mesh(new THREE.BoxGeometry(16, 0.35, 8.2), poolMat);
+  poolWater.position.set(20, poolY, 5);
   towerGroup.add(poolWater);
 
   // Pool deck wood planking & white sun loungers
   const deckWoodMat = new THREE.MeshStandardMaterial({ color: 0xb08a62, roughness: 0.75 });
-  const poolDeck = new THREE.Mesh(new THREE.BoxGeometry(25, 0.22, 14.5), deckWoodMat);
-  poolDeck.position.set(17, poolY - 0.1, 14.5);
+  const poolDeck = new THREE.Mesh(new THREE.BoxGeometry(20, 0.22, 12.2), deckWoodMat);
+  poolDeck.position.set(19, poolY - 0.1, 4.5);
   towerGroup.add(poolDeck);
 
   const loungerMat = new THREE.MeshStandardMaterial({ color: 0xfaf6f0, roughness: 0.5 });
   for (let i = 0; i < 5; i++) {
     const lounger = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.42, 2.6), loungerMat);
-    lounger.position.set(10 + i * 3.8, poolY + 0.25, 9.2);
+    lounger.position.set(12 + i * 3.4, poolY + 0.25, 0.2);
     towerGroup.add(lounger);
   }
 
@@ -369,9 +369,9 @@ export function buildWHotel(scene) {
   const lushMat = new THREE.MeshStandardMaterial({ color: 0x2f7d3a, roughness: 0.8 });
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4330, roughness: 0.9 });
 
-  const gardenPatch = new THREE.Mesh(new THREE.CylinderGeometry(28.5, 28.5, 0.35, 32), lawnMat);
-  gardenPatch.scale.set(1.14, 1, 0.78);
-  gardenPatch.position.set(11, GROUND_Y + 9.65, 10);
+  const gardenPatch = new THREE.Mesh(new THREE.CylinderGeometry(19.5, 19.5, 0.35, 32), lawnMat);
+  gardenPatch.scale.set(1.1, 1, 0.76);
+  gardenPatch.position.set(16, GROUND_Y + 9.65, 2);
   towerGroup.add(gardenPatch);
 
   const addOrnamentalTree = (parent, tx, ty, tz, isBlossom = false, s = 1.0) => {
@@ -403,10 +403,10 @@ export function buildWHotel(scene) {
     addOrnamentalTree(towerGroup, tx, GROUND_Y + ty, tz, isBlossom, s);
   }
 
-  // North Bund Waterfront Park Green Belt in front of W Hotel (connecting smoothly to Huangpu River!)
-  const parkLawn = new THREE.Mesh(new THREE.CylinderGeometry(42, 42, 0.26, 28), lawnMat);
-  parkLawn.scale.set(1.3, 1, 0.9);
-  parkLawn.position.set(42, GROUND_Y + 0.13, 30);
+  // North Bund Waterfront Park Green Belt East of W Hotel (cleanly clear of the 3-Story Walkable Lobby!)
+  const parkLawn = new THREE.Mesh(new THREE.CylinderGeometry(32, 32, 0.26, 28), lawnMat);
+  parkLawn.scale.set(1.15, 1, 0.9);
+  parkLawn.position.set(56, GROUND_Y + 0.13, 30);
   group.add(parkLawn);
 
   const parkTrees = [
@@ -424,27 +424,496 @@ export function buildWHotel(scene) {
     addOrnamentalTree(group, tx, GROUND_Y, tz, isBlossom, s);
   }
 
-  // Ground-floor Porte-Cochère Entrance & Glowing "W SHANGHAI" Sign
-  const canopy = new THREE.Mesh(
-    new THREE.BoxGeometry(16, 0.65, 9),
-    new THREE.MeshStandardMaterial({ color: 0x1b1e26, metalness: 0.7, roughness: 0.25 })
-  );
-  canopy.position.set(-4, GROUND_Y + 5.2, 29);
-  towerGroup.add(canopy);
+  // ── 3B. WALKABLE 3-STORY TRIPLE-HEIGHT W LIVING ROOM LOBBY, VIP DROP-OFF & EXCLUSIVE PARKING! ──
+  const lb = W_HOTEL.lobby; // { cx: -147, cz: -438, halfW: 20, halfD: 14, height: 14.4 }
+  const lobbyGroup = new THREE.Group();
+  lobbyGroup.position.set(lb.cx - cx, GROUND_Y, lb.cz - cz);
+  group.add(lobbyGroup);
 
-  const signTex = createSignTexture('W SHANGHAI', 'THE BUND · 北外滩', '#160d24', '#ffffff', '#ff55cc');
-  const signMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(11.5, 3.6),
-    new THREE.MeshStandardMaterial({
-      map: signTex,
-      emissive: new THREE.Color(0xffffff),
-      emissiveMap: signTex,
-      emissiveIntensity: 0.9,
-      roughness: 0.3
-    })
+  const lHW = lb.halfW; // 20m (40m wide)
+  const lHD = lb.halfD; // 14m (28m deep)
+  const lH = lb.height; // 14.4m (3 full stories!)
+
+  // Graphic Playful Obsidian-Terrazzo Floor Texture for W Living Room
+  function createWFloorTex() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#181524';
+    ctx.fillRect(0, 0, 512, 512);
+    // Subtle chic diagonal champagne grid lines
+    ctx.strokeStyle = 'rgba(255, 224, 180, 0.12)';
+    ctx.lineWidth = 2;
+    for (let i = -512; i < 1024; i += 64) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i + 512, 512);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(i, 512);
+      ctx.lineTo(i + 512, 0);
+      ctx.stroke();
+    }
+    // Playful terrazzo flecks in magenta, cyan, gold & ivory
+    const flecks = ['#ff44aa', '#38e8ff', '#ffd166', '#f4edf8'];
+    for (let i = 0; i < 240; i++) {
+      ctx.fillStyle = flecks[i % flecks.length];
+      ctx.globalAlpha = 0.22;
+      const fx = (i * 97) % 512;
+      const fy = (i * 173) % 512;
+      ctx.fillRect(fx, fy, 4 + (i % 5), 4 + ((i * 3) % 5));
+    }
+    ctx.globalAlpha = 1;
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(6, 4);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  // Materials for W Shanghai Playful & Chic Living Room
+  const wFloorMat = new THREE.MeshStandardMaterial({ map: createWFloorTex(), roughness: 0.22, metalness: 0.25 });
+  const wDarkWallMat = new THREE.MeshStandardMaterial({ color: 0x1a1526, roughness: 0.35, metalness: 0.28 });
+  const wBlackChromeMat = new THREE.MeshStandardMaterial({ color: 0x161822, roughness: 0.22, metalness: 0.85 });
+  const wGoldMat = new THREE.MeshStandardMaterial({ color: 0xebc26c, roughness: 0.22, metalness: 0.88 });
+  const wMagentaGlowMat = new THREE.MeshStandardMaterial({
+    color: 0xff44bb,
+    emissive: 0xff22aa,
+    emissiveIntensity: 0.95,
+    roughness: 0.2
+  });
+  const wCyanGlowMat = new THREE.MeshStandardMaterial({
+    color: 0x38e8ff,
+    emissive: 0x00d4ff,
+    emissiveIntensity: 0.85,
+    roughness: 0.2
+  });
+  const wWarmGlowMat = new THREE.MeshStandardMaterial({
+    color: 0xffe4a8,
+    emissive: 0xffc864,
+    emissiveIntensity: 0.85,
+    roughness: 0.25
+  });
+  const wClearGlassMat = new THREE.MeshStandardMaterial({
+    color: 0xc8e8ff,
+    transparent: true,
+    opacity: 0.22,
+    roughness: 0.08,
+    metalness: 0.45,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  const wWhiteMarbleMat = new THREE.MeshStandardMaterial({ color: 0xf2eef5, roughness: 0.22, metalness: 0.1 });
+
+  function addLobbyWall(lx, ly, lz, w, h, d, mat, collide = true) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(lx, ly + h * 0.5, lz);
+    lobbyGroup.add(m);
+    if (collide) {
+      registerCollider(lb.cx + lx, lb.cz + lz, w * 0.5, d * 0.5, h, GROUND_Y + ly);
+    }
+    return m;
+  }
+
+  // Floor Slab & Soaring 3-Story Ceiling (y = 14.4m!)
+  const lobbyFloor = new THREE.Mesh(new THREE.BoxGeometry(lHW * 2, 0.22, lHD * 2), wFloorMat);
+  lobbyFloor.position.set(0, 0.05, 0);
+  lobbyFloor.receiveShadow = true;
+  const lobbyRoof = new THREE.Mesh(new THREE.BoxGeometry(lHW * 2 + 0.8, 0.55, lHD * 2 + 0.8), wBlackChromeMat);
+  lobbyRoof.position.set(0, lH + 0.25, 0);
+  lobbyGroup.add(lobbyFloor, lobbyRoof);
+
+  // Exterior Roofline Glowing W Magenta Neon Trim
+  const roofTrim = new THREE.Mesh(new THREE.BoxGeometry(lHW * 2 + 1.0, 0.26, lHD * 2 + 1.0), wMagentaGlowMat);
+  roofTrim.position.set(0, lH + 0.56, 0);
+  lobbyGroup.add(roofTrim);
+
+  // Solid North & West Walls + Full 3-Story Glass Curtain Walls on South & East!
+  addLobbyWall(0, 0, -lHD, lHW * 2, lH, 0.45, wDarkWallMat, true);
+  addLobbyWall(-lHW, 0, 0, 0.45, lH, lHD * 2, wDarkWallMat, true);
+  addLobbyWall(lHW, 0, 0, 0.22, lH, lHD * 2, wClearGlassMat, true);
+  // South Glass Curtain Wall with Wide 6m Central Walk-In Entrance (lx in [-3..+3])!
+  addLobbyWall(-11.5, 0, lHD, 17.0, lH, 0.22, wClearGlassMat, true);
+  addLobbyWall(11.5, 0, lHD, 17.0, lH, 0.22, wClearGlassMat, true);
+  addLobbyWall(0, 4.6, lHD, 6.2, lH - 4.6, 0.22, wClearGlassMat, false);
+
+  // Sleek Black-Chrome Mullions & 3-Story Horizontal Glow Bands on South & East Glass Facades
+  for (let mx = -lHW; mx <= lHW; mx += 5) {
+    const mull = new THREE.Mesh(new THREE.BoxGeometry(0.18, lH, 0.28), wBlackChromeMat);
+    mull.position.set(mx, lH * 0.5, lHD);
+    lobbyGroup.add(mull);
+  }
+  for (let mz = -lHD; mz <= lHD; mz += 4.66) {
+    const mull = new THREE.Mesh(new THREE.BoxGeometry(0.28, lH, 0.18), wBlackChromeMat);
+    mull.position.set(lHW, lH * 0.5, mz);
+    lobbyGroup.add(mull);
+  }
+  for (const bandY of [4.8, 9.6]) {
+    const bandS = new THREE.Mesh(new THREE.BoxGeometry(lHW * 2, 0.18, 0.34), wGoldMat);
+    bandS.position.set(0, bandY, lHD);
+    const bandE = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.18, lHD * 2), wGoldMat);
+    bandE.position.set(lHW, bandY, 0);
+    lobbyGroup.add(bandS, bandE);
+  }
+
+  // Twin Automatic Sensing Sliding Glass Entrance Doors at South Center (lx in [-3..+3], lz = +14)!
+  const wAutoDoorL = new THREE.Group();
+  wAutoDoorL.position.set(-1.5, 0, lHD + 0.06);
+  const wAutoDoorR = new THREE.Group();
+  wAutoDoorR.position.set(1.5, 0, lHD + 0.06);
+  for (const dg of [wAutoDoorL, wAutoDoorR]) {
+    const pane = new THREE.Mesh(new THREE.BoxGeometry(2.95, 4.5, 0.08), wClearGlassMat);
+    pane.position.y = 2.28;
+    const accent = new THREE.Mesh(new THREE.BoxGeometry(2.92, 0.1, 0.12), wMagentaGlowMat);
+    accent.position.y = 1.45;
+    dg.add(pane, accent);
+    lobbyGroup.add(dg);
+  }
+  let wAutoDoorOpen = 0;
+
+  // Upper 2F & 3F Architectural Glass-Railed Mezzanine Galleries wrapping North & West inside the 3-Story Atrium!
+  for (const mezY of [4.8, 9.6]) {
+    const mezN = new THREE.Mesh(new THREE.BoxGeometry(lHW * 2 - 0.8, 0.32, 3.8), wDarkWallMat);
+    mezN.position.set(0, mezY, -lHD + 2.1);
+    const mezNTrim = new THREE.Mesh(new THREE.BoxGeometry(lHW * 2 - 0.8, 0.1, 0.12), mezY < 6 ? wMagentaGlowMat : wCyanGlowMat);
+    mezNTrim.position.set(0, mezY - 0.16, -lHD + 3.98);
+    const mezNRail = new THREE.Mesh(new THREE.BoxGeometry(lHW * 2 - 0.8, 1.05, 0.08), wClearGlassMat);
+    mezNRail.position.set(0, mezY + 0.68, -lHD + 3.95);
+    const mezW = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.32, lHD * 2 - 4.2), wDarkWallMat);
+    mezW.position.set(-lHW + 2.1, mezY, 1.8);
+    const mezWTrim = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, lHD * 2 - 4.2), mezY < 6 ? wCyanGlowMat : wMagentaGlowMat);
+    mezWTrim.position.set(-lHW + 3.98, mezY - 0.16, 1.8);
+    const mezWRail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.05, lHD * 2 - 4.2), wClearGlassMat);
+    mezWRail.position.set(-lHW + 3.95, mezY + 0.68, 1.8);
+    lobbyGroup.add(mezN, mezNTrim, mezNRail, mezW, mezWTrim, mezWRail);
+  }
+
+  // --- 3B-1) VIP PORTE-COCHÈRE DROP-OFF & EXCLUSIVE VALET PARKING PLAZA (lz in [+14..+40]) ---
+  const dropOffAsphaltMat = new THREE.MeshStandardMaterial({ color: 0x22202c, roughness: 0.78 });
+  const dropOffApron = new THREE.Mesh(new THREE.BoxGeometry(42.0, 0.14, 26.0), dropOffAsphaltMat);
+  dropOffApron.position.set(0, 0.07, lHD + 13.0);
+  dropOffApron.receiveShadow = true;
+  lobbyGroup.add(dropOffApron);
+
+  // Cantilevered Sleek Black-Chrome & Magenta-Neon Porte-Cochère Canopy over Drop-Off!
+  const porteCanopy = new THREE.Mesh(new THREE.BoxGeometry(19.5, 0.55, 8.8), wBlackChromeMat);
+  porteCanopy.position.set(0, 5.2, lHD + 4.4);
+  const porteGlow = new THREE.Mesh(new THREE.BoxGeometry(19.6, 0.16, 8.9), wMagentaGlowMat);
+  porteGlow.position.set(0, 4.92, lHD + 4.4);
+  lobbyGroup.add(porteCanopy, porteGlow);
+  for (const px of [-8.8, 8.8]) {
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 5.0, 12), wBlackChromeMat);
+    col.position.set(px, 2.5, lHD + 8.0);
+    lobbyGroup.add(col);
+  }
+
+  // Bold Glowing "W SHANGHAI · THE BUND · ARRIVAL" Canopy Sign!
+  const canopySignTex = createSignTexture('W SHANGHAI', 'THE BUND · VIP DROP-OFF & LIVING ROOM', '#140c24', '#ffffff', '#ff44cc');
+  const canopySign = new THREE.Mesh(
+    new THREE.PlaneGeometry(12.2, 2.8),
+    new THREE.MeshBasicMaterial({ map: canopySignTex })
   );
-  signMesh.position.set(-4, GROUND_Y + 7.2, 33.6);
-  towerGroup.add(signMesh);
+  canopySign.position.set(0, 6.85, lHD + 8.85);
+  lobbyGroup.add(canopySign);
+
+  // Plush Magenta VIP Arrival Carpet & Glowing Runway Bollards leading straight into the doors!
+  const vipCarpet = new THREE.Mesh(
+    new THREE.BoxGeometry(4.4, 0.06, 8.2),
+    new THREE.MeshStandardMaterial({ color: 0xb01b72, roughness: 0.85 })
+  );
+  vipCarpet.position.set(0, 0.16, lHD + 4.0);
+  lobbyGroup.add(vipCarpet);
+  for (let b = 0; b < 4; b++) {
+    for (const bx of [-2.4, 2.4]) {
+      const boll = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.92, 8), wBlackChromeMat);
+      boll.position.set(bx, 0.54, lHD + 1.2 + b * 2.1);
+      const bTop = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), b % 2 === 0 ? wMagentaGlowMat : wCyanGlowMat);
+      bTop.position.set(bx, 1.02, lHD + 1.2 + b * 2.1);
+      lobbyGroup.add(boll, bTop);
+    }
+  }
+
+  // Exclusive W VIP Valet Parking Zone (4 Marked Luxury Parking Bays at South-West Apron: lx in [-18..-2], lz in [+26..+36]!)
+  const stripeMat = new THREE.MeshBasicMaterial({ color: 0xff66cc });
+  const wheelStopMat = new THREE.MeshStandardMaterial({ color: 0x181820, roughness: 0.65 });
+  const bayStartX = -17.5;
+  const bayStep = 4.0;
+  for (let i = 0; i <= 4; i++) {
+    const line = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 6.8), stripeMat);
+    line.position.set(bayStartX + i * bayStep, 0.16, lHD + 19.5);
+    lobbyGroup.add(line);
+    if (i < 4) {
+      const stop = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 0.26), wheelStopMat);
+      stop.position.set(bayStartX + (i + 0.5) * bayStep, 0.22, lHD + 16.4);
+      lobbyGroup.add(stop);
+    }
+  }
+  const parkSignTex = createSignTexture('W VIP 专属停车区', 'VALET PARKING · 空位可停', '#140c24', '#ffffff', '#38e8ff');
+  const parkSign = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.45), new THREE.MeshBasicMaterial({ map: parkSignTex, side: THREE.DoubleSide }));
+  parkSign.position.set(-9.5, 2.55, lHD + 15.8);
+  const parkPost = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.2, 8), wBlackChromeMat);
+  parkPost.position.set(-9.5, 1.1, lHD + 15.8);
+  lobbyGroup.add(parkSign, parkPost);
+
+  // 2 Parked Exotic Supercars in Bays 1 & 4 (leaving Bays 2 & 3 open for the player's supercar!)
+  function addParkedWSupercar(px, pz, bodyHex) {
+    const cg = new THREE.Group();
+    cg.position.set(px, 0.18, pz);
+    const bMat = new THREE.MeshStandardMaterial({ color: bodyHex, roughness: 0.16, metalness: 0.78 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.62, 4.65), bMat);
+    body.position.y = 0.48;
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.52, 2.25), wBlackChromeMat);
+    cabin.position.set(0, 0.96, -0.15);
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.12, 0.1), wCyanGlowMat);
+    hl.position.set(0, 0.54, 2.34);
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.12, 0.1), wMagentaGlowMat);
+    tl.position.set(0, 0.58, -2.34);
+    cg.add(body, cabin, hl, tl);
+    for (const [wx, wz] of [[-1.02, 1.38], [1.02, 1.38], [-1.02, -1.38], [1.02, -1.38]]) {
+      const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.28, 12), wheelStopMat);
+      wh.rotation.z = Math.PI * 0.5;
+      wh.position.set(wx, 0.36, wz);
+      cg.add(wh);
+    }
+    lobbyGroup.add(cg);
+  }
+  addParkedWSupercar(bayStartX + 0.5 * bayStep, lHD + 19.6, 0xc82288); // Iridescent W Magenta Supercar
+  addParkedWSupercar(bayStartX + 3.5 * bayStep, lHD + 19.6, 0xf2f4f8); // Pearl-White GT Supercar
+
+  // --- 3B-2) PLAYFUL & CHIC W LIVING ROOM INTERIOR (3-STORY ATRIUM!) ---
+  // A) Center 3-Story Soaring Kinetic Chandelier + Floating Sculptural "W" Totem + Oversized Pink Balloon-Dog Pop-Art!
+  const kineticChandelier = new THREE.Group();
+  kineticChandelier.position.set(0, 0, 0.8);
+  lobbyGroup.add(kineticChandelier);
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2;
+    const rad = 1.6 + (i % 3) * 1.45;
+    const dropY = 5.4 + (i % 4) * 1.65;
+    const wireH = lH - dropY;
+    const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, wireH, 5), wGoldMat);
+    wire.position.set(Math.cos(a) * rad, dropY + wireH * 0.5, Math.sin(a) * rad);
+    const orbMat = i % 3 === 0 ? wMagentaGlowMat : i % 3 === 1 ? wCyanGlowMat : wWarmGlowMat;
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.28 + (i % 3) * 0.1, 12, 10), orbMat);
+    orb.position.set(Math.cos(a) * rad, dropY, Math.sin(a) * rad);
+    kineticChandelier.add(wire, orb);
+  }
+  // Giant Glowing Neon Ring & Suspended "W" Emblem floating mid-air in the 3-story void!
+  const halo1 = new THREE.Mesh(new THREE.TorusGeometry(4.2, 0.1, 10, 40), wMagentaGlowMat);
+  halo1.rotation.x = Math.PI * 0.5;
+  halo1.position.y = 8.4;
+  const halo2 = new THREE.Mesh(new THREE.TorusGeometry(2.8, 0.09, 10, 36), wCyanGlowMat);
+  halo2.rotation.x = Math.PI * 0.5;
+  halo2.position.y = 6.2;
+  const atriumW = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), wLogoMat);
+  atriumW.position.y = 7.4;
+  kineticChandelier.add(halo1, halo2, atriumW);
+
+  // Oversized Playful Glossy Hot-Pink "Balloon Dog" Pop-Art Sculpture on a Circular Glowing Marble Plinth!
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.3, 0.72, 24), wWhiteMarbleMat);
+  plinth.position.set(0, 0.42, 0.8);
+  const plinthRim = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.07, 8, 28), wCyanGlowMat);
+  plinthRim.rotation.x = Math.PI * 0.5;
+  plinthRim.position.set(0, 0.14, 0.8);
+  lobbyGroup.add(plinth, plinthRim);
+
+  const balloonPinkMat = new THREE.MeshStandardMaterial({
+    color: 0xff2a9d,
+    emissive: 0x550630,
+    emissiveIntensity: 0.35,
+    roughness: 0.1,
+    metalness: 0.82
+  });
+  const balloonDog = new THREE.Group();
+  balloonDog.position.set(0, 0.82, 0.8);
+  const bdBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 0.95, 8, 14), balloonPinkMat);
+  bdBody.rotation.z = Math.PI * 0.5;
+  bdBody.position.y = 1.05;
+  const bdNeck = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.65, 8, 12), balloonPinkMat);
+  bdNeck.position.set(0.58, 1.65, 0);
+  const bdSnout = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.52, 8, 12), balloonPinkMat);
+  bdSnout.rotation.z = Math.PI * 0.5;
+  bdSnout.position.set(0.92, 2.02, 0);
+  const bdEarL = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.55, 6, 10), balloonPinkMat);
+  bdEarL.position.set(0.5, 2.38, 0.24);
+  const bdEarR = bdEarL.clone();
+  bdEarR.position.z = -0.24;
+  const bdTail = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.48, 6, 10), balloonPinkMat);
+  bdTail.position.set(-0.78, 1.48, 0);
+  bdTail.rotation.z = 0.45;
+  balloonDog.add(bdBody, bdNeck, bdSnout, bdEarL, bdEarR, bdTail);
+  for (const [lx, lz] of [[0.48, 0.24], [0.48, -0.24], [-0.48, 0.24], [-0.48, -0.24]]) {
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.62, 6, 10), balloonPinkMat);
+    leg.position.set(lx, 0.52, lz);
+    balloonDog.add(leg);
+  }
+  lobbyGroup.add(balloonDog);
+
+  // B) North "WELCOME" Sculptural Reception Desk & 3-Story Pop-Art LED Backdrop (lx = 0, lz = -9.5)
+  addLobbyWall(0, 0, -9.2, 8.8, 1.12, 1.5, wBlackChromeMat, true);
+  const deskTop = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.14, 1.85), wWhiteMarbleMat);
+  deskTop.position.set(0, 1.18, -9.2);
+  const deskUnderglow = new THREE.Mesh(new THREE.BoxGeometry(8.9, 0.12, 0.12), wMagentaGlowMat);
+  deskUnderglow.position.set(0, 0.16, -8.42);
+  const welcomeBackdropTex = createSignTexture(
+    'WELCOME TO W SHANGHAI',
+    'WHATEVER / WHENEVER® · 3F LIVING ROOM',
+    '#150b28',
+    '#ffffff',
+    '#ff44cc'
+  );
+  const welcomeWall = new THREE.Mesh(
+    new THREE.PlaneGeometry(12.5, 3.8),
+    new THREE.MeshBasicMaterial({ map: welcomeBackdropTex })
+  );
+  welcomeWall.position.set(0, 3.4, -lHD + 0.35);
+  lobbyGroup.add(deskTop, deskUnderglow, welcomeWall);
+
+  // C) West Wing Signature WOOBAR® Cocktail Lounge & Soaring 9.5m Bottle Tower (lx = -13.5, lz = 0.5)
+  addLobbyWall(-13.8, 0, 0.5, 2.2, 1.12, 10.8, wBlackChromeMat, true);
+  const wooBarTop = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.14, 11.2), wWhiteMarbleMat);
+  wooBarTop.position.set(-13.8, 1.18, 0.5);
+  const wooBarGlow = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 10.6), wCyanGlowMat);
+  wooBarGlow.position.set(-12.66, 0.92, 0.5);
+  const wooSignTex = createSignTexture('WOOBAR®', 'COCKTAILS · LIVE DJ · PLAYFUL NIGHTS', '#140822', '#38e8ff', '#ff44cc');
+  const wooSign = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 1.85), new THREE.MeshBasicMaterial({ map: wooSignTex }));
+  wooSign.position.set(-16.2, 3.6, 0.5);
+  wooSign.rotation.y = Math.PI * 0.5;
+  lobbyGroup.add(wooBarTop, wooBarGlow, wooSign);
+
+  // Suspended 3-tier golden-and-neon bottle tower rising high above WOOBAR®!
+  for (let tier = 0; tier < 3; tier++) {
+    const ty = 3.2 + tier * 1.45;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.9 - tier * 0.25, 0.08, 8, 24), tier % 2 === 0 ? wGoldMat : wMagentaGlowMat);
+    ring.rotation.x = Math.PI * 0.5;
+    ring.position.set(-13.8, ty, 0.5);
+    lobbyGroup.add(ring);
+  }
+  // 6 Velvet Bar Stools along WOOBAR®
+  const stoolVelvetMat = new THREE.MeshStandardMaterial({ color: 0xe62e8a, roughness: 0.72 });
+  for (let s = 0; s < 6; s++) {
+    const sz = -3.6 + s * 1.65;
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.24, 0.74, 10), wGoldMat);
+    leg.position.set(-11.6, 0.37, sz);
+    const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.26, 0.16, 12), stoolVelvetMat);
+    seat.position.set(-11.6, 0.78, sz);
+    lobbyGroup.add(leg, seat);
+  }
+
+  // D) 3 Playful Color-Blocked "Marshmallow / Bubble" Modular Velvet Lounge Islands + Acrylic Swing Chairs!
+  function addWPlayfulLounge(lx, lz, rotY, rugHex, sofaHex, accentHex) {
+    const g = new THREE.Group();
+    g.position.set(lx, 0, lz);
+    g.rotation.y = rotY;
+    const rug = new THREE.Mesh(
+      new THREE.BoxGeometry(5.6, 0.04, 4.6),
+      new THREE.MeshStandardMaterial({ color: rugHex, roughness: 0.9 })
+    );
+    rug.position.y = 0.08;
+    g.add(rug);
+
+    // Playful rounded "Bubble / Marshmallow" modular velvet sofa segments!
+    const sMat = new THREE.MeshStandardMaterial({ color: sofaHex, roughness: 0.78 });
+    const aMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.72 });
+    for (let i = -1; i <= 1; i++) {
+      const puff = new THREE.Mesh(new THREE.CapsuleGeometry(0.46, 0.52, 8, 12), sMat);
+      puff.rotation.z = Math.PI * 0.5;
+      puff.position.set(i * 1.15, 0.44, -1.3);
+      const back = new THREE.Mesh(new THREE.SphereGeometry(0.56, 12, 10), sMat);
+      back.scale.set(1.05, 1.05, 0.62);
+      back.position.set(i * 1.15, 0.86, -1.72);
+      g.add(puff, back);
+    }
+    // Colorful round pop-art bolster pillows & cube ottoman
+    const pil1 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), aMat);
+    pil1.position.set(-0.9, 0.78, -1.35);
+    const pil2 = pil1.clone();
+    pil2.position.set(0.9, 0.78, -1.35);
+    const ottoman = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.44, 16), aMat);
+    ottoman.position.set(1.85, 0.28, 0.45);
+    g.add(pil1, pil2, ottoman);
+
+    // Neon-rim round marble coffee table w/ glowing champagne bucket & cocktail glasses
+    const tbl = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.08, 20), wWhiteMarbleMat);
+    tbl.position.set(0, 0.46, 0.25);
+    const tblLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 0.42, 12), wGoldMat);
+    tblLeg.position.set(0, 0.23, 0.25);
+    const tblRim = new THREE.Mesh(new THREE.TorusGeometry(0.91, 0.03, 6, 24), wMagentaGlowMat);
+    tblRim.rotation.x = Math.PI * 0.5;
+    tblRim.position.set(0, 0.46, 0.25);
+    const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.28, 10), wGoldMat);
+    bucket.position.set(-0.18, 0.64, 0.22);
+    const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.03, 0.2, 8), wCyanGlowMat);
+    glass.position.set(0.28, 0.6, 0.32);
+    g.add(tbl, tblLeg, tblRim, bucket, glass);
+
+    // Playful Hanging Clear Acrylic Bubble Swing Chair on a Curved Gold Arch!
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.045, 8, 24, Math.PI * 1.15), wGoldMat);
+    arch.position.set(-1.95, 1.25, 0.4);
+    const bubbleChair = new THREE.Mesh(
+      new THREE.SphereGeometry(0.68, 14, 12, 0, Math.PI * 1.5),
+      wClearGlassMat
+    );
+    bubbleChair.position.set(-1.95, 1.05, 0.4);
+    bubbleChair.rotation.y = Math.PI * 0.25;
+    const bCush = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.14, 12), aMat);
+    bCush.position.set(-1.95, 0.66, 0.4);
+    g.add(arch, bubbleChair, bCush);
+
+    lobbyGroup.add(g);
+  }
+  addWPlayfulLounge(12.2, -5.2, -Math.PI * 0.5, 0x262044, 0xe62e8a, 0x38e8ff); // Electric Magenta & Cyan Lounge
+  addWPlayfulLounge(12.2, 5.2, -Math.PI * 0.5, 0x1e2c44, 0x2b6cff, 0xffb703);  // Cobalt & Mustard-Gold Lounge
+  addWPlayfulLounge(-8.2, 8.8, Math.PI, 0x2e1e36, 0xff6b35, 0x1cb88a);         // Tangerine & Emerald Lounge
+
+  // E) Glossy Metallic Magenta & Chrome Tropical Planters + Stylish W Guests & Talent!
+  const metallicPlanterMat = new THREE.MeshStandardMaterial({ color: 0xd9268a, roughness: 0.18, metalness: 0.82 });
+  for (const [px, pz] of [[-17.2, -9.8], [17.2, -9.8], [17.2, 11.2], [-17.2, 11.2], [5.8, 11.5], [-5.8, 11.5]]) {
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.42, 0.85, 14), metallicPlanterMat);
+    pot.position.set(px, 0.48, pz);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 1.9, 6), trunkMat);
+    trunk.position.set(px, 1.55, pz);
+    const foliage = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05, 1), lushMat);
+    foliage.scale.set(1.15, 0.85, 1.15);
+    foliage.position.set(px, 2.75, pz);
+    lobbyGroup.add(pot, trunk, foliage);
+  }
+
+  // Stylized Fashionable W Talent (Receptionists, Bartender, Bellhop) & Chic Lobby Guests!
+  function addChicFigure(fx, fz, rotY, outfitHex, accentHex) {
+    const fg = new THREE.Group();
+    fg.position.set(fx, 0.14, fz);
+    fg.rotation.y = rotY;
+    const oMat = new THREE.MeshStandardMaterial({ color: outfitHex, roughness: 0.5 });
+    const aMat = new THREE.MeshStandardMaterial({ color: accentHex, roughness: 0.35 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf0c6a2, roughness: 0.55 });
+    const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.82, 8), oMat);
+    legs.position.y = 0.41;
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.68, 10), aMat);
+    torso.position.y = 1.12;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10), skinMat);
+    head.position.y = 1.62;
+    fg.add(legs, torso, head);
+    lobbyGroup.add(fg);
+  }
+  addChicFigure(-1.8, -10.8, 0, 0x16141e, 0xff2e97);   // W Talent Receptionist 1
+  addChicFigure(1.8, -10.8, 0, 0x16141e, 0x38e8ff);    // W Talent Receptionist 2
+  addChicFigure(-15.2, 0.5, Math.PI * 0.5, 0x16141e, 0xebc26c); // WOOBAR® Bartender
+  addChicFigure(3.4, lHD + 2.4, -0.35, 0x16141e, 0xff2e97);     // VIP Drop-Off Bellhop
+  addChicFigure(-10.2, -1.2, -Math.PI * 0.5, 0x221b38, 0xff55cc); // WOOBAR® Guest 1
+  addChicFigure(-10.2, 2.2, -Math.PI * 0.4, 0x1b2b44, 0x38e8ff);  // WOOBAR® Guest 2
+  addChicFigure(4.2, 2.5, -Math.PI * 0.65, 0xf2ece4, 0xff6b35);   // Guest admiring Balloon Dog!
+  addChicFigure(9.2, -4.5, Math.PI * 0.4, 0x1a1a24, 0x1cb88a);    // Living Room Chic Guest
+
+  // Interior Warm/Playful Point Lights for the 3-Story W Living Room
+  const wLobbyLight1 = new THREE.PointLight(0xff88dd, 16, 36, 1.35);
+  wLobbyLight1.position.set(0, 9.5, 0);
+  const wLobbyLight2 = new THREE.PointLight(0x88e8ff, 12, 32, 1.35);
+  wLobbyLight2.position.set(-11, 7.5, 1);
+  const wLobbyLight3 = new THREE.PointLight(0xffe0b2, 14, 34, 1.35);
+  wLobbyLight3.position.set(11, 7.5, 1);
+  lobbyGroup.add(wLobbyLight1, wLobbyLight2, wLobbyLight3);
 
   // ── 4. Rooftop Helipad (顶楼直升机停机坪 — Landable at y = helipadY!) ────────────
   // Unrotated world-aligned helipad group centered at (cx, helipadY, cz)
@@ -538,15 +1007,26 @@ export function buildWHotel(scene) {
     windsockPivot.add(seg);
   }
 
-  // Register tower & podium colliders (tower stops 1.5m below helipadY so helicopters land cleanly on top!)
-  registerCollider(cx, cz, 19.2, 15.2, towerH - 1.5, GROUND_Y);
-  registerCollider(cx + 12, cz + 12, 26, 20, 17.5, GROUND_Y);
+  // Register tower & podium colliders (clear of the Walkable 3-Story W Living Room Lobby at x in [-167..-127], z in [-452..-424]!)
+  registerCollider(cx, cz, 18.5, 13.5, towerH - 1.5, GROUND_Y);
+  registerCollider(cx + 18, cz + 4, 18, 14, 17.5, GROUND_Y);
 
   scene.add(group);
 
   return {
     group,
-    update(dt, elapsed, nightFactor) {
+    update(dt, elapsed, nightFactor, playerPos = null) {
+      // Animate 3-Story W Living Room kinetic chandelier & automatic sliding entrance doors!
+      kineticChandelier.rotation.y = elapsed * 0.22;
+      balloonDog.rotation.y = Math.sin(elapsed * 0.6) * 0.25;
+      const distDoor = playerPos
+        ? Math.hypot(playerPos.x - lb.cx, playerPos.z - (lb.cz + lHD))
+        : 999;
+      const targetWOpen = distDoor < 7.5 && (!playerPos || playerPos.y < GROUND_Y + 4.5) ? 1 : 0;
+      wAutoDoorOpen = THREE.MathUtils.lerp(wAutoDoorOpen, targetWOpen, Math.min(1, dt * 6.5));
+      wAutoDoorL.position.x = -1.5 - wAutoDoorOpen * 2.4;
+      wAutoDoorR.position.x = 1.5 + wAutoDoorOpen * 2.4;
+
       // Scale building facade & luxury crown illumination smoothly from day to night
       towerGlassMat.emissiveIntensity = THREE.MathUtils.lerp(0.14, 0.92, nightFactor);
       podiumGlassMat.emissiveIntensity = THREE.MathUtils.lerp(0.12, 0.75, nightFactor);

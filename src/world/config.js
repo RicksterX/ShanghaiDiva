@@ -183,6 +183,29 @@ export const CLUB_GEMINI = {
   floors: 5
 };
 
+// Walkable Interactive Corner Elevator inside Club Gemini (Flush in SW corner, B1–5F!)
+export const CLUB_ELEVATOR = {
+  lx: -13.6,
+  lz: 10.6,
+  halfW: 1.55,
+  halfD: 1.55,
+  currentY: 0, // Relative to GROUND_Y (-5.2 for B1 .. +20.8 for 5F), updated live by clubGemini.update()
+  targetFloor: 0 // -1=B1, 0=1F, 1=2F, 2=3F, 3=4F, 4=5F
+};
+
+export function isInsideClubElevator(x, z, margin = 0) {
+  const lx = x - CLUB_GEMINI.cx;
+  const lz = z - CLUB_GEMINI.cz;
+  return (
+    Math.abs(lx - CLUB_ELEVATOR.lx) <= CLUB_ELEVATOR.halfW + margin &&
+    Math.abs(lz - CLUB_ELEVATOR.lz) <= CLUB_ELEVATOR.halfD + margin
+  );
+}
+
+export function getClubLevelY(floorIdx) {
+  return Math.max(-1, Math.min(CLUB_GEMINI.floors - 1, floorIdx)) * CLUB_GEMINI.floorH;
+}
+
 // Shanghai New World Daimaru Department Store (上海新世界大丸百货 — 6F Mega Mall on Nanjing Rd E!)
 export const DAIMARU = {
   cx: -405,
@@ -211,14 +234,65 @@ export function getDaimaruZone(x, y, z) {
   return { id: 'beauty', label: '大丸百货 · 1F 美妆护肤区' };
 }
 
-// W Shanghai - The Bund (上海外滩W酒店 — North Bund Landmark w/ Landable Rooftop Helipad!)
+// W Shanghai - The Bund (上海外滩W酒店 — North Bund Landmark w/ Landable Rooftop Helipad & Walkable 3-Story Living Room Lobby!)
 export const W_HOTEL = {
   cx: -135,
   cz: -468,
   towerH: 148.0,
   helipadY: GROUND_Y + 148.0,
-  helipadRadius: 19.5
+  helipadRadius: 19.5,
+  lobby: {
+    cx: -147,
+    cz: -428,
+    halfW: 20, // 40m wide (x in [-167, -127])
+    halfD: 14, // 28m deep (z in [-442, -414])
+    height: 14.4 // Soaring 3-story triple-height W Living Room!
+  }
 };
+
+export function isInsideWHotelLobby(x, z, margin = 0) {
+  const lb = W_HOTEL.lobby;
+  return (
+    Math.abs(x - lb.cx) <= lb.halfW + margin &&
+    Math.abs(z - lb.cz) <= lb.halfD + margin
+  );
+}
+
+export function getWHotelZone(x, y, z) {
+  const lb = W_HOTEL.lobby;
+  if (!isInsideWHotelLobby(x, z, 0.8) || y < GROUND_Y - 1.0 || y > GROUND_Y + lb.height + 1.5) return null;
+  const lx = x - lb.cx;
+  const lz = z - lb.cz;
+  if (lx < -6.5) return { id: 'woobar', label: '上海W酒店 · 3F挑高 WOOBAR® 潮奢酒廊' };
+  if (lz < -5.5) return { id: 'welcome', label: '上海W酒店 · WELCOME 潮玩迎宾前台' };
+  return { id: 'livingroom', label: '上海W酒店 · 3层挑高 W LIVING ROOM 潮堂' };
+}
+
+// Coachella Shanghai Waterfront Music & Arts Festival (浦东陆家嘴南部沿江户外音乐节 — 210m x 164m Empire Polo Club Layout!)
+export const COACHELLA = {
+  cx: 300,
+  cz: 328,
+  halfW: 105, // x in [195, 405] (right along Pudong Huangpu River bank!)
+  halfD: 82   // z in [246, 410] (South of Lujiazui core, North of Nanpu Bridge!)
+};
+
+export function isInsideCoachella(x, z, margin = 0) {
+  return (
+    Math.abs(x - COACHELLA.cx) <= COACHELLA.halfW + margin &&
+    Math.abs(z - COACHELLA.cz) <= COACHELLA.halfD + margin
+  );
+}
+
+export function getCoachellaZone(x, y, z) {
+  if (!isInsideCoachella(x, z, 8) || y > GROUND_Y + 45) return null;
+  const lx = x - COACHELLA.cx;
+  const lz = z - COACHELLA.cz;
+  if (lx < -15 && lz < -5) return { id: 'main', label: '科切拉音乐节 · COACHELLA STAGE 主舞台 🎤' };
+  if (lx > 18 && lz < -18) return { id: 'main', label: '科切拉音乐节 · OUTDOOR THEATRE 户外剧场' };
+  if (lx > 28 && lz >= -18 && lz < 42) return { id: 'sahara', label: '科切拉音乐节 · SAHARA 电音巨蛋 ⚡' };
+  if (lx < -32 && lz >= 14) return { id: 'chill', label: '科切拉音乐节 · LE GRANDE 标志摩天轮 🎡' };
+  return { id: 'chill', label: '科切拉音乐节 · SPECTRA 彩虹塔草坪 🌴' };
+}
 
 // Qu Shui Lan Ting (曲水兰亭 — South Bund 4-Story Grand Luxury Thermal Resort, 80m × 68m, ALL 4 Floors Double-Height 10.4m!)
 export const QUSHUI = {
@@ -276,6 +350,13 @@ export function isInsideWalkableBuilding(x, y, z, margin = 0) {
   }
   const qsTop = GROUND_Y + QUSHUI.floor1H + (QUSHUI.floors - 1) * QUSHUI.floorH + 2.0;
   if (isInsideQuShui(x, z, margin) && y >= GROUND_Y - 1.0 && y <= qsTop) {
+    return true;
+  }
+  if (
+    isInsideWHotelLobby(x, z, margin) &&
+    y >= GROUND_Y - 1.0 &&
+    y <= GROUND_Y + W_HOTEL.lobby.height + 1.0
+  ) {
     return true;
   }
   return false;
@@ -409,6 +490,11 @@ export function getClubGeminiFloorHeight(x, z, currentY = GROUND_Y) {
   const lx = x - CLUB_GEMINI.cx;
   const lz = z - CLUB_GEMINI.cz;
   if (Math.abs(lx) > CLUB_GEMINI.halfW || Math.abs(lz) > CLUB_GEMINI.halfD) return null;
+
+  // Standing inside the walk-in Club Gemini corner elevator cab (B1–5F)!
+  if (isInsideClubElevator(x, z, 0.2)) {
+    return GROUND_Y + CLUB_ELEVATOR.currentY;
+  }
 
   const H = CLUB_GEMINI.floorH;
   const candidates = [];
@@ -703,6 +789,17 @@ export const LANDMARKS = [
     district: '浦西 · 新世界大丸百货'
   },
   {
+    id: 'w_hotel_lobby',
+    name: '上海W酒店大堂',
+    en: 'W Shanghai Lobby',
+    x: -147,
+    z: -404,
+    y: GROUND_Y,
+    yaw: Math.PI,
+    preferredVehicle: 'walk',
+    district: '北外滩 · 上海W酒店 VIP 下客区 & 3层潮堂'
+  },
+  {
     id: 'w_hotel',
     name: '上海W酒店停机坪',
     en: 'W Shanghai Helipad',
@@ -712,6 +809,17 @@ export const LANDMARKS = [
     yaw: Math.PI * 0.28,
     preferredVehicle: 'heli',
     district: '北外滩 · 上海W酒店顶楼停机坪'
+  },
+  {
+    id: 'coachella',
+    name: '科切拉音乐节 (浦东滨江)',
+    en: 'Coachella Shanghai',
+    x: 368,
+    z: 374,
+    y: GROUND_Y + 0.14,
+    yaw: Math.PI * 0.72,
+    preferredVehicle: 'walk',
+    district: '浦东 · 陆家嘴南部滨江 Coachella 音乐节 🎡'
   },
   {
     id: 'qushui',
@@ -727,6 +835,7 @@ export const LANDMARKS = [
 ];
 
 export const NAMED_POIS = [
+  { name: '科切拉音乐节 (浦东滨江)', x: 300, z: 328 },
   { name: '曲水兰亭 (南外滩4F汤泉)', x: -222, z: 374 },
   { name: '上海外滩W酒店 (北外滩)', x: -135, z: -468 },
   { name: '新世界大丸百货 (南京东路)', x: -405, z: -104 },
@@ -778,6 +887,24 @@ export function getDistrictAndNearestPOI(x, y, z) {
     return {
       district: qushuiZone.label,
       nearestName: '曲水兰亭 · 南外滩奢华汤泉',
+      nearestDist: 0
+    };
+  }
+
+  const wZone = getWHotelZone(x, y, z);
+  if (wZone) {
+    return {
+      district: wZone.label,
+      nearestName: '上海外滩W酒店 (W Shanghai)',
+      nearestDist: 0
+    };
+  }
+
+  const coachellaZone = getCoachellaZone(x, y, z);
+  if (coachellaZone) {
+    return {
+      district: coachellaZone.label,
+      nearestName: 'Coachella 科切拉音乐节 (浦东滨江)',
       nearestDist: 0
     };
   }

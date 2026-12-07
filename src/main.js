@@ -14,6 +14,7 @@ import { buildLegendCruiseShip } from './world/legendCruise.js';
 import { buildDaimaruMall } from './world/daimaruMall.js';
 import { buildWHotel } from './world/wHotel.js';
 import { buildQuShuiLanTing } from './world/qushuiLanting.js';
+import { buildCoachellaFestival } from './world/coachella.js';
 import { buildCityBuildings } from './world/cityBuildings.js';
 import { buildCityTraffic } from './world/traffic.js';
 import { buildAtmosphere } from './world/atmosphere.js';
@@ -22,19 +23,23 @@ import { buildPedestrians } from './world/pedestrians.js';
 import {
   GROUND_Y,
   CLUB_GEMINI,
+  CLUB_ELEVATOR,
+  isInsideClubElevator,
   getClubGeminiZone,
   DAIMARU,
   isInsideDaimaru,
   QUSHUI,
   QUSHUI_ELEVATOR,
   isInsideQuShuiElevator,
-  getQuShuiZone
+  getQuShuiZone,
+  getCoachellaZone
 } from './world/config.js';
 import { VehicleController } from './vehicles/vehicleController.js';
 import { SoundEngine } from './audio/soundEngine.js';
 import { ClubAudioEngine } from './audio/clubAudio.js';
 import { DaimaruAudioEngine } from './audio/daimaruAudio.js';
 import { QuShuiAudioEngine } from './audio/qushuiAudio.js';
+import { CoachellaAudioEngine } from './audio/coachellaAudio.js';
 import { DivaSongEngine } from './audio/divaSong.js';
 import { setupHUD } from './ui/hud.js';
 
@@ -88,6 +93,7 @@ const clubGemini = buildClubGemini(scene);
 const legendCruise = buildLegendCruiseShip(scene);
 const daimaruMall = buildDaimaruMall(scene);
 const wHotel = buildWHotel(scene);
+const coachella = buildCoachellaFestival(scene);
 const buildings = buildCityBuildings(scene);
 const traffic = buildCityTraffic(scene);
 const giantDiva = buildGiantDiva(scene);
@@ -99,10 +105,11 @@ const hongqiaoAirport = buildHongqiaoAirport(scene, soundEngine);
 const clubAudio = new ClubAudioEngine(soundEngine);
 const daimaruAudio = new DaimaruAudioEngine(soundEngine);
 const qushuiAudio = new QuShuiAudioEngine(soundEngine);
+const coachellaAudio = new CoachellaAudioEngine(soundEngine);
 const divaSong = new DivaSongEngine();
 const pedestrians = buildPedestrians(scene, soundEngine);
 const controller = new VehicleController(scene, camera, renderer.domElement, soundEngine);
-const hud = setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaSong, pedestrians, qushuiLanting });
+const hud = setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaSong, pedestrians, qushuiLanting, clubGemini });
 
 // Handle window resize smoothly
 window.addEventListener('resize', () => {
@@ -171,11 +178,26 @@ function animate() {
   // Update vehicle physics, camera & HUD telemetry
   const telemetry = controller.update(dt, elapsed, nightFactor);
 
-  // Update Club Gemini 5-story animations & floor-reactive live club music!
+  // Update Club Gemini 5-story animations, corner elevator & floor-reactive live club music!
   const clubZone = getClubGeminiZone(controller.position.x, controller.position.y, controller.position.z);
   const distToClub = Math.hypot(controller.position.x - CLUB_GEMINI.cx, controller.position.z - CLUB_GEMINI.cz);
   const clubBeat = clubAudio.update(dt, clubZone?.id ?? null, distToClub, giantDiva.isActive());
   clubGemini.update(dt, elapsed, clubBeat, nightFactor, controller.position);
+  if (controller.active && controller.mode === 'walk') {
+    if (isInsideClubElevator(controller.position.x, controller.position.z, 0.2)) {
+      controller.position.y = GROUND_Y + CLUB_ELEVATOR.currentY;
+      controller.vy = 0;
+    } else if (isInsideClubElevator(controller.position.x, controller.position.z, 2.2)) {
+      const relY = controller.position.y - GROUND_Y;
+      const pFloor =
+        relY < -1.8
+          ? -1
+          : Math.min(CLUB_GEMINI.floors - 1, Math.max(0, Math.floor((relY + 1.8) / CLUB_GEMINI.floorH)));
+      if (CLUB_ELEVATOR.targetFloor !== pFloor) {
+        clubGemini.goToFloor(pFloor);
+      }
+    }
+  }
 
   // Update Shanghai Hongqiao International Airport (live airliner takeoffs, landings & ATC radar!)
   hongqiaoAirport.update(dt, elapsed, nightFactor, controller.position);
@@ -198,8 +220,13 @@ function animate() {
   );
   daimaruAudio.update(dt, inDaimaru, distToDaimaruEntrance, giantDiva.isActive() || Boolean(qsZone) || Boolean(clubZone));
 
-  // Update W Shanghai - The Bund (North Bund landmark, rooftop helipad lights & windsock!)
-  wHotel.update(dt, elapsed, nightFactor);
+  // Update W Shanghai - The Bund (North Bund landmark, rooftop helipad lights, windsock & 3F Walkable Living Room Lobby!)
+  wHotel.update(dt, elapsed, nightFactor, controller.position);
+
+  // Update Coachella Shanghai Waterfront Music & Arts Festival (Southern Lujiazui Polo Grounds + Live Festival Music!)
+  coachella.update(dt, elapsed, nightFactor, controller.position);
+  const coachellaZone = getCoachellaZone(controller.position.x, controller.position.y, controller.position.z);
+  coachellaAudio.update(dt, coachellaZone?.id ?? null, giantDiva.isActive());
 
   qushuiAudio.update(dt, qsZone?.floor ?? null, giantDiva.isActive());
   if (controller.active && controller.mode === 'walk') {

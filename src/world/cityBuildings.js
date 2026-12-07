@@ -43,6 +43,7 @@ const RESERVED_ZONES = [
   { x: -405, z: -104, r: 52 }, // Shanghai New World Daimaru Department Store (大丸百货!)
   { x: -135, z: -468, r: 78 }, // W Shanghai - The Bund & North Bund Park (上海外滩W酒店!)
   { x: -222, z: 374, r: 64 },  // Qu Shui Lan Ting 4F Grand Luxury Thermal Resort (南外滩曲水兰亭!)
+  { x: 300, z: 328, r: 138 },  // Coachella Shanghai Waterfront Music & Arts Festival (陆家嘴南部沿江!)
   { x: -355, z: 118, r: 44 }, // Bund Center Golden Lotus Tower (外滩中心)
   { x: -325, z: 460, r: 94 }, // Nanpu Bridge Puxi Spiral Approach
   { x: -490, z: 165, r: 68 }  // Yan'an x North-South Dragon Pillar Interchange

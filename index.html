@@ -118,10 +118,18 @@
           </div>
         </div>
 
-        <!-- Fast Travel Landmarks -->
+        <!-- Fast Travel Landmarks (Categorized Luxury Selector) -->
         <div class="glass-panel teleport-panel">
-          <div class="panel-title">地标瞬移 · TELEPORT</div>
-          <div class="teleport-grid" id="teleport-grid"></div>
+          <div class="tp-header-row">
+            <div class="panel-title">地标瞬移 · TELEPORT</div>
+            <div class="tp-tabs" id="tp-tabs">
+              <button class="tp-tab active" data-cat="all">全部</button>
+              <button class="tp-tab" data-cat="indoor">室内</button>
+              <button class="tp-tab" data-cat="landmark">地标</button>
+              <button class="tp-tab" data-cat="action">驾航</button>
+            </div>
+          </div>
+          <div class="teleport-list" id="teleport-grid"></div>
         </div>
       </div>
     </div>

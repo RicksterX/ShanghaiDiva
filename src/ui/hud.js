@@ -1,9 +1,24 @@
-import { LANDMARKS, getDistrictAndNearestPOI, isInsideQuShuiElevator, isInsideWalkableBuilding } from '../world/config.js';
+import {
+  LANDMARKS,
+  getDistrictAndNearestPOI,
+  isInsideQuShuiElevator,
+  isInsideClubElevator,
+  isInsideWalkableBuilding
+} from '../world/config.js';
 import { VEHICLE_META } from '../vehicles/vehicleController.js';
 import { DIVA_TRACKS } from '../audio/divaSong.js';
 import { Minimap } from './minimap.js';
 
-export function setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaSong, pedestrians, qushuiLanting }) {
+export function setupHUD({
+  controller,
+  atmosphere,
+  soundEngine,
+  giantDiva,
+  divaSong,
+  pedestrians,
+  qushuiLanting,
+  clubGemini
+}) {
   const welcomeOverlay = document.getElementById('welcome-overlay');
   const startBtn = document.getElementById('start-btn');
   const hud = document.getElementById('hud');
@@ -51,18 +66,57 @@ export function setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaS
   const gtaBannerEnEl = document.getElementById('gta-banner-en');
   const gtaBannerCnEl = document.getElementById('gta-banner-cn');
   const elevatorPanel = document.getElementById('elevator-panel');
-  const elevBtns = Array.from(document.querySelectorAll('.elev-btn'));
+  const elevTitleEl = elevatorPanel?.querySelector('.elev-title');
+  const elevBtnsWrap = elevatorPanel?.querySelector('.elev-btns');
+  let activeElevatorVenue = null;
 
-  elevBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const f = parseInt(btn.dataset.floor, 10);
-      if (!Number.isNaN(f) && qushuiLanting) {
+  const ELEVATOR_MENUS = {
+    qushui: {
+      title: '曲水兰亭 · 奢华直达电梯',
+      floors: [
+        { idx: 3, tag: '4F', desc: '奢华SPA · 篝火露台' },
+        { idx: 2, tag: '3F', desc: '电竞潮玩 · 主题汗蒸' },
+        { idx: 1, tag: '2F', desc: '环球自助 · 阶梯书吧' },
+        { idx: 0, tag: '1F', desc: '挑高大堂 · 汤泉浴场' }
+      ]
+    },
+    club: {
+      title: 'Club Gemini · 霓虹观光电梯',
+      floors: [
+        { idx: 4, tag: '5F', desc: 'Hard Techno · 江景露台' },
+        { idx: 3, tag: '4F', desc: 'Melodic Techno 专场' },
+        { idx: 2, tag: '3F', desc: '迷宫暗室 · TRANCE' },
+        { idx: 1, tag: '2F', desc: '蹦迪舞池 · PRIDE' },
+        { idx: 0, tag: '1F', desc: '清吧 Lounge · 入口' },
+        { idx: -1, tag: 'B1', desc: '暗红皮革地下室' }
+      ]
+    }
+  };
+
+  function renderElevatorMenu(venueKey) {
+    if (!elevatorPanel || !elevBtnsWrap || activeElevatorVenue === venueKey) return;
+    activeElevatorVenue = venueKey;
+    const cfg = ELEVATOR_MENUS[venueKey];
+    if (elevTitleEl) elevTitleEl.textContent = cfg.title;
+    elevBtnsWrap.innerHTML = '';
+    for (const fl of cfg.floors) {
+      const btn = document.createElement('button');
+      btn.className = 'elev-btn';
+      btn.dataset.floor = String(fl.idx);
+      btn.innerHTML = `<strong>${fl.tag}</strong> <span>${fl.desc}</span>`;
+      btn.addEventListener('click', () => {
         soundEngine.init();
-        qushuiLanting.goToFloor(f);
-        showToast(`🛗 曲水兰亭直达电梯：前往 ${f + 1}F`);
-      }
-    });
-  });
+        if (venueKey === 'qushui' && qushuiLanting) {
+          qushuiLanting.goToFloor(fl.idx);
+          showToast(`🛗 曲水兰亭直达电梯：前往 ${fl.tag}`);
+        } else if (venueKey === 'club' && clubGemini) {
+          clubGemini.goToFloor(fl.idx);
+          showToast(`🛗 Club Gemini 电梯：前往 ${fl.tag}`);
+        }
+      });
+      elevBtnsWrap.appendChild(btn);
+    }
+  }
 
   const isCompactViewport = () => window.innerWidth <= 860;
 
@@ -79,9 +133,9 @@ export function setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaS
   setMenuCollapsed(menuCollapsed);
   menuToggleBtn.addEventListener('click', () => setMenuCollapsed(!menuCollapsed));
 
-  // Desktop & Mobile Minimap Collapse Toggle (button + footer hide button)
+  // Desktop & Mobile Minimap Collapse Toggle (collapsed by default on all viewports!)
   const minimapHideBtn = document.getElementById('minimap-hide-btn');
-  let minimapCollapsed = isCompactViewport();
+  let minimapCollapsed = true;
   function setMinimapCollapsed(collapsed) {
     minimapCollapsed = collapsed;
     minimapWrap.classList.toggle('collapsed', collapsed);
@@ -321,19 +375,87 @@ export function setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaS
     if (e.code === 'KeyU' && controller.active) togglePhotoMode();
   });
 
-  // Fast Travel Landmarks
-  for (const lm of LANDMARKS) {
-    const btn = document.createElement('button');
-    btn.className = 'tp-btn';
-    btn.textContent = lm.name;
-    btn.addEventListener('click', () => {
-      soundEngine.init();
-      controller.teleport(lm.x, lm.y, lm.z, lm.yaw, lm.preferredVehicle);
-      if (isCompactViewport()) setMenuCollapsed(true);
-      showToast(`已传送至：${lm.name}`);
-    });
-    teleportGrid.appendChild(btn);
+  // Fast Travel Landmarks (Categorized, Icon-Badged & Filterable!)
+  const tpTabsWrap = document.getElementById('tp-tabs');
+  const tpTabBtns = tpTabsWrap ? Array.from(tpTabsWrap.querySelectorAll('.tp-tab')) : [];
+  const TP_META = {
+    qushui: { cat: 'indoor', icon: '🛁', name: '曲水兰亭', tag: '4F 汤泉·自助·电梯' },
+    w_hotel_lobby: { cat: 'indoor', icon: '✨', name: 'W酒店潮堂', tag: '3F 挑高·WOOBAR' },
+    club_gemini: { cat: 'indoor', icon: '🌈', name: 'Club Gemini', tag: 'B1–5F 夜店·电梯' },
+    daimaru: { cat: 'indoor', icon: '🛍️', name: '大丸百货', tag: '6F 螺旋中庭' },
+    bund: { cat: 'landmark', icon: '🌉', name: '外滩观景台', tag: '万国建筑博览' },
+    coachella: { cat: 'landmark', icon: '🎡', name: '科切拉音乐节', tag: '浦东滨江户外草坪' },
+    pearl: { cat: 'landmark', icon: '🗼', name: '东方明珠塔', tag: '浦东滨江地标' },
+    lujiazui: { cat: 'landmark', icon: '🏢', name: '陆家嘴核心', tag: '金融城三件套' },
+    nanjing: { cat: 'landmark', icon: '🚶', name: '南京路步行街', tag: '中华商业街' },
+    legend_cruise: { cat: 'landmark', icon: '🚢', name: '海洋传奇号', tag: '北外滩邮轮港' },
+    hongqiao: { cat: 'landmark', icon: '✈️', name: '虹桥观机台', tag: 'T2 航班起降' },
+    w_hotel: { cat: 'action', icon: '🚁', name: 'W酒店停机坪', tag: '148m 顶楼降落' },
+    sky: { cat: 'action', icon: '☁️', name: '高空云端', tag: '黄浦江全景俯瞰' },
+    swfc_hole: { cat: 'action', icon: '⚡', name: '穿行环球中心', tag: '开瓶器高空穿洞' },
+    nanpu: { cat: 'action', icon: '🌀', name: '南浦盘旋桥', tag: '双环引桥疾驰' },
+    yanan_dragon: { cat: 'action', icon: '🐉', name: '延安龙柱', tag: '高架快速路' },
+    river: { cat: 'action', icon: '🚤', name: '黄浦江江心', tag: '江面游艇巡航' },
+    bund_pier: { cat: 'action', icon: '⚓', name: '外滩游船码头', tag: '浦江码头' }
+  };
+  const TP_GROUPS = [
+    { key: 'indoor', title: '可步入室内空间 · INDOOR' },
+    { key: 'landmark', title: '上海城市地标 · LANDMARKS' },
+    { key: 'action', title: '高空飞跃与驾航 · FLY & DRIVE' }
+  ];
+
+  let activeTpCat = 'all';
+  let activeTpId = null;
+
+  function renderTeleportList(filterCat = 'all') {
+    activeTpCat = filterCat;
+    teleportGrid.innerHTML = '';
+    const groupsToShow = filterCat === 'all' ? TP_GROUPS : TP_GROUPS.filter((g) => g.key === filterCat);
+
+    for (const grp of groupsToShow) {
+      const items = LANDMARKS.filter((lm) => (TP_META[lm.id]?.cat || 'landmark') === grp.key);
+      if (items.length === 0) continue;
+
+      const sec = document.createElement('div');
+      sec.className = 'tp-group';
+      if (filterCat === 'all') {
+        const lbl = document.createElement('div');
+        lbl.className = 'tp-group-label';
+        lbl.textContent = grp.title;
+        sec.appendChild(lbl);
+      }
+
+      const grid = document.createElement('div');
+      grid.className = 'tp-group-grid';
+      for (const lm of items) {
+        const meta = TP_META[lm.id] || { cat: 'landmark', icon: '📍', name: lm.name, tag: lm.en || '' };
+        const btn = document.createElement('button');
+        btn.className = 'tp-btn' + (activeTpId === lm.id ? ' active' : '');
+        btn.dataset.cat = meta.cat;
+        btn.innerHTML = `<span class="tp-icon">${meta.icon}</span><span class="tp-info"><span class="tp-name">${meta.name}</span><span class="tp-tag">${meta.tag}</span></span>`;
+        btn.addEventListener('click', () => {
+          soundEngine.init();
+          activeTpId = lm.id;
+          controller.teleport(lm.x, lm.y, lm.z, lm.yaw, lm.preferredVehicle);
+          teleportGrid.querySelectorAll('.tp-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          if (isCompactViewport()) setMenuCollapsed(true);
+          showToast(`已传送至：${lm.name}`);
+        });
+        grid.appendChild(btn);
+      }
+      sec.appendChild(grid);
+      teleportGrid.appendChild(sec);
+    }
   }
+
+  tpTabBtns.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      tpTabBtns.forEach((t) => t.classList.toggle('active', t === tab));
+      renderTeleportList(tab.dataset.cat);
+    });
+  });
+  renderTeleportList('all');
 
   // =========================================================================
   // MOBILE VIRTUAL JOYSTICK & TOUCH ACTION BUTTONS (Dual-Thumb Independent!)
@@ -561,15 +683,23 @@ export function setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaS
         vehicleDock.classList.toggle('hidden', insideBuilding);
       }
 
-      if (elevatorPanel && qushuiLanting) {
-        const inElev =
+      if (elevatorPanel) {
+        const inQsElev =
+          qushuiLanting &&
           controller.active &&
           controller.mode === 'walk' &&
           isInsideQuShuiElevator(controller.position.x, controller.position.z, 0.45);
-        elevatorPanel.classList.toggle('hidden', !inElev);
-        if (inElev) {
-          const st = qushuiLanting.getElevatorState();
-          elevBtns.forEach((b) => {
+        const inClubElev =
+          clubGemini &&
+          controller.active &&
+          controller.mode === 'walk' &&
+          isInsideClubElevator(controller.position.x, controller.position.z, 0.45);
+        const venueKey = inQsElev ? 'qushui' : inClubElev ? 'club' : null;
+        elevatorPanel.classList.toggle('hidden', !venueKey);
+        if (venueKey) {
+          renderElevatorMenu(venueKey);
+          const st = venueKey === 'qushui' ? qushuiLanting.getElevatorState() : clubGemini.getElevatorState();
+          elevBtnsWrap?.querySelectorAll('.elev-btn').forEach((b) => {
             b.classList.toggle('active', parseInt(b.dataset.floor, 10) === st.targetFloor);
           });
         }
