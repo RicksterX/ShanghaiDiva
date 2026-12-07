@@ -1170,6 +1170,67 @@ export function buildClubGemini(scene, soundEngine = null) {
   let lastSmokerChatTime = -15;
   let smokerLineIdx = 0;
 
+  // Floor-by-floor flirtatious male guest dialogues inside Club Gemini (B1–5F!)
+  const CLUB_FLOOR_DIALOGUES = {
+    '-1': {
+      tag: 'B1 地下室型男',
+      prefix: 'cg_b1',
+      lines: [
+        '胆子不小嘛，居然逛到 B1 来了……看来今晚你是想玩点刺激的？',
+        '地下室的红光打在你脸上，简直让人移不开眼。',
+        '别那么拘谨，到这儿来的都是懂享受的人，慢慢逛，我随时在。'
+      ]
+    },
+    '0': {
+      tag: '1F 清吧帅哥',
+      prefix: 'cg_1f',
+      lines: [
+        '帅哥，一个人来的？你今天这身穿搭太犯规了，坐下来喝一杯呗？',
+        '别光站着看呀，我刚点了两杯金汤力，刚好缺个陪我碰杯的人。',
+        '你眼神这么勾人，是故意来把我魂勾走的吧？'
+      ]
+    },
+    '1': {
+      tag: '2F 舞池帅哥',
+      prefix: 'cg_2f',
+      lines: [
+        '帅哥跳得这么带感，靠近点，别跟我隔那么远嘛！',
+        '这首节奏一响我就盯上你了，今晚舞池最亮眼的就是你。',
+        '怎么，光放电不过来一起跳？再看我可要主动拉你进舞池啦！'
+      ]
+    },
+    '2': {
+      tag: '3F 迷宫暗室帅哥',
+      prefix: 'cg_3f',
+      lines: [
+        '嘘……三楼这么暗，不小心撞进我怀里我可不负责哦。',
+        '迷路了吗？不如跟着我走，这儿的角落我可比你熟多了。',
+        '在暗处看你轮廓都这么迷人，要不要找个安静点的角落聊聊？'
+      ]
+    },
+    '3': {
+      tag: '4F 电音区帅哥',
+      prefix: 'cg_4f',
+      lines: [
+        '这鼓点敲得人心跳加速……还是说，是因为你走过来了？',
+        '帅哥，你身上的香水味好上头，能凑近再闻一下吗？',
+        '今晚别太早回去，四楼的氛围才刚刚热起来呢。'
+      ]
+    },
+    '4': {
+      tag: '5F 露台帅哥',
+      prefix: 'cg_5f',
+      lines: [
+        '外滩夜景再好看，也没你靠在栏杆边吹风的样子好看。',
+        '里面太吵了，来露台吹吹风？顺便把微信留一个给我呗。',
+        '楼顶风有点凉，要不要站我旁边，我帮你挡挡风？'
+      ]
+    }
+  };
+  const floorLineCounters = { '-1': 0, '0': 0, '1': 0, '2': 0, '3': 0, '4': 0 };
+  let lastInsideFlirtTime = -15;
+  let lastFlirtFloor = null;
+
   // Velvet Rope Stanchions & 16-Person Dynamic Nighttime Club Queue (appears every evening/night!)
   const nightQueueGroup = new THREE.Group();
   root.add(nightQueueGroup);
@@ -2795,6 +2856,42 @@ export function buildClubGemini(scene, soundEngine = null) {
               playNeuralVoice(soundEngine, `club_smoke_${idx}`, line, { reverb: false, volume: 0.92 });
             }
           }
+        }
+      }
+
+      // Floor-aware flirtatious male guest Neural AI banter while exploring Club Gemini B1–5F!
+      if (playerPos) {
+        const pLx = playerPos.x - cx;
+        const pLz = playerPos.z - cz;
+        const pRelY = playerPos.y - GROUND_Y;
+        const insideClubNow = Math.abs(pLx) < halfW - 0.5 && Math.abs(pLz) < halfD - 0.5 && pRelY >= -5.5 && pRelY <= floors * floorH + 2;
+        if (insideClubNow) {
+          const flIdx = pRelY < -1.8 ? -1 : Math.min(floors - 1, Math.max(0, Math.floor((pRelY + 1.5) / floorH)));
+          const flKey = String(flIdx);
+          const floorChanged = flKey !== lastFlirtFloor;
+          const minGap = floorChanged ? 3.2 : 10.5;
+          if (time - lastInsideFlirtTime > minGap) {
+            const cfg = CLUB_FLOOR_DIALOGUES[flKey];
+            if (cfg) {
+              lastInsideFlirtTime = time;
+              lastFlirtFloor = flKey;
+              const idx = floorLineCounters[flKey] % cfg.lines.length;
+              floorLineCounters[flKey]++;
+              const line = cfg.lines[idx];
+              const toastEl = typeof document !== 'undefined' ? document.getElementById('toast') : null;
+              if (toastEl) {
+                toastEl.textContent = `💋【Club Gemini · ${cfg.tag}】“${line}”`;
+                toastEl.classList.add('show');
+                clearTimeout(window.__cgFlirtTimer);
+                window.__cgFlirtTimer = setTimeout(() => toastEl.classList.remove('show'), 5000);
+              }
+              if (!soundEngine || soundEngine.enabled) {
+                playNeuralVoice(soundEngine, `${cfg.prefix}_${idx}`, line, { reverb: true, volume: 0.95 });
+              }
+            }
+          }
+        } else {
+          lastFlirtFloor = null;
         }
       }
 

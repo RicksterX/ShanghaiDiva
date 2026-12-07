@@ -998,25 +998,14 @@ export const LANDMARKS = [
   },
   {
     id: 'hongqiao_t2',
-    name: '虹桥T2出发层(2F)',
-    en: 'Hongqiao T2 Departures 2F',
+    name: '虹桥T2航站楼',
+    en: 'Hongqiao T2 Terminal',
     x: -1036,
     z: 220,
     y: GROUND_Y + 8.0,
     yaw: Math.PI * 0.5,
     preferredVehicle: 'walk',
     district: '浦西 · 上海虹桥国际机场 T2 高架出发层'
-  },
-  {
-    id: 'hongqiao_t2_arr',
-    name: '虹桥T2到达层(1F)',
-    en: 'Hongqiao T2 Arrivals 1F',
-    x: -1036,
-    z: 220,
-    y: GROUND_Y,
-    yaw: Math.PI * 0.5,
-    preferredVehicle: 'walk',
-    district: '浦西 · 上海虹桥国际机场 T2 到达与行李提取层'
   },
   {
     id: 'hongqiao',

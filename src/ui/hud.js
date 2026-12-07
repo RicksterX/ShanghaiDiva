@@ -531,19 +531,18 @@ export function setupHUD({
   const tpTabsWrap = document.getElementById('tp-tabs');
   const tpTabBtns = tpTabsWrap ? Array.from(tpTabsWrap.querySelectorAll('.tp-tab')) : [];
   const TP_META = {
+    coachella: { cat: 'limited', icon: '🎡', name: '科切拉音乐节', tag: '浦东滨江户外草坪' },
+    legend_cruise: { cat: 'limited', icon: '🚢', name: '海洋传奇号', tag: '北外滩邮轮港' },
     qushui: { cat: 'indoor', icon: '🛁', name: '曲水兰亭', tag: '4F 汤泉·自助·电梯' },
     shanghai_tower_lobby: { cat: 'indoor', icon: '🏙️', name: '上海中心大堂', tag: '118F 上海之巅 546m' },
-    hongqiao_t2: { cat: 'indoor', icon: '🛫', name: '虹桥T2出发(2F)', tag: '高架·值机·安检·登机口' },
-    hongqiao_t2_arr: { cat: 'indoor', icon: '🧳', name: '虹桥T2到达(1F)', tag: '行李转盘·到达大厅' },
+    hongqiao_t2: { cat: 'indoor', icon: '🛫', name: '虹桥T2航站楼', tag: '2F 出发 · 1F 到达' },
     w_hotel_lobby: { cat: 'indoor', icon: '✨', name: 'W酒店潮堂', tag: '3F 挑高·WOOBAR' },
     club_gemini: { cat: 'indoor', icon: '🌈', name: 'Club Gemini', tag: 'B1–5F 夜店·电梯' },
     daimaru: { cat: 'indoor', icon: '🛍️', name: '大丸百货', tag: '6F 螺旋中庭' },
     bund: { cat: 'landmark', icon: '🌉', name: '外滩观景台', tag: '万国建筑博览' },
-    coachella: { cat: 'landmark', icon: '🎡', name: '科切拉音乐节', tag: '浦东滨江户外草坪' },
     pearl: { cat: 'landmark', icon: '🗼', name: '东方明珠塔', tag: '浦东滨江地标' },
     lujiazui: { cat: 'landmark', icon: '🏢', name: '陆家嘴核心', tag: '金融城三件套' },
     nanjing: { cat: 'landmark', icon: '🚶', name: '南京路步行街', tag: '中华商业街' },
-    legend_cruise: { cat: 'landmark', icon: '🚢', name: '海洋传奇号', tag: '北外滩邮轮港' },
     hongqiao: { cat: 'landmark', icon: '✈️', name: '虹桥观机台', tag: 'T2 航班起降' },
     w_hotel: { cat: 'action', icon: '🚁', name: 'W酒店停机坪', tag: '148m 顶楼降落' },
     sky: { cat: 'action', icon: '☁️', name: '高空云端', tag: '黄浦江全景俯瞰' },
@@ -554,6 +553,7 @@ export function setupHUD({
     bund_pier: { cat: 'action', icon: '⚓', name: '外滩游船码头', tag: '浦江码头' }
   };
   const TP_GROUPS = [
+    { key: 'limited', title: '限时体验 · LIMITED EVENTS' },
     { key: 'indoor', title: '可步入室内空间 · INDOOR' },
     { key: 'landmark', title: '上海城市地标 · LANDMARKS' },
     { key: 'action', title: '高空飞跃与驾航 · FLY & DRIVE' }
