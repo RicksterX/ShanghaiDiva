@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GROUND_Y, QUSHUI, registerCollider } from './config.js';
+import { GROUND_Y, QUSHUI, getQuShuiLevelY, registerCollider } from './config.js';
 
 function createZenSignTexture(title, sub = '', bg = '#1c1510', fg = '#f6dfb0', accent = '#d4a65a') {
   const c = document.createElement('canvas');
@@ -22,6 +22,62 @@ function createZenSignTexture(title, sub = '', bg = '#1c1510', fg = '#f6dfb0', a
     ctx.fillText(sub, 256, 114);
   }
   const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Luxury Polished Large-Format Veined Marble Floor Texture for 1F Bathing Hall & Lobby (大理石地面!)
+function createMarbleFloorTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+
+  // Warm polished ivory-taupe stone tile base
+  const g = ctx.createLinearGradient(0, 0, 512, 512);
+  g.addColorStop(0, '#ddd4c6');
+  g.addColorStop(0.5, '#cec2b1');
+  g.addColorStop(1, '#d8cebe');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Subtle organic flowing marble veining
+  let seed = 42197;
+  const rnd = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let i = 0; i < 36; i++) {
+    ctx.strokeStyle = i % 2 === 0 ? 'rgba(255, 250, 242, 0.35)' : 'rgba(98, 82, 68, 0.16)';
+    ctx.lineWidth = 1.2 + rnd() * 4.2;
+    ctx.beginPath();
+    let x = rnd() * 512;
+    let y = rnd() * 512;
+    ctx.moveTo(x, y);
+    for (let s = 0; s < 5; s++) {
+      x += (rnd() - 0.35) * 130;
+      y += (rnd() - 0.5) * 95;
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // Crisp 2x2 large-format marble slab joints with delicate bronze inlay sheen
+  ctx.strokeStyle = 'rgba(135, 112, 82, 0.38)';
+  ctx.lineWidth = 3;
+  for (let p = 0; p < 512; p += 128) {
+    ctx.beginPath();
+    ctx.moveTo(p, 0);
+    ctx.lineTo(p, 512);
+    ctx.moveTo(0, p);
+    ctx.lineTo(512, p);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(14, 12);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -375,8 +431,8 @@ function createScrubMaster(isFemale = false, skinColor = 0xe8ba94) {
 export function buildQuShuiLanTing(scene) {
   const root = new THREE.Group();
   root.name = 'QuShuiLanTing';
-  const { cx, cz, halfW, halfD, floorH, floors } = QUSHUI; // 80m x 68m x 4F (21.6m tall!)
-  const totalH = floorH * floors;
+  const { cx, cz, halfW, halfD, floor1H, floorH, floors } = QUSHUI; // 80m x 68m, Double-Height 10.4m 1F + 3x5.4m = 26.6m!
+  const totalH = floor1H + floorH * (floors - 1);
   root.position.set(cx, GROUND_Y, cz);
 
   // Entire 4-floor interior auto-culls when player is > 135m away (zero outdoor GPU Draw Calls!)
@@ -478,28 +534,30 @@ export function buildQuShuiLanTing(scene) {
   addWall(root, 0, 0, halfD, halfW * 2, totalH, 0.8, darkSlateMat, true);
   addWall(root, -halfW, 0, 0, 0.8, totalH, halfD * 2, darkSlateMat, true);
 
-  // East Facade: 1F has 10m wide grand lobby entrance (lz in [-5, +5])
-  addWall(root, halfW, 0, -19.5, 0.8, floorH, 29.0, marbleMat, true);
-  addWall(root, halfW, 0, 19.5, 0.8, floorH, 29.0, marbleMat, true);
+  // East Facade: Double-Height 10.4m 1F has 10m wide grand lobby entrance (lz in [-5, +5])
+  addWall(root, halfW, 0, -19.5, 0.8, floor1H, 29.0, marbleMat, true);
+  addWall(root, halfW, 0, 19.5, 0.8, floor1H, 29.0, marbleMat, true);
+  addWall(root, halfW, 5.2, 0, 0.8, floor1H - 5.2, 10.2, glassMat, false); // Upper glazed transom over grand entrance
   // 2F & 3F East glazed facade
-  addWall(root, halfW, floorH, 0, 0.6, floorH * 2, halfD * 2, glassMat, true);
+  addWall(root, halfW, getQuShuiLevelY(1), 0, 0.6, floorH * 2, halfD * 2, glassMat, true);
   // 4F East Open-Air Rooftop Terrace Glass Balustrade
-  addWall(root, halfW, floorH * 3, 0, 0.25, 1.25, halfD * 2, glassMat, true);
+  addWall(root, halfW, getQuShuiLevelY(3), 0, 0.25, 1.25, halfD * 2, glassMat, true);
 
   // Vertical Bronze Louver Fins & Glowing Cornice Bands
-  const louverGeo = new THREE.BoxGeometry(0.28, floorH * 2.9, 0.24);
+  const louverGeo = new THREE.BoxGeometry(0.28, floor1H + floorH * 2 - 1.0, 0.24);
   for (let lz = -halfD + 2.5; lz <= halfD - 2.5; lz += 4.2) {
     if (Math.abs(lz) < 6.0) continue;
     const fin = new THREE.Mesh(louverGeo, bronzeGoldMat);
-    fin.position.set(halfW + 0.55, floorH * 1.55, lz);
+    fin.position.set(halfW + 0.55, (floor1H + floorH * 2) * 0.5, lz);
     root.add(fin);
   }
   for (let f = 1; f <= 4; f++) {
+    const bandY = getQuShuiLevelY(f);
     const bandE = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.22, halfD * 2 + 0.8), warmGlowMat);
-    bandE.position.set(halfW + 0.55, f * floorH, 0);
+    bandE.position.set(halfW + 0.55, bandY, 0);
     root.add(bandE);
     const bandS = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2 + 0.8, 0.22, 0.35), warmGlowMat);
-    bandS.position.set(0, f * floorH, halfD + 0.45);
+    bandS.position.set(0, bandY, halfD + 0.45);
     root.add(bandS);
   }
 
@@ -509,18 +567,24 @@ export function buildQuShuiLanTing(scene) {
   root.add(roofIndoor);
 
   // =========================================================================
-  // 2. FLOOR SLABS & GRAND ZEN WALKABLE STAIRCASE (1F ↔ 2F ↔ 3F ↔ 4F!)
-  //    Staircase sits cleanly along North Wing (lz in [-32.2, -25.4], lx in [-12, +16])
-  //    so players can climb directly from the 1F Lobby without entering bath zones!
+  // 2. FLOOR SLABS (1F POLISHED MARBLE FLOOR!) & GRAND ZEN WALKABLE STAIRCASE
   // =========================================================================
+  const marbleFloorMat = new THREE.MeshStandardMaterial({
+    map: createMarbleFloorTexture(),
+    roughness: 0.18,
+    metalness: 0.14
+  });
   const floorColors = [0xdfd5c5, 0x332720, 0x1d1b28, 0x2a231e];
   for (let f = 0; f < floors; f++) {
-    const fy = f * floorH;
-    const fMat = new THREE.MeshStandardMaterial({
-      color: floorColors[f],
-      roughness: f === 0 ? 0.25 : 0.45,
-      metalness: 0.1
-    });
+    const fy = getQuShuiLevelY(f);
+    const fMat =
+      f === 0
+        ? marbleFloorMat
+        : new THREE.MeshStandardMaterial({
+            color: floorColors[f],
+            roughness: 0.45,
+            metalness: 0.1
+          });
 
     if (f === 0) {
       const slab = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2 - 0.8, 0.24, halfD * 2 - 0.8), fMat);
@@ -553,52 +617,56 @@ export function buildQuShuiLanTing(scene) {
 
     // Soft warm recessed ceiling light strips on every floor
     if (f < 3) {
+      const ceilY = getQuShuiLevelY(f + 1) - 0.28;
       for (const lz of [-18, 0, 18]) {
         const lightStrip = new THREE.Mesh(new THREE.BoxGeometry(58, 0.08, 0.5), softCeilingGlowMat);
-        lightStrip.position.set(0, (f + 1) * floorH - 0.28, lz);
+        lightStrip.position.set(0, ceilY, lz);
         interiorGroup.add(lightStrip);
       }
     }
   }
 
-  // 3 Grand Zen Marble Stair Flights (1F->2F, 2F->3F, 3F->4F)
+  // 3 Grand Zen Marble Stair Flights (1F->2F climbs 10.4m double-height; 2F->3F & 3F->4F climb 5.4m!)
   const stepMat = new THREE.MeshStandardMaterial({ color: 0x3b312a, roughness: 0.45 });
   for (let f = 0; f < 3; f++) {
     const isRampA = f === 0 || f === 2;
     const laneZ = isRampA ? -30.5 : -27.0;
-    const rLen = Math.hypot(28.0, floorH);
-    const slopeAng = (isRampA ? -1 : 1) * Math.atan2(floorH, 28.0);
+    const yStart = getQuShuiLevelY(f);
+    const yEnd = getQuShuiLevelY(f + 1);
+    const rise = yEnd - yStart;
+    const rLen = Math.hypot(28.0, rise);
+    const slopeAng = (isRampA ? -1 : 1) * Math.atan2(rise, 28.0);
 
     const soffit = new THREE.Mesh(new THREE.BoxGeometry(rLen + 0.4, 0.34, 3.2), darkWoodMat);
-    soffit.position.set(2.0, (f + 0.5) * floorH - 0.34, laneZ);
+    soffit.position.set(2.0, yStart + rise * 0.5 - 0.34, laneZ);
     soffit.rotation.z = slopeAng;
     root.add(soffit);
 
-    const stepsCount = 24;
+    const stepsCount = f === 0 ? 32 : 24;
     for (let s = 0; s < stepsCount; s++) {
       const t = (s + 0.5) / stepsCount;
       const sx = isRampA ? 16.0 - t * 28.0 : -12.0 + t * 28.0;
-      const sy = (f + t) * floorH;
-      const tread = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.3, 3.1), stepMat);
+      const sy = yStart + t * rise;
+      const tread = new THREE.Mesh(new THREE.BoxGeometry(28.0 / stepsCount + 0.1, 0.3, 3.1), stepMat);
       tread.position.set(sx, sy - 0.15, laneZ);
       root.add(tread);
     }
 
     const rail = new THREE.Mesh(new THREE.BoxGeometry(rLen, 0.09, 0.09), warmGlowMat);
-    rail.position.set(2.0, (f + 0.5) * floorH + 0.95, isRampA ? -28.9 : -25.4);
+    rail.position.set(2.0, yStart + rise * 0.5 + 0.95, isRampA ? -28.9 : -25.4);
     rail.rotation.z = slopeAng;
     root.add(rail);
   }
 
   // Floor directory signs beside each stair landing
   const floorSignLabels = [
-    ['1F 迎宾大堂 · 楼梯上楼 ↑', '↑ 2F 环球海鲜水果自助 & 阶梯书吧', 22.0],
-    ['2F 环球美食与社交层', '↑ 3F 电竞潮玩 & 主题汗蒸 · ↓ 1F 迎宾大堂', -18.0],
+    ['1F 挑高迎宾大堂 · 楼梯上楼 ↑', '↑ 2F 环球海鲜水果自助 & 阶梯书吧', 22.0],
+    ['2F 环球美食与社交层', '↑ 3F 电竞潮玩 & 主题汗蒸 · ↓ 1F 挑高汤泉', -18.0],
     ['3F 全能潮玩与主题汗蒸', '↑ 4F 奢华SPA & 屋顶篝火 · ↓ 2F 美食', 22.0],
     ['4F 奢华SPA与静谧过夜', '东侧走出 VIP 恒温篝火江景露台 →', -18.0]
   ];
   floorSignLabels.forEach(([title, sub, sx], f) => {
-    addSign(interiorGroup, sx, f * floorH + 3.2, -24.6, 6.4, 1.45, 0, title, sub);
+    addSign(interiorGroup, sx, getQuShuiLevelY(f) + 3.2, -24.6, 6.4, 1.45, 0, title, sub);
   });
 
   // Animated collections
@@ -618,24 +686,21 @@ export function buildQuShuiLanTing(scene) {
   {
     const y1 = 0.22;
 
-    // --- 3A) SOLID FULL-HEIGHT PRIVACY WALLS separating Lobby (lx > 16) from Men's & Women's Baths! ---
-    // Partition wall at lx = +16.0 with ONLY two private doorways:
-    //   Men's Portal: lz in [-16.5, -12.5] (center -14.5)
-    //   Women's Portal: lz in [+12.5, +16.5] (center +14.5)
-    addWall(root, 16.0, 0, -21.0, 0.55, floorH, 9.0, marbleMat, true);   // North of Men's door (-25.5 .. -16.5)
-    addWall(root, 16.0, 0, 0.0, 0.55, floorH, 25.0, marbleMat, true);     // Center solid lobby backdrop (-12.5 .. +12.5)
-    addWall(root, 16.0, 0, 25.25, 0.55, floorH, 17.5, marbleMat, true);   // South of Women's door (+16.5 .. +34.0)
-    // Doorway lintels over both bath entrances
-    addWall(root, 16.0, 3.4, -14.5, 0.6, floorH - 3.4, 4.2, marbleMat, false);
-    addWall(root, 16.0, 3.4, 14.5, 0.6, floorH - 3.4, 4.2, marbleMat, false);
+    // --- 3A) SOLID FULL-HEIGHT (10.4m DOUBLE-HEIGHT!) PRIVACY WALLS separating Lobby from Baths! ---
+    addWall(root, 16.0, 0, -21.0, 0.55, floor1H, 9.0, marbleMat, true);
+    addWall(root, 16.0, 0, 0.0, 0.55, floor1H, 25.0, marbleMat, true);
+    addWall(root, 16.0, 0, 25.25, 0.55, floor1H, 17.5, marbleMat, true);
+    // Tall marble lintels over both bath entrances rising up to 10.4m ceiling
+    addWall(root, 16.0, 3.4, -14.5, 0.6, floor1H - 3.4, 4.2, marbleMat, false);
+    addWall(root, 16.0, 3.4, 14.5, 0.6, floor1H - 3.4, 4.2, marbleMat, false);
 
-    // Privacy Baffle Screens (影壁玄关墙) just inside BOTH entrances at lx = +12.2 so lobby CANNOT see inside!
-    addWall(root, 12.2, 0, -14.5, 0.45, floorH, 6.2, darkWoodMat, true);
-    addWall(root, 12.2, 0, 14.5, 0.45, floorH, 6.2, darkWoodMat, true);
+    // Privacy Baffle Screens (影壁玄关墙) just inside BOTH entrances at lx = +12.2
+    addWall(root, 12.2, 0, -14.5, 0.45, 4.2, 6.2, darkWoodMat, true);
+    addWall(root, 12.2, 0, 14.5, 0.45, 4.2, 6.2, darkWoodMat, true);
 
-    // Solid Central Gender Separation Wall (lz = 0, lx in [-40, +16]) + North Stairwell Acoustic Wall (lz = -24.8, lx in [-40, +16])
-    addWall(root, -12.0, 0, 0.0, 56.0, floorH, 0.55, marbleMat, true);
-    addWall(root, -12.0, 0, -24.8, 56.0, floorH, 0.5, marbleMat, true);
+    // Solid Double-Height Central Gender Separation Wall (lz = 0) + North Stairwell Acoustic Wall (lz = -24.8)
+    addWall(root, -12.0, 0, 0.0, 56.0, floor1H, 0.55, marbleMat, true);
+    addWall(root, -12.0, 0, -24.8, 56.0, floor1H, 0.5, marbleMat, true);
 
     // --- 3B) GRAND MARBLE WELCOME LOBBY (East Wing lx in [+16, +40]) ---
     // Backlit Zen Screen Feature Wall in the center of the Lobby (facing main entrance!)
@@ -732,71 +797,136 @@ export function buildQuShuiLanTing(scene) {
       const wingDepth = isFemale ? 33.2 : 24.0;
       const wingCenterZ = isFemale ? 17.0 : -12.4;
 
-      // Coffered Diagonal Slatted Timber Ceiling spanning the entire bathing hall!
+      // Coffered Diagonal Slatted Timber Ceiling soaring at 10.22m double-height!
       const cofferCeiling = new THREE.Mesh(new THREE.PlaneGeometry(54.5, wingDepth), cofferedCeilingMat);
       cofferCeiling.rotation.x = Math.PI * 0.5;
-      cofferCeiling.position.set(-12.0, floorH - 0.18, wingCenterZ);
+      cofferCeiling.position.set(-12.0, floor1H - 0.18, wingCenterZ);
       interiorGroup.add(cofferCeiling);
 
-      // Rich Veined Mocha Marble Cladding along the Central Divider Wall & West Wall
-      const marbleWallCenter = new THREE.Mesh(new THREE.PlaneGeometry(54.5, floorH - 0.2), veinedMarbleMat);
-      marbleWallCenter.position.set(-12.0, floorH * 0.5, wallFaceZ);
+      // Rich Veined Mocha Marble Cladding rising full 10.2m double-height along Central Divider Wall!
+      const marbleWallCenter = new THREE.Mesh(new THREE.PlaneGeometry(54.5, floor1H - 0.2), veinedMarbleMat);
+      marbleWallCenter.position.set(-12.0, floor1H * 0.5, wallFaceZ);
       if (!isFemale) marbleWallCenter.rotation.y = Math.PI;
       interiorGroup.add(marbleWallCenter);
 
-      // Warm Golden Indirect Cove-Light Wash at Top & Bottom of Marble Wall
-      const coveTop = new THREE.Mesh(new THREE.BoxGeometry(53.0, 0.1, 0.1), warmGlowMat);
-      coveTop.position.set(-12.0, floorH - 0.28, wallFaceZ + s * 0.05);
+      // Warm Golden Indirect Cove-Light Wash at Top of 10.4m Marble Wall
+      const coveTop = new THREE.Mesh(new THREE.BoxGeometry(53.0, 0.14, 0.14), warmGlowMat);
+      coveTop.position.set(-12.0, floor1H - 0.3, wallFaceZ + s * 0.05);
       interiorGroup.add(coveTop);
 
-      // 4 Tall Illuminated Vertical Frosted-Glass Art Lightboxes (reference left-wall backlit panels!)
+      // 4 Tall Illuminated Vertical Frosted-Glass Art Lightboxes soaring in the upper gallery (matches reference photo!)
       for (let i = 0; i < 4; i++) {
-        const lxBox = -21.0 + i * 3.8;
-        const lb = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.75), lightboxMat);
-        lb.position.set(lxBox, y1 + 3.45, wallFaceZ + s * 0.07);
+        const lxBox = -21.0 + i * 3.9;
+        const lb = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 4.1), lightboxMat);
+        lb.position.set(lxBox, y1 + 6.45, wallFaceZ + s * 0.07);
         if (!isFemale) lb.rotation.y = Math.PI;
         interiorGroup.add(lb);
       }
 
       // Traditional Chinese Sloped Tile-Eave Canopy Alcove (中式瓦檐小亭) & Arched Warm-Lit Passage Frame!
-      const eaveRoof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 1.5, 4), ribbedStoneMat);
+      const eaveRoof = new THREE.Mesh(new THREE.ConeGeometry(4.6, 1.85, 4), ribbedStoneMat);
       eaveRoof.rotation.y = Math.PI * 0.25;
-      eaveRoof.scale.set(1.2, 0.72, 0.45);
-      eaveRoof.position.set(-6.5, y1 + 3.35, wallFaceZ + s * 0.9);
+      eaveRoof.scale.set(1.25, 0.78, 0.48);
+      eaveRoof.position.set(-6.5, y1 + 4.35, wallFaceZ + s * 1.0);
       interiorGroup.add(eaveRoof);
 
-      const archFrame = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.16, 8, 20, Math.PI), marbleMat);
-      archFrame.position.set(-18.5, y1 + 1.55, wallFaceZ + s * 0.12);
-      const archGlow = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.8), warmGlowMat);
-      archGlow.position.set(-18.5, y1 + 1.4, wallFaceZ + s * 0.06);
+      const archFrame = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.16, 8, 20, Math.PI), marbleMat);
+      archFrame.position.set(-18.5, y1 + 1.65, wallFaceZ + s * 0.12);
+      const archGlow = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 3.0), warmGlowMat);
+      archGlow.position.set(-18.5, y1 + 1.5, wallFaceZ + s * 0.06);
       if (!isFemale) archGlow.rotation.y = Math.PI;
       interiorGroup.add(archFrame, archGlow);
 
       // Wide Horizontal Ribbed Stone Relief Panel on Upper Right Wall + Poolside Scenic HD TV Screen!
-      const reliefPanel = new THREE.Mesh(new THREE.BoxGeometry(14.5, 1.85, 0.16), ribbedStoneMat);
-      reliefPanel.position.set(3.5, y1 + 3.65, wallFaceZ + s * 0.1);
-      const tvScreen = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 2.7), poolsideTvMat);
-      tvScreen.position.set(4.5, y1 + 1.65, wallFaceZ + s * 0.12);
+      const reliefPanel = new THREE.Mesh(new THREE.BoxGeometry(15.5, 2.55, 0.18), ribbedStoneMat);
+      reliefPanel.position.set(3.5, y1 + 6.75, wallFaceZ + s * 0.1);
+      const tvScreen = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 2.9), poolsideTvMat);
+      tvScreen.position.set(4.5, y1 + 1.85, wallFaceZ + s * 0.12);
       if (!isFemale) tvScreen.rotation.y = Math.PI;
       interiorGroup.add(reliefPanel, tvScreen);
 
-      // 1) Dry-Wet Separated Locker & Dyson/Aesop/La Mer Vanity Counter (lx in [+5, +11])
-      const vanityZ = isFemale ? 27.5 : -21.0;
-      const vanity = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.92, 1.2), veinedMarbleMat);
-      vanity.position.set(6.5, y1 + 0.46, vanityZ);
-      const mirror = new THREE.Mesh(new THREE.BoxGeometry(9.0, 1.5, 0.1), warmGlowMat);
-      mirror.position.set(6.5, y1 + 1.75, vanityZ + s * 0.55);
-      interiorGroup.add(vanity, mirror);
+      // 1) REFINED LUXURY DYSON & AESOP/LA MER VANITY STATION (精致戴森洗护梳妆台 — 不再是纯发光板!)
+      const vanityZ = isFemale ? 27.8 : -21.2;
+      const vanityBackZ = vanityZ + s * 0.56;
+      const vanityFrontZ = vanityZ - s * 0.95;
+
+      // Sculpted dark-wood base cabinet + veined marble countertop + dark walnut wood backsplash panel
+      const vanBase = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.84, 1.05), darkWoodMat);
+      vanBase.position.set(6.5, y1 + 0.42, vanityZ);
+      const vanTop = new THREE.Mesh(new THREE.BoxGeometry(10.0, 0.1, 1.18), veinedMarbleMat);
+      vanTop.position.set(6.5, y1 + 0.89, vanityZ);
+      const vanBack = new THREE.Mesh(new THREE.BoxGeometry(10.0, 2.45, 0.12), darkSlateMat);
+      vanBack.position.set(6.5, y1 + 2.05, vanityBackZ);
+      interiorGroup.add(vanBase, vanTop, vanBack);
+
+      const mirrorGlassMat = new THREE.MeshStandardMaterial({ color: 0x202834, roughness: 0.08, metalness: 0.92 });
+      const basinWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf6f5f0, roughness: 0.18, metalness: 0.06 });
+      const dysonPinkMat = new THREE.MeshStandardMaterial({ color: 0xd93878, roughness: 0.25, metalness: 0.72 });
+      const dysonSilverMat = new THREE.MeshStandardMaterial({ color: 0xc8d0da, roughness: 0.22, metalness: 0.85 });
+      const aesopAmberMat = new THREE.MeshStandardMaterial({ color: 0x6b320e, roughness: 0.22, metalness: 0.18 });
+      const lamerGreenMat = new THREE.MeshStandardMaterial({ color: 0x1e6b48, roughness: 0.2, metalness: 0.35 });
+      const stoolLeatherMat = new THREE.MeshStandardMaterial({ color: 0x5c4230, roughness: 0.45 });
+
+      // 4 Individual Luxury Grooming Stations: Round Mirror w/ Thin Gold LED Halo + Vessel Basin + 3D Dyson Supersonic + Aesop/La Mer + Stool!
+      for (let v = 0; v < 4; v++) {
+        const vx = 3.05 + v * 2.3;
+
+        // Framed circular dark reflective mirror + delicate thin warm-gold LED halo ring
+        const mDisc = new THREE.Mesh(new THREE.CircleGeometry(0.56, 20), mirrorGlassMat);
+        mDisc.position.set(vx, y1 + 1.85, vanityBackZ - s * 0.08);
+        if (isFemale) mDisc.rotation.y = Math.PI;
+        const mRim = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.024, 8, 28), warmGlowMat);
+        mRim.position.set(vx, y1 + 1.85, vanityBackZ - s * 0.09);
+        interiorGroup.add(mDisc, mRim);
+
+        // Ceramic vessel sink basin + brushed-gold gooseneck faucet
+        const basin = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 0.16, 14), basinWhiteMat);
+        basin.position.set(vx, y1 + 1.01, vanityZ - s * 0.05);
+        const faucetStem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.28, 8), bronzeGoldMat);
+        faucetStem.position.set(vx, y1 + 1.08, vanityZ + s * 0.28);
+        const faucetSpout = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.018, 6, 12, Math.PI), bronzeGoldMat);
+        faucetSpout.rotation.y = Math.PI * 0.5;
+        faucetSpout.position.set(vx, y1 + 1.22, vanityZ + s * 0.2);
+        interiorGroup.add(basin, faucetStem, faucetSpout);
+
+        // Miniature 3D Dyson Supersonic Hair Dryer resting on a brass countertop stand!
+        const dysonGroup = new THREE.Group();
+        dysonGroup.position.set(vx + 0.52, y1 + 1.06, vanityZ - s * 0.12);
+        const dStand = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.03, 10), bronzeGoldMat);
+        dStand.position.y = -0.1;
+        const dHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.22, 8), dysonSilverMat);
+        const dHead = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.022, 8, 14), dysonPinkMat);
+        dHead.position.set(0, 0.12, 0);
+        dysonGroup.add(dStand, dHandle, dHead);
+        interiorGroup.add(dysonGroup);
+
+        // Luxury Aesop amber pump bottle, La Mer emerald cream jar & folded white hand towel
+        const aesop = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.034, 0.16, 8), aesopAmberMat);
+        aesop.position.set(vx - 0.45, y1 + 1.02, vanityZ + s * 0.12);
+        const lamer = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.08, 8), isFemale ? lamerGreenMat : basinWhiteMat);
+        lamer.position.set(vx - 0.58, y1 + 0.98, vanityZ + s * 0.06);
+        const towel = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.05, 0.18), basinWhiteMat);
+        towel.position.set(vx - 0.48, y1 + 0.96, vanityZ - s * 0.18);
+        interiorGroup.add(aesop, lamer, towel);
+
+        // Leather & brushed-gold vanity stool
+        const stoolBase = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.18, 0.48, 10), bronzeGoldMat);
+        stoolBase.position.set(vx, y1 + 0.24, vanityFrontZ);
+        const stoolPad = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.1, 14), stoolLeatherMat);
+        stoolPad.position.set(vx, y1 + 0.52, vanityFrontZ);
+        interiorGroup.add(stoolBase, stoolPad);
+      }
+
       addSign(
         interiorGroup,
         6.5,
-        3.5,
-        vanityZ - s * 0.2,
+        3.65,
+        vanityBackZ - s * 0.14,
         6.0,
-        1.15,
+        1.05,
         isFemale ? Math.PI : 0,
-        isFemale ? '女宾干湿分离更衣 & 戴森梳妆区' : '男宾干湿分离更衣 & 戴森洗护区',
-        isFemale ? 'LA MER · DIPTYQUE · 独立梳妆台' : 'AESOP · DIPTYQUE · 全屋地暖'
+        isFemale ? '女宾干湿分离 · 戴森美护梳妆区' : '男宾干湿分离 · 戴森洗护梳妆区',
+        isFemale ? 'DYSON · LA MER · DIPTYQUE' : 'DYSON · AESOP · DIPTYQUE'
       );
 
       // 2) GRAND EXPANSIVE RECTANGULAR AQUA UNDERWATER-LIT MAIN THERMAL POOL (参考图主大池!) + Specialty Side Pools!
@@ -1003,7 +1133,7 @@ export function buildQuShuiLanTing(scene) {
   // 4. 2F: 80m × 68m 环球海鲜水果自助、深夜食堂、微醺酒吧、网红阶梯书吧、亲子托管区
   // =========================================================================
   {
-    const y2 = floorH;
+    const y2 = getQuShuiLevelY(1);
 
     // 2A) Grand Seafood & Wagyu Teppanyaki Buffet (West Wing)
     addWall(interiorGroup, -28.5, y2, -4.0, 3.8, 1.05, 19.5, marbleMat, true);
@@ -1091,7 +1221,7 @@ export function buildQuShuiLanTing(scene) {
   // 5. 3F: 80m × 68m 电竞主机、影院KTV棋牌、高尔夫台球保龄球、4大主题汗蒸 & 星空窑洞
   // =========================================================================
   {
-    const y3 = floorH * 2;
+    const y3 = getQuShuiLevelY(2);
     const cyberCyanMat = new THREE.MeshStandardMaterial({ color: 0x2ce8ff, emissive: 0x00d4ff, emissiveIntensity: 1.5 });
     const cyberPinkMat = new THREE.MeshStandardMaterial({ color: 0xff44cc, emissive: 0xff22aa, emissiveIntensity: 1.4 });
 
@@ -1180,7 +1310,7 @@ export function buildQuShuiLanTing(scene) {
   // 6. 4F: 80m × 68m 奢华SPA套房、巨幕影院足道厅、精品客房/太空舱、VIP篝火江景露台!
   // =========================================================================
   {
-    const y4 = floorH * 3;
+    const y4 = getQuShuiLevelY(3);
 
     // 4A) Luxury Silent SPA Suites (West Wing)
     const spaTitles = ['VIP 泡池理疗套房', '泰式古法按摩套房', '精油芳疗静音套房', '中医推拿头皮理疗房'];

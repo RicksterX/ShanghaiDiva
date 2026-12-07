@@ -34,10 +34,10 @@ const isMobile =
 
 const container = document.getElementById('canvas-container');
 const renderer = new THREE.WebGLRenderer({
-  antialias: !isMobile,
+  antialias: true,
   powerPreference: 'high-performance'
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.15 : 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.65 : 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = !isMobile;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;

@@ -220,15 +220,21 @@ export const W_HOTEL = {
   helipadRadius: 19.5
 };
 
-// Qu Shui Lan Ting (曲水兰亭 — South Bund 4-Story Grand Luxury Thermal Resort, 80m × 68m, Walkable 1F–4F!)
+// Qu Shui Lan Ting (曲水兰亭 — South Bund 4-Story Grand Luxury Thermal Resort, 80m × 68m, Double-Height 10.4m 1F!)
 export const QUSHUI = {
   cx: -222,
   cz: 374,
   halfW: 40,
   halfD: 34,
-  floorH: 5.4,
+  floor1H: 10.4, // Soaring 2-story double-height 1F Lobby & Bathing Hall!
+  floorH: 5.4,   // 2F, 3F, 4F standard luxury floor height
   floors: 4
 };
+
+export function getQuShuiLevelY(floorIdx) {
+  if (floorIdx <= 0) return 0;
+  return QUSHUI.floor1H + (floorIdx - 1) * QUSHUI.floorH;
+}
 
 export function isInsideQuShui(x, z, margin = 0) {
   return (
@@ -240,18 +246,22 @@ export function isInsideQuShui(x, z, margin = 0) {
 export function getQuShuiZone(x, y, z) {
   if (!isInsideQuShui(x, z, 1.2)) return null;
   const relY = y - GROUND_Y;
-  if (relY < -1.0 || relY > QUSHUI.floorH * QUSHUI.floors + 4) return null;
-  const floor = Math.min(4, Math.max(1, Math.floor((relY + 1.8) / QUSHUI.floorH) + 1));
+  const maxH = QUSHUI.floor1H + (QUSHUI.floors - 1) * QUSHUI.floorH;
+  if (relY < -1.0 || relY > maxH + 4) return null;
+  const floor =
+    relY < QUSHUI.floor1H - 1.6
+      ? 1
+      : Math.min(4, Math.max(2, Math.floor((relY - QUSHUI.floor1H + 1.6) / QUSHUI.floorH) + 2));
   const lx = x - QUSHUI.cx;
   const lz = z - QUSHUI.cz;
   if (floor === 1) {
-    if (lx > 16) return { floor: 1, id: 'qs_lobby', label: '曲水兰亭 · 1F 迎宾大堂 & 换鞋区' };
+    if (lx > 16) return { floor: 1, id: 'qs_lobby', label: '曲水兰亭 · 1F 挑高迎宾大堂 & 换鞋区' };
     if (lz < 0) {
       if (lx < -20 && lz > -18) return { floor: 1, id: 'qs_m_scrub', label: '曲水兰亭 · 1F 男宾沐浴区 · 恒温石床搓澡区' };
-      return { floor: 1, id: 'qs_m_bath', label: '曲水兰亭 · 1F 男宾私密沐浴汤泉区' };
+      return { floor: 1, id: 'qs_m_bath', label: '曲水兰亭 · 1F 男宾挑高沐浴汤泉区' };
     }
     if (lx < -20 && lz < 18) return { floor: 1, id: 'qs_f_scrub', label: '曲水兰亭 · 1F 女宾沐浴区 · 恒温石床搓澡区' };
-    return { floor: 1, id: 'qs_f_bath', label: '曲水兰亭 · 1F 女宾私密沐浴汤泉区' };
+    return { floor: 1, id: 'qs_f_bath', label: '曲水兰亭 · 1F 女宾挑高沐浴汤泉区' };
   }
   if (floor === 2) {
     if (lx < -4 && lz < 10) return { floor: 2, id: 'qs_buffet', label: '曲水兰亭 · 2F 环球海鲜水果自助 & 深夜食堂' };
@@ -276,12 +286,11 @@ export function getQuShuiFloorHeight(x, z, currentY = GROUND_Y) {
   const lz = z - QUSHUI.cz;
   if (Math.abs(lx) > QUSHUI.halfW || Math.abs(lz) > QUSHUI.halfD) return null;
 
-  const H = QUSHUI.floorH;
   const candidates = [];
 
   // North-East Grand Zen Staircase zone (lz in [-32.2, -25.4], lx in [-12.0, +16.0]):
-  //   Ramp A (lz in [-32.2, -28.9]): climbs West (+16 -> -12) for 1F->2F and 3F->4F
-  //   Ramp B (lz in [-28.7, -25.4]): climbs East (-12 -> +16) for 2F->3F
+  //   Ramp A (lz in [-32.2, -28.9]): climbs West (+16 -> -12) for 1F->2F (0->10.4m) and 3F->4F (15.8->21.2m)
+  //   Ramp B (lz in [-28.7, -25.4]): climbs East (-12 -> +16) for 2F->3F (10.4->15.8m)
   const inRampA = lz >= -32.2 && lz <= -28.9 && lx >= -12.0 && lx <= 16.0;
   const inRampB = lz >= -28.7 && lz <= -25.4 && lx >= -12.0 && lx <= 16.0;
   const inCutA = lz >= -32.2 && lz <= -28.9 && lx >= -11.2 && lx <= 16.0;
@@ -290,17 +299,17 @@ export function getQuShuiFloorHeight(x, z, currentY = GROUND_Y) {
   for (let f = 0; f < QUSHUI.floors; f++) {
     if ((f === 1 || f === 3) && inCutA) continue;
     if (f === 2 && inCutB) continue;
-    candidates.push(GROUND_Y + f * H);
+    candidates.push(GROUND_Y + getQuShuiLevelY(f));
   }
 
   if (inRampA) {
     const tA = (16.0 - lx) / 28.0;
-    candidates.push(GROUND_Y + (0 + tA) * H);
-    candidates.push(GROUND_Y + (2 + tA) * H);
+    candidates.push(GROUND_Y + tA * QUSHUI.floor1H);
+    candidates.push(GROUND_Y + getQuShuiLevelY(2) + tA * QUSHUI.floorH);
   }
   if (inRampB) {
     const tB = (lx + 12.0) / 28.0;
-    candidates.push(GROUND_Y + (1 + tB) * H);
+    candidates.push(GROUND_Y + getQuShuiLevelY(1) + tB * QUSHUI.floorH);
   }
 
   let bestY = GROUND_Y;

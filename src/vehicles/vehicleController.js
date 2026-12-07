@@ -6,6 +6,7 @@ import {
   CLUB_GEMINI,
   DAIMARU,
   QUSHUI,
+  getQuShuiLevelY,
   isInsideClubGemini,
   isInsideDaimaru,
   isInsideQuShui,
@@ -815,12 +816,15 @@ export class VehicleController {
         camY = Math.min(camY, ceilingY);
       }
     } else if (inQuShui) {
-      // Keep camera smoothly below each floor ceiling in 4F Qu Shui Lan Ting (except open-air 4F East Bonfire Terrace!)
+      // Keep camera smoothly below each floor ceiling in 4F Qu Shui Lan Ting (10.4m double-height 1F, open-air 4F terrace!)
       const relY = this.position.y - GROUND_Y;
-      const floorIdx = Math.min(3, Math.max(0, Math.floor((relY + 1.0) / QUSHUI.floorH)));
+      const floorIdx =
+        relY < QUSHUI.floor1H - 1.2
+          ? 0
+          : Math.min(3, Math.max(1, Math.floor((relY - QUSHUI.floor1H + 1.0) / QUSHUI.floorH) + 1));
       const onOpenTerrace = floorIdx === 3 && this.position.x - QUSHUI.cx > 18.0;
       if (!onOpenTerrace) {
-        const ceilingY = GROUND_Y + (floorIdx + 1) * QUSHUI.floorH - 0.55;
+        const ceilingY = GROUND_Y + getQuShuiLevelY(floorIdx + 1) - 0.65;
         camY = Math.min(camY, ceilingY);
       }
     } else if (inMall) {
