@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GROUND_Y, QUSHUI, QUSHUI_ELEVATOR, getQuShuiLevelY, registerCollider } from './config.js';
 import { createRealisticHuman, createDetailedHead } from './humanFactory.js';
+import { playNeuralVoice } from '../audio/voicePlayer.js';
 
 function createZenSignTexture(title, sub = '', bg = '#1c1510', fg = '#f6dfb0', accent = '#d4a65a') {
   const c = document.createElement('canvas');
@@ -1354,14 +1355,15 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
     window.speechSynthesis.addEventListener?.('voiceschanged', loadVoices);
   }
 
-  function registerSpeaker(role, x, y, z, obj = null) {
-    dialogSpeakers.push({ role, x, y, z, obj, lineIdx: Math.floor(Math.random() * 3) });
+  function registerSpeaker(role, x, y, z, obj = null, gender = null) {
+    dialogSpeakers.push({ role, x, y, z, obj, gender, lineIdx: Math.floor(Math.random() * 3) });
   }
 
   function speakRoleLine(speaker) {
     const cfg = QUSHUI_DIALOGUES[speaker.role];
     if (!cfg) return;
-    const line = cfg.lines[speaker.lineIdx % cfg.lines.length];
+    const idx = speaker.lineIdx % cfg.lines.length;
+    const line = cfg.lines[idx];
     speaker.lineIdx++;
 
     // Show crisp floating subtitle in HUD toast so dialogue is always readable!
@@ -1370,22 +1372,26 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
       toastEl.textContent = `💬【${cfg.label}】“${line}”`;
       toastEl.classList.add('show');
       clearTimeout(window.__qsToastTimer);
-      window.__qsToastTimer = setTimeout(() => toastEl.classList.remove('show'), 4200);
+      window.__qsToastTimer = setTimeout(() => toastEl.classList.remove('show'), 4600);
     }
 
     if (soundEngine && !soundEngine.enabled) return;
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    const synth = window.speechSynthesis;
-    if (synth.speaking) return;
-    const utter = new SpeechSynthesisUtterance(line);
-    utter.lang = 'zh-CN';
-    utter.pitch = cfg.pitch;
-    utter.rate = 1.04;
-    utter.volume = 0.88;
-    if (zhVoices.length > 0) {
-      utter.voice = zhVoices[speaker.lineIdx % zhVoices.length];
+    // Match voice gender strictly: Men's bath wing = male Neural voices, Women's bath wing = female Neural voices!
+    let voiceKey = `qs_${speaker.role}_${idx}`;
+    if (speaker.role === 'attendant' && speaker.gender === 'm') {
+      voiceKey = `qs_attendant_m_${idx}`;
+    } else if (
+      speaker.gender === 'f' &&
+      (speaker.role === 'changer' || speaker.role === 'soaker' || speaker.role === 'sauna' || speaker.role === 'scrub_master')
+    ) {
+      voiceKey = `qs_${speaker.role}_f_${idx}`;
     }
-    synth.speak(utter);
+    const isWetArea = speaker.role === 'soaker' || speaker.role === 'sauna' || speaker.role === 'scrub_master';
+    playNeuralVoice(soundEngine, voiceKey, line, {
+      reverb: isWetArea || speaker.role === 'concierge' || speaker.role === 'spa',
+      volume: 1.0,
+      fallbackPitch: cfg.pitch
+    });
   }
 
   // =========================================================================
@@ -1620,12 +1626,7 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
         interiorGroup.add(lb);
       }
 
-      // Traditional Chinese Sloped Tile-Eave Canopy Alcove (中式瓦檐小亭) & Arched Warm-Lit Passage Frame!
-      const eaveRoof = new THREE.Mesh(new THREE.ConeGeometry(4.6, 1.85, 4), ribbedStoneMat);
-      eaveRoof.rotation.y = Math.PI * 0.25;
-      eaveRoof.scale.set(1.25, 0.78, 0.48);
-      eaveRoof.position.set(-8.5, y1 + 4.35, wallFaceZ + s * 1.0);
-      interiorGroup.add(eaveRoof);
+      // Clear wall face for unobstructed luxury gallery mural & clean marble architecture!
 
       const archFrame = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.16, 8, 20, Math.PI), marbleMat);
       archFrame.position.set(-20.5, y1 + 1.65, wallFaceZ + s * 0.12);
@@ -1641,6 +1642,37 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
       tvScreen.position.set(1.2, y1 + 1.85, wallFaceZ + s * 0.12);
       if (!isFemale) tvScreen.rotation.y = Math.PI;
       interiorGroup.add(reliefPanel, tvScreen);
+
+      // Men's Bathing Hall Prominent Framed Backlit Onsen Feature Mural (男宾沐浴区大理石主墙面巨幅汤泉艺术画!)
+      if (!isFemale) {
+        const menArtTex = new THREE.TextureLoader().load('./qushui-men-onsen.jpg');
+        menArtTex.colorSpace = THREE.SRGBColorSpace;
+        const artW = 7.6;
+        const artH = 4.28; // Crisp 16:9 aspect ratio matching the photograph!
+        const artX = -10.2;
+        const artY = y1 + 2.45;
+        const artZ = wallFaceZ + s * 0.16;
+
+        // Subtle brushed-bronze luxury gallery frame + warm waterproof recessed back-glow
+        const artBackGlow = new THREE.Mesh(new THREE.BoxGeometry(artW + 0.42, artH + 0.42, 0.06), warmGlowMat);
+        artBackGlow.position.set(artX, artY, artZ + 0.06);
+        const artFrame = new THREE.Mesh(new THREE.BoxGeometry(artW + 0.24, artH + 0.24, 0.12), bronzeGoldMat);
+        artFrame.position.set(artX, artY, artZ + 0.02);
+        const artPlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(artW, artH),
+          new THREE.MeshStandardMaterial({
+            map: menArtTex,
+            emissive: new THREE.Color(0xffffff),
+            emissiveMap: menArtTex,
+            emissiveIntensity: 0.35,
+            roughness: 0.32,
+            metalness: 0.05
+          })
+        );
+        artPlane.position.set(artX, artY, artZ - 0.05);
+        artPlane.rotation.y = Math.PI; // Facing North (-Z) directly into the Men's Thermal Bathing Hall!
+        interiorGroup.add(artBackGlow, artFrame, artPlane);
+      }
 
       // 1) DEDICATED WALLED LOCKER ROOM & REFINED DYSON VANITY HALL (独立隔断更衣柜区: lx in [+8, +20]!)
       //    Cleanly separated from BOTH the Welcome Lobby (lx > 20) AND the Wet Thermal Bathing Hall (lx < 8)!
@@ -1721,7 +1753,7 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
         cg.group.rotation.y = cs.yaw;
         interiorGroup.add(cg.group);
         changingGuests.push({ guest: cg, phase: idx * 1.7 + (isFemale ? 2.4 : 0) });
-        registerSpeaker('changer', cs.x, y1, cs.z);
+        registerSpeaker('changer', cs.x, y1, cs.z, null, isFemale ? 'f' : 'm');
       });
 
       // 2 Animated Spa Attendants / Service Staff patrolling the Locker Room walkways (走动的服务生!)
@@ -1739,7 +1771,7 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
         st.group.position.set(sp.x, y1, (sp.zA + sp.zB) * 0.5);
         interiorGroup.add(st.group);
         walkingStaff.push({ staff: st, ...sp, t: (idx * 0.45) % 1 });
-        registerSpeaker('attendant', sp.x, y1, (sp.zA + sp.zB) * 0.5, st.group);
+        registerSpeaker('attendant', sp.x, y1, (sp.zA + sp.zB) * 0.5, st.group, isFemale ? 'f' : 'm');
       });
 
       // Refined 4-Station Dyson & Aesop/La Mer Vanity Counter neatly placed inside the Dry Locker Room!
@@ -1873,7 +1905,7 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
         soaker.rotation.y = b * 1.4;
         interiorGroup.add(soaker);
         poolSoakers.push({ group: soaker, baseY: y1 + 0.32, phase: b * 1.9 + (isFemale ? 2.2 : 0) });
-        registerSpeaker('soaker', bx, y1, bz);
+        registerSpeaker('soaker', bx, y1, bz, null, isFemale ? 'f' : 'm');
 
         const sp = new THREE.Mesh(steamGeo, steamMat);
         sp.position.set(bx, y1 + 1.0, bz);
@@ -1987,7 +2019,7 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
         bather.group.position.set(sg.x, sg.y, sg.z);
         bather.group.rotation.y = Math.PI * 0.5; // Facing East toward the glowing volcanic sauna stove!
         interiorGroup.add(bather.group);
-        registerSpeaker('sauna', sg.x, y1, sg.z, bather.group);
+        registerSpeaker('sauna', sg.x, y1, sg.z, bather.group, isFemale ? 'f' : 'm');
         thisRoomGuests.push({
           bather,
           seatX: sg.x,
@@ -2063,7 +2095,7 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
         master.group.rotation.y = -Math.PI * 0.5; // Facing directly toward the guest on the stone bed!
         interiorGroup.add(master.group);
         scrubMasters.push({ master, phase: i * 1.4 + (isFemale ? 2.5 : 0) });
-        registerSpeaker('scrub_master', scrubX + 0.92, y1, bz - 0.1);
+        registerSpeaker('scrub_master', scrubX + 0.92, y1, bz - 0.1, null, isFemale ? 'f' : 'm');
       }
     }
 
@@ -3463,20 +3495,14 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
     startB1Experience(pkgName, roomIdx, controller, onFadeUpdate, onComplete) {
       const theme = B1_PACKAGE_THEMES[pkgName] || B1_PACKAGE_THEMES['金枪入库'];
       const room = b1RoomCenters[theme.roomIdx ?? roomIdx] || b1RoomCenters[0];
-      // Immediately tint B1 ambient lighting to the chosen package's signature mood & play custom concierge greeting!
+      // Immediately tint B1 ambient lighting to the chosen package's signature mood & play Neural AI concierge greeting!
       for (const dl of b1DimLights) dl.light.color.setHex(theme.lightColor);
-      if (soundEngine?.enabled && typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        try {
-          window.speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(theme.voiceLine);
-          u.lang = 'zh-CN';
-          u.rate = 1.02;
-          u.pitch = 1.06;
-          window.speechSynthesis.speak(u);
-        } catch {
-          // ignore
-        }
-      }
+      const b1KeyMap = { '金枪入库': 'qs_b1_0', '湿云漫谷': 'qs_b1_1', '极乐深渊': 'qs_b1_2', '春水东流': 'qs_b1_3' };
+      playNeuralVoice(soundEngine, b1KeyMap[pkgName] || 'qs_b1_0', theme.voiceLine, {
+        reverb: true,
+        volume: 1.0,
+        fallbackPitch: 1.06
+      });
       // Build smooth waypoint path: Greeter leads player to the OUTSIDE of the room door, then player steps inside alone!
       const startX = Math.max(-34, Math.min(34, controller.position.x - cx));
       const startZ = Math.max(-28, Math.min(28, controller.position.z - cz));
