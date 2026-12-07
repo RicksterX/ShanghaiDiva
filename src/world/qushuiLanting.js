@@ -3214,6 +3214,82 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
   const b1RoomCenters = [];
   const b1DimLights = [];
   const b1LampMats = [];
+  const b1Doors = [];
+  const b1Therapists = [];
+
+  // Stylized Seated VIP Therapist resting on the edge of each B1 King-Size Bed!
+  function createSeatedB1Therapist(isFemale = false, outfitColor = 0x8b1530, skinColor = 0xf2cba6) {
+    const g = new THREE.Group();
+    const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.46 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: isFemale ? 0x24161a : 0x181518, roughness: 0.72 });
+    const outfitMat = new THREE.MeshStandardMaterial({ color: outfitColor, roughness: 0.52, metalness: 0.14 });
+    const laceTrimMat = new THREE.MeshStandardMaterial({ color: 0xf7e6cf, roughness: 0.6 });
+
+    // Seated torso
+    const torso = new THREE.Mesh(
+      new THREE.CapsuleGeometry(isFemale ? 0.14 : 0.165, 0.42, 5, 10),
+      skinMat
+    );
+    torso.position.set(0, 0.38, 0);
+    torso.rotation.x = -0.08;
+    g.add(torso);
+
+    // Outfit: Male -> fitted briefs w/ gold waistband; Female -> lace-trimmed two-piece satin set
+    const briefs = new THREE.Mesh(
+      new THREE.CylinderGeometry(isFemale ? 0.152 : 0.172, isFemale ? 0.135 : 0.15, 0.18, 10),
+      outfitMat
+    );
+    briefs.position.set(0, 0.15, 0.02);
+    const band = new THREE.Mesh(
+      new THREE.TorusGeometry(isFemale ? 0.152 : 0.172, 0.018, 6, 16),
+      isFemale ? laceTrimMat : bronzeGoldMat
+    );
+    band.rotation.x = Math.PI * 0.5;
+    band.position.set(0, 0.23, 0.02);
+    g.add(briefs, band);
+
+    if (isFemale) {
+      const topBand = new THREE.Mesh(new THREE.CylinderGeometry(0.152, 0.146, 0.16, 10), outfitMat);
+      topBand.position.set(0, 0.45, 0.01);
+      const laceTop = new THREE.Mesh(new THREE.TorusGeometry(0.153, 0.015, 6, 16), laceTrimMat);
+      laceTop.rotation.x = Math.PI * 0.5;
+      laceTop.position.set(0, 0.52, 0.01);
+      const laceBot = laceTop.clone();
+      laceBot.position.y = 0.38;
+      g.add(topBand, laceTop, laceBot);
+    }
+
+    // Head & Hair (longer wavy hair for female therapists)
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.132, 10, 10), skinMat);
+    head.position.set(0, 0.76, -0.02);
+    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.6), hairMat);
+    hairCap.position.set(0, 0.79, -0.03);
+    g.add(head, hairCap);
+    if (isFemale) {
+      const longHair = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.36, 10), hairMat);
+      longHair.position.set(0, 0.62, -0.09);
+      g.add(longHair);
+    }
+
+    // Seated thighs & calves resting over the bed edge
+    for (const sx of [-0.1, 0.1]) {
+      const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.34, 4, 8), skinMat);
+      thigh.rotation.x = Math.PI * 0.5;
+      thigh.position.set(sx, 0.08, 0.22);
+      const calf = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.4, 4, 8), skinMat);
+      calf.position.set(sx, -0.18, 0.38);
+      g.add(thigh, calf);
+    }
+
+    // Arms resting gracefully on the bed beside them
+    for (const sx of [-0.21, 0.21]) {
+      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.044, 0.42, 4, 8), skinMat);
+      arm.position.set(sx, 0.28, 0.06);
+      arm.rotation.z = sx > 0 ? -0.18 : 0.18;
+      g.add(arm);
+    }
+    return g;
+  }
 
   {
     const b1FloorMat = new THREE.MeshStandardMaterial({ color: 0x161217, roughness: 0.32, metalness: 0.22 });
@@ -3341,25 +3417,64 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
           b1Group.add(nTbl, nShade);
         }
 
+        // Hinged Luxury Walnut & Bronze Suite Door (B1 每个独立房间都有门，靠近自动推开!)
+        const doorPivot = new THREE.Group();
+        doorPivot.position.set(rx - doorW * 0.5, yB1, side.doorZ);
+        const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(doorW - 0.08, doorH - 0.06, 0.12), darkWoodMat);
+        doorLeaf.position.set(doorW * 0.5 - 0.02, doorH * 0.5, 0);
+        const doorGoldInset = new THREE.Mesh(new THREE.BoxGeometry(doorW - 0.55, doorH - 0.55, 0.14), bronzeGoldMat);
+        doorGoldInset.position.set(doorW * 0.5 - 0.02, doorH * 0.5, 0);
+        const doorInnerPanel = new THREE.Mesh(new THREE.BoxGeometry(doorW - 0.72, doorH - 0.72, 0.15), b1WallMat);
+        doorInnerPanel.position.set(doorW * 0.5 - 0.02, doorH * 0.5, 0);
+        const doorHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.45, 8), bronzeGoldMat);
+        doorHandle.position.set(doorW - 0.32, 1.25, -side.dir * 0.12);
+        doorPivot.add(doorLeaf, doorGoldInset, doorInnerPanel, doorHandle);
+        b1Group.add(doorPivot);
+        b1Doors.push({
+          pivot: doorPivot,
+          doorX: rx,
+          doorZ: side.doorZ,
+          openDir: side.dir < 0 ? 1 : -1, // Swings cleanly inward into the room!
+          angle: 0
+        });
+
+        // Seated VIP Therapist waiting on the edge of the King Bed!
+        // VIP 01 (金枪入库) & VIP 06 (极乐深渊) = Male therapist; VIP 03 (湿云漫谷) & VIP 08 (春水东流) = Female therapist!
+        const isFemaleTherapist = roomNum === 3 || roomNum === 4 || roomNum === 7 || roomNum === 8;
+        const outfitCol = isFemaleTherapist
+          ? (roomNum === 3 ? 0xf2dfe6 : 0x9e183a)
+          : (roomNum === 1 ? 0x181824 : 0x7a1228);
+        const therapist = createSeatedB1Therapist(isFemaleTherapist, outfitCol, roomNum % 2 === 0 ? 0xe8bc96 : 0xf4cfb0);
+        therapist.position.set(rx, yB1 + 0.86, bedZ - side.dir * 1.15);
+        therapist.rotation.y = side.dir < 0 ? 0 : Math.PI; // Facing directly toward the room doorway!
+        b1Group.add(therapist);
+        b1Therapists.push({ mesh: therapist, baseY: yB1 + 0.86, phase: roomNum * 1.3 });
+
         b1RoomCenters.push({
           num: roomNum,
           doorX: rx,
-          doorZ: side.doorZ - side.dir * 1.2,
-          insideX: rx + 2.4,
+          doorZ: side.doorZ - side.dir * 1.5, // Greeter stops politely right outside the doorway!
+          throughZ: side.doorZ + side.dir * 2.4, // Step straight through center of doorway into room first!
+          insideX: rx + 3.5,                  // Then walk to the SIDE of the king bed for a clear panoramic view!
           insideZ: bedZ - side.dir * 2.2,
           bedX: rx,
-          bedZ
+          bedZ,
+          faceBedYaw: Math.atan2(-3.5, side.dir * 2.2) // Angled diagonally toward the bed & seated therapist!
         });
         roomNum++;
       }
     }
 
-    // Moody Warm Amber Lights illuminating B1 (smoothly tinted & dimmed to 0 during themed lights-out!)
-    for (const [lx, lz, inten] of [[18, 0, 14], [-8, 0, 14], [-24, -14, 10], [8, -14, 10], [-8, 14, 10], [24, 14, 10]]) {
-      const pl = new THREE.PointLight(0xffa45c, inten, 30, 1.35);
-      pl.position.set(lx, yB1 + 4.4, lz);
+    // Warm bright suite lighting illuminating B1 & every VIP room clearly (smoothly tinted & dimmed to 0 during lights-out!)
+    for (const [lx, lz, inten] of [
+      [18, 0, 16], [-8, 0, 16],
+      [-24, -14, 22], [-8, -14, 18], [8, -14, 22], [24, -14, 18],
+      [-24, 14, 18], [-8, 14, 22], [8, 14, 18], [24, 14, 22]
+    ]) {
+      const pl = new THREE.PointLight(0xffb472, inten, 26, 1.25);
+      pl.position.set(lx, yB1 + 4.2, lz);
       b1Group.add(pl);
-      b1DimLights.push({ light: pl, baseIntensity: inten, baseColor: 0xffa45c });
+      b1DimLights.push({ light: pl, baseIntensity: inten, baseColor: 0xffb472 });
     }
 
     // Bespoke Signature Room Accents for the 4 Featured VIP Packages (VIP 01 / 03 / 06 / 08)!
@@ -3479,15 +3594,14 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
           // ignore
         }
       }
-      // Build smooth waypoint path from attendant's position -> main corridor -> room doorway -> inside room!
+      // Build smooth waypoint path: Greeter leads player to the OUTSIDE of the room door, then player steps inside alone!
       const startX = Math.max(-34, Math.min(34, controller.position.x - cx));
       const startZ = Math.max(-28, Math.min(28, controller.position.z - cz));
       b1Attendant.group.position.set(startX - 1.4, yB1, startZ);
       const waypoints = [
         { x: Math.min(startX, 30), z: 0 },
         { x: room.doorX, z: 0 },
-        { x: room.doorX, z: room.doorZ },
-        { x: room.insideX, z: room.insideZ }
+        { x: room.doorX, z: room.doorZ } // Greeter stops right outside the door!
       ];
       b1Escort = {
         pkgName,
@@ -3498,7 +3612,8 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
         onComplete,
         waypoints,
         wpIdx: 0,
-        phase: 'escort', // 'escort' -> 'dimming' -> 'hold' -> 'fadein'
+        enterStep: 0, // 0 = walk straight through doorway center, 1 = walk inside to side of king bed
+        phase: 'escort', // 'escort' -> 'enter' -> 'admire' -> 'dimming' -> 'hold' -> 'fadein'
         timer: 0
       };
     },
@@ -3508,7 +3623,26 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
       interiorGroup.visible = showInterior;
       b1Group.visible = showInterior && (!playerPos || playerPos.y < GROUND_Y + 3.5);
 
-      // Animate Secret B1 Guided Escort -> Lights-Out Dimming -> Respawn in 1F Grand Lobby!
+      // Animate B1 Hinged Suite Doors & Seated Therapists subtle idle motion!
+      if (b1Group.visible) {
+        const pLxB1 = playerPos ? playerPos.x - cx : 9999;
+        const pLzB1 = playerPos ? playerPos.z - cz : 9999;
+        const aLxB1 = b1Attendant.group.position.x;
+        const aLzB1 = b1Attendant.group.position.z;
+        for (const bd of b1Doors) {
+          const dP = Math.hypot(pLxB1 - bd.doorX, pLzB1 - bd.doorZ);
+          const dA = b1Escort ? Math.hypot(aLxB1 - bd.doorX, aLzB1 - bd.doorZ) : 999;
+          const shouldOpen = (dP < 3.6 && (!b1Escort || b1Escort.phase === 'escort' || b1Escort.phase === 'enter')) || dA < 2.8;
+          const targetAng = shouldOpen ? bd.openDir * Math.PI * 0.52 : 0;
+          bd.angle = THREE.MathUtils.lerp(bd.angle, targetAng, Math.min(1, dt * 5.8));
+          bd.pivot.rotation.y = bd.angle;
+        }
+        for (const th of b1Therapists) {
+          th.mesh.position.y = th.baseY + Math.sin(elapsed * 2.0 + th.phase) * 0.015;
+        }
+      }
+
+      // Animate Secret B1 Greeter Escort -> Player Enters Suite Alone -> Lights-Out Dimming -> Respawn in 1F Grand Lobby!
       if (b1Escort) {
         const es = b1Escort;
         const att = b1Attendant.group;
@@ -3520,10 +3654,13 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
           if (d < 0.35) {
             es.wpIdx++;
             if (es.wpIdx >= es.waypoints.length) {
-              es.phase = 'dimming';
-              es.timer = 0;
+              // Greeter steps politely aside outside the door & bows while player enters the room!
+              att.position.x = es.room.doorX - 1.9;
+              att.rotation.y = Math.PI * 0.5;
               b1Attendant.leftLeg.rotation.x = 0;
               b1Attendant.rightLeg.rotation.x = 0;
+              es.phase = 'enter';
+              es.timer = 0;
             }
           } else {
             const spd = 6.2;
@@ -3536,7 +3673,7 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
             b1Attendant.leftLeg.rotation.x = stride;
             b1Attendant.rightLeg.rotation.x = -stride;
 
-            // Smoothly lead the player right behind the attendant into the private VIP suite!
+            // Smoothly lead the player right behind the greeter along the corridor!
             const targetPX = cx + att.position.x - Math.sin(yaw) * 2.1;
             const targetPZ = cz + att.position.z - Math.cos(yaw) * 2.1;
             es.controller.position.x = THREE.MathUtils.lerp(es.controller.position.x, targetPX, Math.min(1, dt * 6.0));
@@ -3544,6 +3681,38 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
             es.controller.position.y = GROUND_Y + yB1;
             es.controller.yaw = yaw;
             es.controller.speed = 0;
+          }
+        } else if (es.phase === 'enter') {
+          // 2-step L-path: first walk STRAIGHT through doorway center (never hits doorframe!), then walk to side of king bed!
+          const goalX = cx + (es.enterStep === 0 ? es.room.doorX : es.room.insideX);
+          const goalZ = cz + (es.enterStep === 0 ? es.room.throughZ : es.room.insideZ);
+          const dx = goalX - es.controller.position.x;
+          const dz = goalZ - es.controller.position.z;
+          const d = Math.hypot(dx, dz);
+          if (d < 0.35) {
+            if (es.enterStep === 0) {
+              es.enterStep = 1;
+            } else {
+              es.controller.yaw = es.room.faceBedYaw;
+              es.controller.camYawOffset = 0;
+              es.phase = 'admire';
+              es.timer = 0;
+            }
+          } else {
+            const step = Math.min(d, dt * 4.6);
+            es.controller.position.x += (dx / d) * step;
+            es.controller.position.z += (dz / d) * step;
+            es.controller.position.y = GROUND_Y + yB1;
+            es.controller.yaw = Math.atan2(dx, dz);
+            es.controller.speed = 0;
+          }
+        } else if (es.phase === 'admire') {
+          // Pause 2.6s with full clear suite lighting so player sees the entire room layout & seated therapist before lights dim!
+          es.timer += dt;
+          es.controller.yaw = es.room.faceBedYaw;
+          if (es.timer >= 2.6) {
+            es.phase = 'dimming';
+            es.timer = 0;
           }
         } else if (es.phase === 'dimming') {
           es.timer += dt;
