@@ -896,7 +896,7 @@ export class VehicleController {
     const indoors = inClub || inMall || inQuShui || inWHotel;
     const dist = (inClub || inQuShui ? 4.0 : inMall || inWHotel ? 4.8 : meta.camDist) * this.camDistScale;
     const height = (inClub || inQuShui ? 2.05 : inMall || inWHotel ? 2.35 : meta.camHeight) * this.camDistScale;
-    const minCamY = inClub ? this.position.y + 0.75 : WATER_Y + 1.4;
+    const minCamY = inClub || inQuShui ? this.position.y + 0.75 : WATER_Y + 1.4;
     let camY = Math.max(minCamY, this.position.y + height + Math.sin(this.camPitch) * dist * (indoors ? 0.36 : 0.85));
     if (inClub) {
       // Prevent 3rd-person camera from clipping through floor ceilings indoors (B1..5F, except open-air 5F terrace!)
@@ -911,12 +911,14 @@ export class VehicleController {
         camY = Math.min(camY, ceilingY);
       }
     } else if (inQuShui) {
-      // Keep camera smoothly below each floor ceiling in 4F Qu Shui Lan Ting (10.4m double-height 1F, open-air 4F terrace!)
+      // Keep camera smoothly below each floor ceiling in Secret B1 & 1F–4F Qu Shui Lan Ting!
       const relY = this.position.y - GROUND_Y;
       const floorIdx =
-        relY < QUSHUI.floor1H - 1.2
-          ? 0
-          : Math.min(3, Math.max(1, Math.floor((relY - QUSHUI.floor1H + 1.0) / QUSHUI.floorH) + 1));
+        relY < -1.5
+          ? -1
+          : relY < QUSHUI.floor1H - 1.2
+            ? 0
+            : Math.min(3, Math.max(1, Math.floor((relY - QUSHUI.floor1H + 1.0) / QUSHUI.floorH) + 1));
       const onOpenTerrace = floorIdx === 3 && this.position.x - QUSHUI.cx > 18.0;
       if (!onOpenTerrace) {
         const ceilingY = GROUND_Y + getQuShuiLevelY(floorIdx + 1) - 0.65;

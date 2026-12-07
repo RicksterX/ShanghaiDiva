@@ -242,9 +242,11 @@ function animate() {
       // Auto-call elevator cab to the player's current floor when approaching the landing door!
       const relY = controller.position.y - GROUND_Y;
       const pFloor =
-        relY < QUSHUI.floor1H - 1.6
-          ? 0
-          : Math.min(3, Math.max(1, Math.floor((relY - QUSHUI.floor1H + 1.6) / QUSHUI.floorH) + 1));
+        relY < -1.8
+          ? -1
+          : relY < QUSHUI.floor1H - 1.6
+            ? 0
+            : Math.min(3, Math.max(1, Math.floor((relY - QUSHUI.floor1H + 1.6) / QUSHUI.floorH) + 1));
       if (QUSHUI_ELEVATOR.targetFloor !== pFloor) {
         qushuiLanting.goToFloor(pFloor);
       }

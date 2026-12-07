@@ -171,6 +171,22 @@ export class QuShuiAudioEngine {
         this._tone(ctx, now, bowl, 2.8, 'sine', 0.048, 2200, 0.04);
         this._tone(ctx, now, bowl * 2.005, 1.8, 'sine', 0.018, 2600, 0.05);
       }
+    } else if (floor === -1) {
+      // Secret B1 Private VIP Suites: Hushed Velvety Midnight Ambient Drone (54 BPM)
+      const pads = [
+        [110.0, 164.81, 220.0, 261.63], // Am9
+        [98.0, 146.83, 196.0, 246.94],  // G6
+        [87.31, 130.81, 174.61, 220.0], // Fmaj7
+        [82.41, 123.47, 164.81, 196.0]  // Em7
+      ];
+      if (s16 === 0) {
+        for (const f of pads[bar]) {
+          this._tone(ctx, now, f, 4.2, 'sine', 0.032, 480, 0.9);
+        }
+      }
+      if (s16 === 8) {
+        this._tone(ctx, now, [329.63, 293.66, 261.63, 246.94][bar], 2.2, 'triangle', 0.025, 920, 0.08);
+      }
     }
   }
 

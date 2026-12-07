@@ -138,7 +138,8 @@ export function setupHUD({
         { idx: 3, tag: '4F', desc: '奢华SPA · 篝火露台' },
         { idx: 2, tag: '3F', desc: '电竞潮玩 · 主题汗蒸' },
         { idx: 1, tag: '2F', desc: '环球自助 · 阶梯书吧' },
-        { idx: 0, tag: '1F', desc: '挑高大堂 · 汤泉浴场' }
+        { idx: 0, tag: '1F', desc: '挑高大堂 · 汤泉浴场' },
+        { idx: -1, tag: 'B1', desc: '隐秘尊享 · 私密套房' }
       ]
     },
     club: {
@@ -176,6 +177,46 @@ export function setupHUD({
         }
       });
       elevBtnsWrap.appendChild(btn);
+    }
+  }
+
+  const b1MenuPanel = document.getElementById('b1-menu-panel');
+  const b1MenuDismiss = document.getElementById('b1-menu-dismiss');
+  const cinemaFadeOverlay = document.getElementById('cinema-fade-overlay');
+  const cinemaFadeText = document.getElementById('cinema-fade-text');
+  let b1MenuDismissedThisVisit = false;
+
+  if (b1MenuPanel && qushuiLanting) {
+    b1MenuPanel.querySelectorAll('.b1-pkg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pkgName = btn.dataset.pkg;
+        const roomIdx = parseInt(btn.dataset.room, 10) || 0;
+        b1MenuPanel.classList.add('hidden');
+        b1MenuDismissedThisVisit = true;
+        showToast(`🕯️ 服务员已为您引路，正在前往「${pkgName}」专属套房……`);
+        qushuiLanting.startB1Experience(
+          pkgName,
+          roomIdx,
+          controller,
+          (opacity, caption) => {
+            if (cinemaFadeOverlay) {
+              cinemaFadeOverlay.style.opacity = String(opacity);
+              cinemaFadeOverlay.style.pointerEvents = opacity > 0.05 ? 'auto' : 'none';
+            }
+            if (cinemaFadeText) cinemaFadeText.textContent = caption || '';
+          },
+          (finishMsg) => {
+            b1MenuDismissedThisVisit = false;
+            showToast(finishMsg || `✨ 「${pkgName}」尊享体验已圆满结束，欢迎回到 1F 迎宾大堂！`);
+          }
+        );
+      });
+    });
+    if (b1MenuDismiss) {
+      b1MenuDismiss.addEventListener('click', () => {
+        b1MenuDismissedThisVisit = true;
+        b1MenuPanel.classList.add('hidden');
+      });
     }
   }
 
@@ -801,6 +842,23 @@ export function setupHUD({
           elevBtnsWrap?.querySelectorAll('.elev-btn').forEach((b) => {
             b.classList.toggle('active', parseInt(b.dataset.floor, 10) === st.targetFloor);
           });
+        }
+      }
+
+      if (b1MenuPanel && qushuiLanting) {
+        const inB1 =
+          controller.active &&
+          controller.mode === 'walk' &&
+          !qushuiLanting.isB1Escorting() &&
+          !isInsideQuShuiElevator(controller.position.x, controller.position.z, 0.6) &&
+          controller.position.y < -1.0 &&
+          Math.abs(controller.position.x - -222) <= 40 &&
+          Math.abs(controller.position.z - 374) <= 34;
+        if (!inB1) {
+          b1MenuDismissedThisVisit = false;
+          b1MenuPanel.classList.add('hidden');
+        } else if (!b1MenuDismissedThisVisit) {
+          b1MenuPanel.classList.remove('hidden');
         }
       }
 

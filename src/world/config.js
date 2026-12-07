@@ -294,13 +294,14 @@ export function getCoachellaZone(x, y, z) {
   return { id: 'chill', label: '科切拉音乐节 · SPECTRA 彩虹塔草坪 🌴' };
 }
 
-// Qu Shui Lan Ting (曲水兰亭 — South Bund 4-Story Grand Luxury Thermal Resort, 80m × 68m, ALL 4 Floors Double-Height 10.4m!)
+// Qu Shui Lan Ting (曲水兰亭 — South Bund Secret B1 + 4F Grand Luxury Thermal Resort, 80m × 68m!)
 export const QUSHUI = {
   cx: -222,
   cz: 374,
   halfW: 40,
   halfD: 34,
-  floor1H: 10.4, // Soaring 2-story double-height on EVERY floor (1F–4F)!
+  b1H: 6.2,      // Secret B1 Private VIP Suites underground level (y = GROUND_Y - 6.2)
+  floor1H: 10.4, // Soaring 2-story double-height on EVERY above-ground floor (1F–4F)!
   floorH: 10.4,
   floors: 4
 };
@@ -325,7 +326,8 @@ export function isInsideQuShuiElevator(x, z, margin = 0) {
 }
 
 export function getQuShuiLevelY(floorIdx) {
-  if (floorIdx <= 0) return 0;
+  if (floorIdx < 0) return -QUSHUI.b1H;
+  if (floorIdx === 0) return 0;
   return QUSHUI.floor1H + (floorIdx - 1) * QUSHUI.floorH;
 }
 
@@ -349,7 +351,7 @@ export function isInsideWalkableBuilding(x, y, z, margin = 0) {
     return true;
   }
   const qsTop = GROUND_Y + QUSHUI.floor1H + (QUSHUI.floors - 1) * QUSHUI.floorH + 2.0;
-  if (isInsideQuShui(x, z, margin) && y >= GROUND_Y - 1.0 && y <= qsTop) {
+  if (isInsideQuShui(x, z, margin) && y >= GROUND_Y - QUSHUI.b1H - 2.0 && y <= qsTop) {
     return true;
   }
   if (
@@ -366,15 +368,21 @@ export function getQuShuiZone(x, y, z) {
   if (!isInsideQuShui(x, z, 1.2)) return null;
   const relY = y - GROUND_Y;
   const maxH = QUSHUI.floor1H + (QUSHUI.floors - 1) * QUSHUI.floorH;
-  if (relY < -1.0 || relY > maxH + 4) return null;
+  if (relY < -QUSHUI.b1H - 1.8 || relY > maxH + 4) return null;
   const floor =
-    relY < QUSHUI.floor1H - 1.6
-      ? 1
-      : Math.min(4, Math.max(2, Math.floor((relY - QUSHUI.floor1H + 1.6) / QUSHUI.floorH) + 2));
+    relY < -1.8
+      ? -1
+      : relY < QUSHUI.floor1H - 1.6
+        ? 1
+        : Math.min(4, Math.max(2, Math.floor((relY - QUSHUI.floor1H + 1.6) / QUSHUI.floorH) + 2));
   const lx = x - QUSHUI.cx;
   const lz = z - QUSHUI.cz;
   if (isInsideQuShuiElevator(x, z, 0.2)) {
-    return { floor, id: 'qs_elevator', label: `曲水兰亭 · 奢华直达电梯 (${floor}F)` };
+    const fTag = floor === -1 ? 'B1' : `${floor}F`;
+    return { floor, id: 'qs_elevator', label: `曲水兰亭 · 奢华直达电梯 (${fTag})` };
+  }
+  if (floor === -1) {
+    return { floor: -1, id: 'qs_b1', label: '曲水兰亭 · 隐秘 B1 私密尊享套房' };
   }
   if (floor === 1) {
     if (lx > 20) return { floor: 1, id: 'qs_lobby', label: '曲水兰亭 · 1F 挑高迎宾大堂 & 换鞋区' };
@@ -428,7 +436,7 @@ export function getQuShuiFloorHeight(x, z, currentY = GROUND_Y) {
   const inCutA = lz >= -32.2 && lz <= -28.9 && lx >= -11.2 && lx <= 16.0;
   const inCutB = lz >= -28.7 && lz <= -25.4 && lx >= -12.0 && lx <= 15.2;
 
-  for (let f = 0; f < QUSHUI.floors; f++) {
+  for (let f = -1; f < QUSHUI.floors; f++) {
     if ((f === 1 || f === 3) && inCutA) continue;
     if (f === 2 && inCutB) continue;
     candidates.push(GROUND_Y + getQuShuiLevelY(f));
@@ -444,7 +452,7 @@ export function getQuShuiFloorHeight(x, z, currentY = GROUND_Y) {
     candidates.push(GROUND_Y + getQuShuiLevelY(1) + tB * QUSHUI.floorH);
   }
 
-  let bestY = GROUND_Y;
+  let bestY = currentY < GROUND_Y - 1.8 ? GROUND_Y - QUSHUI.b1H : GROUND_Y;
   let found = false;
   for (let i = 0; i < candidates.length; i++) {
     const cy = candidates[i];

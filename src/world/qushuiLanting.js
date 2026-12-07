@@ -1319,30 +1319,34 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
   const elHW = QUSHUI_ELEVATOR.halfW; // 1.9m (3.8m wide cab!)
   const elHD = QUSHUI_ELEVATOR.halfD; // 1.9m
 
-  // 3 Enclosed Glass-and-Bronze Shaft Walls (North, West, East) rising full 26.6m!
-  addWall(root, elX, 0, elZ - elHD - 0.15, elHW * 2 + 0.4, totalH, 0.28, glassMat, true);
-  addWall(root, elX - elHW - 0.15, 0, elZ, 0.28, totalH, elHD * 2 + 0.3, glassMat, true);
-  addWall(root, elX + elHW + 0.15, 0, elZ, 0.28, totalH, elHD * 2 + 0.3, glassMat, true);
+  const b1H = QUSHUI.b1H; // 6.2m Secret B1 Private VIP Suites underground level!
+  const elShaftH = totalH + b1H;
 
-  // 4 Vertical Champagne-Gold Corner Steel Columns framing the elevator shaft
+  // 3 Enclosed Glass-and-Bronze Shaft Walls (North, West, East) spanning Secret B1 through 4F!
+  addWall(root, elX, -b1H, elZ - elHD - 0.15, elHW * 2 + 0.4, elShaftH, 0.28, glassMat, true);
+  addWall(root, elX - elHW - 0.15, -b1H, elZ, 0.28, elShaftH, elHD * 2 + 0.3, glassMat, true);
+  addWall(root, elX + elHW + 0.15, -b1H, elZ, 0.28, elShaftH, elHD * 2 + 0.3, glassMat, true);
+
+  // 4 Vertical Champagne-Gold Corner Steel Columns framing the elevator shaft (B1..4F)
   for (const cxOff of [-elHW - 0.14, elHW + 0.14]) {
     for (const czOff of [-elHD - 0.14, elHD + 0.14]) {
-      const col = new THREE.Mesh(new THREE.BoxGeometry(0.24, totalH, 0.24), bronzeGoldMat);
-      col.position.set(elX + cxOff, totalH * 0.5, elZ + czOff);
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.24, elShaftH, 0.24), bronzeGoldMat);
+      col.position.set(elX + cxOff, -b1H + elShaftH * 0.5, elZ + czOff);
       root.add(col);
     }
   }
 
-  // South-Facing Elevator Landing Portals on ALL 4 Floors (open 3.2m walk-in doorway + header sign!)
-  for (let f = 0; f < floors; f++) {
+  // South-Facing Elevator Landing Portals on Secret B1 & ALL 4 Floors (open 3.2m walk-in doorway + header sign!)
+  for (let f = -1; f < floors; f++) {
     const fy = getQuShuiLevelY(f);
-    const fHeight = f === 0 ? floor1H : floorH;
+    const fHeight = f === -1 ? b1H : f === 0 ? floor1H : floorH;
     const dH = 3.15;
     // Spandrel wall above doorway up to next floor
     addWall(root, elX, fy + dH, elZ + elHD + 0.12, elHW * 2 + 0.4, fHeight - dH, 0.24, darkSlateMat, false);
     const topTrim = new THREE.Mesh(new THREE.BoxGeometry(elHW * 2 + 0.4, 0.14, 0.3), warmGlowMat);
     topTrim.position.set(elX, fy + dH + 0.06, elZ + elHD + 0.14);
     interiorGroup.add(topTrim);
+    const fLabel = f === -1 ? 'B1 隐秘尊享层' : `${f + 1}F`;
     addSign(
       interiorGroup,
       elX,
@@ -1351,8 +1355,8 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
       3.8,
       0.95,
       0,
-      `奢华直达电梯 · ${f + 1}F`,
-      '步入轿厢自由选择 1F–4F'
+      `奢华直达电梯 · ${fLabel}`,
+      '步入轿厢自由选择 B1–4F'
     );
   }
 
@@ -3201,12 +3205,249 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
     for (const [tx, tz, sc, st] of trees4F) addPottedTree(tx, y4, tz, sc, st);
   }
 
+  // =========================================================================
+  // 7. SECRET B1 FLOOR (y = -6.2) — 隐秘私密尊享层 (8 间独立可步入双人大床套房 + 专人引路!)
+  // =========================================================================
+  const b1Group = new THREE.Group();
+  root.add(b1Group);
+  const yB1 = getQuShuiLevelY(-1); // -6.2m
+  const b1RoomCenters = [];
+  const b1DimLights = [];
+  const b1LampMats = [];
+
+  {
+    const b1FloorMat = new THREE.MeshStandardMaterial({ color: 0x161217, roughness: 0.32, metalness: 0.22 });
+    const b1WallMat = new THREE.MeshStandardMaterial({ color: 0x24171c, roughness: 0.62, metalness: 0.12 });
+    const b1CarpetMat = new THREE.MeshStandardMaterial({ color: 0x4c1624, roughness: 0.92 });
+    const b1VelvetMat = new THREE.MeshStandardMaterial({ color: 0x6b182c, roughness: 0.78 });
+    const b1DuvetMat = new THREE.MeshStandardMaterial({ color: 0xf6f0e6, roughness: 0.75 });
+    const b1GoldThrowMat = new THREE.MeshStandardMaterial({ color: 0xc99648, roughness: 0.68 });
+    const b1LampMat = new THREE.MeshStandardMaterial({
+      color: 0xffd28a,
+      emissive: 0xff9e40,
+      emissiveIntensity: 1.15,
+      roughness: 0.3
+    });
+    b1LampMats.push(b1LampMat);
+
+    // Full B1 Floor Slab, Solid Ceiling & Perimeter Walls
+    const b1Floor = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2, 0.3, halfD * 2), b1FloorMat);
+    b1Floor.position.set(0, yB1 - 0.15, 0);
+    const b1Ceil = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2, 0.25, halfD * 2), darkSlateMat);
+    b1Ceil.position.set(0, yB1 + b1H - 0.12, 0);
+    b1Group.add(b1Floor, b1Ceil);
+
+    addWall(b1Group, 0, yB1, -halfD + 0.3, halfW * 2, b1H, 0.6, b1WallMat, true);
+    addWall(b1Group, 0, yB1, halfD - 0.3, halfW * 2, b1H, 0.6, b1WallMat, true);
+    addWall(b1Group, -halfW + 0.3, yB1, 0, 0.6, b1H, halfD * 2, b1WallMat, true);
+    addWall(b1Group, halfW - 0.3, yB1, 0, 0.6, b1H, halfD * 2, b1WallMat, true);
+
+    // Plush Deep-Burgundy Central Corridor Carpet + Elevator Arrival Runner
+    const mainHallCarpet = new THREE.Mesh(new THREE.BoxGeometry(68, 0.04, 8.8), b1CarpetMat);
+    mainHallCarpet.position.set(-2, yB1 + 0.02, 0);
+    const elevRunner = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.04, 24.0), b1CarpetMat);
+    elevRunner.position.set(34.5, yB1 + 0.02, -10.0);
+    b1Group.add(mainHallCarpet, elevRunner);
+
+    addSign(
+      b1Group,
+      26.0,
+      yB1 + 3.4,
+      -10.0,
+      6.8,
+      1.35,
+      Math.PI * 0.5,
+      '曲水兰亭 · 隐秘 B1 尊享层',
+      'VIP PRIVATE SUITES · 专人引路尊享体验',
+      '#1a0b12',
+      '#ffe5a8',
+      '#d94a68'
+    );
+
+    // 8 Private Walkable Suite Rooms (4 North at lz = -13.5, 4 South at lz = +13.5, lx = -24, -8, +8, +24)
+    const roomXList = [-24, -8, 8, 24];
+    const roomSides = [
+      { dir: -1, zCenter: -14.0, doorZ: -7.2 }, // North Row (VIP 01–04)
+      { dir: 1, zCenter: 14.0, doorZ: 7.2 }     // South Row (VIP 05–08)
+    ];
+
+    let roomNum = 1;
+    for (const side of roomSides) {
+      for (const rx of roomXList) {
+        const roomW = 14.5;
+        const roomD = 13.4;
+        const doorW = 3.0;
+        const doorH = 3.1;
+        const halfSideW = (roomW - doorW) * 0.5;
+
+        // Corridor-facing front wall with wide 3.0m open walkable doorway!
+        addWall(b1Group, rx - doorW * 0.5 - halfSideW * 0.5, yB1, side.doorZ, halfSideW, b1H, 0.34, b1WallMat, true);
+        addWall(b1Group, rx + doorW * 0.5 + halfSideW * 0.5, yB1, side.doorZ, halfSideW, b1H, 0.34, b1WallMat, true);
+        addWall(b1Group, rx, yB1 + doorH, side.doorZ, doorW + 0.2, b1H - doorH, 0.36, b1WallMat, false);
+
+        // Side & back partition walls enclosing each independent room
+        addWall(b1Group, rx - roomW * 0.5, yB1, side.zCenter, 0.3, b1H, roomD, b1WallMat, true);
+        addWall(b1Group, rx + roomW * 0.5, yB1, side.zCenter, 0.3, b1H, roomD, b1WallMat, true);
+        addWall(b1Group, rx, yB1, side.zCenter + side.dir * (roomD * 0.5), roomW, b1H, 0.3, b1WallMat, true);
+
+        // Glowing gold doorway arch trim & room number plaque (VIP 01..VIP 08)
+        const dTrim = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.3, 0.14, 0.44), bronzeGoldMat);
+        dTrim.position.set(rx, yB1 + doorH + 0.06, side.doorZ);
+        b1Group.add(dTrim);
+        addSign(
+          b1Group,
+          rx,
+          yB1 + doorH + 0.85,
+          side.doorZ - side.dir * 0.26,
+          3.4,
+          0.82,
+          side.dir < 0 ? 0 : Math.PI,
+          `VIP 0${roomNum} · 私密套房`,
+          'PRIVATE KING SUITE',
+          '#1b0c13',
+          '#ffe4a4',
+          '#e09f52'
+        );
+
+        // Inside each room: Plush Rug + Luxurious King-Size Double Bed (双人大床!) + Twin Bedside Lamps!
+        const bedZ = side.zCenter + side.dir * 2.6;
+        const rRug = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.04, 6.2), b1CarpetMat);
+        rRug.position.set(rx, yB1 + 0.02, bedZ - side.dir * 0.6);
+
+        // King-size upholstered bed frame & velvet headboard
+        const bedBase = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.56, 3.0), darkWoodMat);
+        bedBase.position.set(rx, yB1 + 0.28, bedZ);
+        const mattress = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.38, 2.85), b1DuvetMat);
+        mattress.position.set(rx, yB1 + 0.68, bedZ);
+        const throwBlanket = new THREE.Mesh(new THREE.BoxGeometry(3.04, 0.14, 1.05), b1GoldThrowMat);
+        throwBlanket.position.set(rx, yB1 + 0.85, bedZ - side.dir * 0.72);
+        const headboard = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.95, 0.26), b1VelvetMat);
+        headboard.position.set(rx, yB1 + 1.0, bedZ + side.dir * 1.48);
+        b1Group.add(rRug, bedBase, mattress, throwBlanket, headboard);
+
+        // 4 Plump Pillows on the King Bed
+        for (const px of [-0.78, 0.78]) {
+          const pil = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.26, 0.56), b1DuvetMat);
+          pil.position.set(rx + px, yB1 + 0.96, bedZ + side.dir * 1.02);
+          b1Group.add(pil);
+        }
+
+        // Twin Bedside Tables & Warm Amber Table Lamps
+        for (const sx of [-2.15, 2.15]) {
+          const nTbl = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.62, 0.65), darkWoodMat);
+          nTbl.position.set(rx + sx, yB1 + 0.31, bedZ + side.dir * 1.12);
+          const nShade = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.34, 10), b1LampMat);
+          nShade.position.set(rx + sx, yB1 + 0.88, bedZ + side.dir * 1.12);
+          b1Group.add(nTbl, nShade);
+        }
+
+        b1RoomCenters.push({
+          num: roomNum,
+          doorX: rx,
+          doorZ: side.doorZ - side.dir * 1.2,
+          insideX: rx + 2.4,
+          insideZ: bedZ - side.dir * 2.2,
+          bedX: rx,
+          bedZ
+        });
+        roomNum++;
+      }
+    }
+
+    // Moody Warm Amber Lights illuminating B1 (smoothly tinted & dimmed to 0 during themed lights-out!)
+    for (const [lx, lz, inten] of [[18, 0, 14], [-8, 0, 14], [-24, -14, 10], [8, -14, 10], [-8, 14, 10], [24, 14, 10]]) {
+      const pl = new THREE.PointLight(0xffa45c, inten, 30, 1.35);
+      pl.position.set(lx, yB1 + 4.4, lz);
+      b1Group.add(pl);
+      b1DimLights.push({ light: pl, baseIntensity: inten, baseColor: 0xffa45c });
+    }
+
+    // Bespoke Signature Room Accents for the 4 Featured VIP Packages (VIP 01 / 03 / 06 / 08)!
+    // 1) VIP 01 (金枪入库): Sculptural glowing molten-gold halo ring above the king bed
+    const v1Halo = new THREE.Mesh(
+      new THREE.TorusGeometry(1.45, 0.08, 8, 28),
+      new THREE.MeshStandardMaterial({ color: 0xffc857, emissive: 0xffaa22, emissiveIntensity: 1.2 })
+    );
+    v1Halo.position.set(-24, yB1 + 3.1, -18.0);
+    b1Group.add(v1Halo);
+
+    // 2) VIP 03 (湿云漫谷): Floating translucent aromatic mist clouds hovering softly over the suite
+    const v3MistMat = new THREE.MeshBasicMaterial({ color: 0xb8f0ff, transparent: true, opacity: 0.22, depthWrite: false });
+    for (let m = 0; m < 6; m++) {
+      const mist = new THREE.Mesh(new THREE.SphereGeometry(1.1 + (m % 2) * 0.4, 8, 8), v3MistMat);
+      mist.scale.set(1.5, 0.45, 1.5);
+      mist.position.set(8 + ((m % 3) - 1) * 2.4, yB1 + 0.55 + (m % 2) * 0.65, -13.5 + (m < 3 ? -1.8 : 1.4));
+      b1Group.add(mist);
+    }
+
+    // 3) VIP 06 (极乐深渊): Deep hypnotic violet-rose neon portal ring behind the king bed
+    const v6Ring = new THREE.Mesh(
+      new THREE.TorusGeometry(1.6, 0.09, 8, 32),
+      new THREE.MeshStandardMaterial({ color: 0xd946ef, emissive: 0xb026ff, emissiveIntensity: 1.3 })
+    );
+    v6Ring.position.set(-8, yB1 + 3.0, 18.0);
+    b1Group.add(v6Ring);
+
+    // 4) VIP 08 (春水东流): Jade-emerald glowing water-ripple art panel behind the king bed
+    const v8Jade = new THREE.Mesh(
+      new THREE.BoxGeometry(3.8, 1.8, 0.12),
+      new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 0.85, roughness: 0.2 })
+    );
+    v8Jade.position.set(24, yB1 + 3.0, 18.0);
+    b1Group.add(v8Jade);
+  }
+
+  // Differentiated Sensory Theme Configs for all 4 B1 VIP Packages!
+  const B1_PACKAGE_THEMES = {
+    '金枪入库': {
+      roomIdx: 0,
+      lightColor: 0xffaa22,
+      voiceLine: '贵宾请随我来，VIP零一鎏金尊享房已为您恒温备好，祝您今晚精力满满！',
+      dimCaption: '✨ 鎏金暖意漫溢，浑身经络舒展……',
+      holdCaption: '🔥 「金枪入库」尊享疗愈完成，元气满满！',
+      finishToast: '🔥 体验完「金枪入库」，顿觉神采奕奕、步履生风！'
+    },
+    '湿云漫谷': {
+      roomIdx: 2,
+      lightColor: 0x56d8ff,
+      voiceLine: '贵宾这边请，VIP零三雾境房的檀香与温润水雾已经铺满山谷啦。',
+      dimCaption: '🌫️ 温润芳疗水雾轻拂，如入云端幽谷……',
+      holdCaption: '💧 「湿云漫谷」柔润滋养圆满结束。',
+      finishToast: '💧 体验完「湿云漫谷」，周身萦绕着淡雅檀香与松弛感！'
+    },
+    '极乐深渊': {
+      roomIdx: 5,
+      lightColor: 0xc038ff,
+      voiceLine: '欢迎来到最隐秘的VIP零六，这一刻时间静止，请尽情沉醉在极乐深渊吧。',
+      dimCaption: '🌌 魅紫光影呼吸流转，意识沉入静谧深渊……',
+      holdCaption: '🔮 「极乐深渊」深度沉浸秘境体验完成。',
+      finishToast: '🔮 体验完「极乐深渊」，仿佛做了一场如梦似幻的深眠！'
+    },
+    '春水东流': {
+      roomIdx: 7,
+      lightColor: 0x38d898,
+      voiceLine: '贵宾请入VIP零八，清泉雅乐已起，今夜一江春水为您东流。',
+      dimCaption: '🌿 清风拂面，碧水微澜，身心随春水自在东流……',
+      holdCaption: '🍃 「春水东流」兰亭雅韵疗愈圆满结束。',
+      finishToast: '🍃 体验完「春水东流」，心境澄明如江南春水！'
+    }
+  };
+
+  // Dedicated B1 VIP Escort Attendant waiting outside the B1 elevator corridor!
+  const b1Attendant = createSpaAttendant(true, 0xf2cba6);
+  const b1AttendantHome = { x: 32.0, z: -12.5 };
+  b1Attendant.group.position.set(b1AttendantHome.x, yB1, b1AttendantHome.z);
+  b1Attendant.group.rotation.y = 0;
+  b1Group.add(b1Attendant.group);
+
+  let b1Escort = null;
+
   scene.add(root);
 
   return {
     group: root,
     goToFloor(floorIdx) {
-      const clamped = Math.max(0, Math.min(floors - 1, floorIdx));
+      const clamped = Math.max(-1, Math.min(floors - 1, floorIdx));
       QUSHUI_ELEVATOR.targetFloor = clamped;
       elevTargetY = getQuShuiLevelY(clamped);
     },
@@ -3218,10 +3459,132 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
         moving
       };
     },
+    isB1Escorting() {
+      return Boolean(b1Escort);
+    },
+    startB1Experience(pkgName, roomIdx, controller, onFadeUpdate, onComplete) {
+      const theme = B1_PACKAGE_THEMES[pkgName] || B1_PACKAGE_THEMES['金枪入库'];
+      const room = b1RoomCenters[theme.roomIdx ?? roomIdx] || b1RoomCenters[0];
+      // Immediately tint B1 ambient lighting to the chosen package's signature mood & play custom concierge greeting!
+      for (const dl of b1DimLights) dl.light.color.setHex(theme.lightColor);
+      if (soundEngine?.enabled && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(theme.voiceLine);
+          u.lang = 'zh-CN';
+          u.rate = 1.02;
+          u.pitch = 1.06;
+          window.speechSynthesis.speak(u);
+        } catch {
+          // ignore
+        }
+      }
+      // Build smooth waypoint path from attendant's position -> main corridor -> room doorway -> inside room!
+      const startX = Math.max(-34, Math.min(34, controller.position.x - cx));
+      const startZ = Math.max(-28, Math.min(28, controller.position.z - cz));
+      b1Attendant.group.position.set(startX - 1.4, yB1, startZ);
+      const waypoints = [
+        { x: Math.min(startX, 30), z: 0 },
+        { x: room.doorX, z: 0 },
+        { x: room.doorX, z: room.doorZ },
+        { x: room.insideX, z: room.insideZ }
+      ];
+      b1Escort = {
+        pkgName,
+        theme,
+        room,
+        controller,
+        onFadeUpdate,
+        onComplete,
+        waypoints,
+        wpIdx: 0,
+        phase: 'escort', // 'escort' -> 'dimming' -> 'hold' -> 'fadein'
+        timer: 0
+      };
+    },
     update(dt, elapsed, nightFactor, playerPos = null) {
       const dist = playerPos ? Math.hypot(playerPos.x - cx, playerPos.z - cz) : 0;
       const showInterior = dist < 135;
       interiorGroup.visible = showInterior;
+      b1Group.visible = showInterior && (!playerPos || playerPos.y < GROUND_Y + 3.5);
+
+      // Animate Secret B1 Guided Escort -> Lights-Out Dimming -> Respawn in 1F Grand Lobby!
+      if (b1Escort) {
+        const es = b1Escort;
+        const att = b1Attendant.group;
+        if (es.phase === 'escort') {
+          const wp = es.waypoints[es.wpIdx];
+          const dx = wp.x - att.position.x;
+          const dz = wp.z - att.position.z;
+          const d = Math.hypot(dx, dz);
+          if (d < 0.35) {
+            es.wpIdx++;
+            if (es.wpIdx >= es.waypoints.length) {
+              es.phase = 'dimming';
+              es.timer = 0;
+              b1Attendant.leftLeg.rotation.x = 0;
+              b1Attendant.rightLeg.rotation.x = 0;
+            }
+          } else {
+            const spd = 6.2;
+            const step = Math.min(d, dt * spd);
+            att.position.x += (dx / d) * step;
+            att.position.z += (dz / d) * step;
+            const yaw = Math.atan2(dx, dz);
+            att.rotation.y = yaw;
+            const stride = Math.sin(elapsed * 8.5) * 0.45;
+            b1Attendant.leftLeg.rotation.x = stride;
+            b1Attendant.rightLeg.rotation.x = -stride;
+
+            // Smoothly lead the player right behind the attendant into the private VIP suite!
+            const targetPX = cx + att.position.x - Math.sin(yaw) * 2.1;
+            const targetPZ = cz + att.position.z - Math.cos(yaw) * 2.1;
+            es.controller.position.x = THREE.MathUtils.lerp(es.controller.position.x, targetPX, Math.min(1, dt * 6.0));
+            es.controller.position.z = THREE.MathUtils.lerp(es.controller.position.z, targetPZ, Math.min(1, dt * 6.0));
+            es.controller.position.y = GROUND_Y + yB1;
+            es.controller.yaw = yaw;
+            es.controller.speed = 0;
+          }
+        } else if (es.phase === 'dimming') {
+          es.timer += dt;
+          const t = Math.min(1, es.timer / 2.8);
+          // Gradually dim all B1 suite lights & bedside lamps to total darkness with subtle thematic pulse!
+          const pulse = es.pkgName === '极乐深渊' ? 0.85 + Math.sin(es.timer * 5.0) * 0.15 : 1.0;
+          const lightFactor = Math.max(0, (1 - t * 1.15) * pulse);
+          for (const dl of b1DimLights) dl.light.intensity = dl.baseIntensity * lightFactor;
+          for (const lm of b1LampMats) lm.emissiveIntensity = 1.15 * lightFactor;
+          es.onFadeUpdate?.(t, t > 0.3 ? es.theme.dimCaption : '');
+          if (t >= 1) {
+            es.phase = 'hold';
+            es.timer = 0;
+          }
+        } else if (es.phase === 'hold') {
+          es.timer += dt;
+          es.onFadeUpdate?.(1, es.theme.holdCaption);
+          if (es.timer >= 1.65) {
+            // Respawn player cleanly back in the 1F Grand Lobby & restore B1 warm ambient lights!
+            for (const dl of b1DimLights) {
+              dl.light.intensity = dl.baseIntensity;
+              dl.light.color.setHex(dl.baseColor);
+            }
+            for (const lm of b1LampMats) lm.emissiveIntensity = 1.15;
+            b1Attendant.group.position.set(b1AttendantHome.x, yB1, b1AttendantHome.z);
+            es.controller.teleport(cx + 30.0, GROUND_Y, cz, Math.PI * 0.5, 'walk');
+            es.phase = 'fadein';
+            es.timer = 0;
+          }
+        } else if (es.phase === 'fadein') {
+          es.timer += dt;
+          const t = Math.max(0, 1 - es.timer / 1.1);
+          es.onFadeUpdate?.(t, '');
+          if (t <= 0) {
+            const done = es.onComplete;
+            const finishMsg = es.theme.finishToast;
+            b1Escort = null;
+            done?.(finishMsg);
+          }
+        }
+      }
 
       // Smooth 4-Floor Elevator Motion & Automatic Sliding Doors!
       const dyElev = elevTargetY - QUSHUI_ELEVATOR.currentY;
