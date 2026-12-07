@@ -70,7 +70,18 @@ export function setupHUD({
   const busStatusEl = document.getElementById('bus-status');
   const busStopsGrid = document.getElementById('bus-stops-grid');
   const busDisembarkBtn = document.getElementById('bus-disembark-btn');
+  const busCollapseBtn = document.getElementById('bus-collapse-btn');
+  const mobileTouchControls = document.getElementById('mobile-touch-controls');
   let nearbyBusStop = null;
+  let busPanelCompact = false;
+
+  if (busCollapseBtn) {
+    busCollapseBtn.addEventListener('click', () => {
+      busPanelCompact = !busPanelCompact;
+      busPanel?.classList.toggle('compact', busPanelCompact);
+      busCollapseBtn.textContent = busPanelCompact ? '换站 ▴' : '收起 ▾';
+    });
+  }
 
   if (sightseeingBus && busStopsGrid) {
     for (const stop of sightseeingBus.stops) {
@@ -96,6 +107,10 @@ export function setupHUD({
             }
           );
         }
+        // Auto-collapse into a sleek bottom panoramic bar while riding so the view stays 100% clear!
+        busPanelCompact = true;
+        busPanel?.classList.add('compact');
+        if (busCollapseBtn) busCollapseBtn.textContent = '换站 ▴';
         showToast(`🚌 已登上敞篷观光巴士顶层，正在前往：${stop.name}站（可拖动360°观景）`);
       });
       busStopsGrid.appendChild(btn);
@@ -104,6 +119,8 @@ export function setupHUD({
       busDisembarkBtn.addEventListener('click', () => {
         const dropPos = sightseeingBus.disembark();
         controller.stopBusRide(dropPos);
+        busPanelCompact = false;
+        busPanel?.classList.remove('compact');
         showToast('🚶 已下车，祝你游览愉快！');
       });
     }
@@ -733,14 +750,25 @@ export function setupHUD({
         nearbyBusStop = isRiding ? null : sightseeingBus.getNearbyStop(controller.position);
         const showBusPanel = controller.active && (isRiding || Boolean(nearbyBusStop));
         busPanel.classList.toggle('hidden', !showBusPanel);
+        if (!isRiding && busPanelCompact) {
+          busPanelCompact = false;
+          busPanel.classList.remove('compact');
+        }
+        if (mobileTouchControls) {
+          mobileTouchControls.style.visibility = isRiding ? 'hidden' : '';
+        }
         if (showBusPanel) {
           const rs = sightseeingBus.getRideState();
+          if (busCollapseBtn) {
+            busCollapseBtn.classList.toggle('hidden', !isRiding);
+            busCollapseBtn.textContent = busPanelCompact ? '换站 ▴' : '收起 ▾';
+          }
           if (busStatusEl) {
             if (isRiding && rs.targetStop) {
               busStatusEl.textContent =
                 rs.remainingMeters > 5
-                  ? `敞篷顶层观光中 → ${rs.targetStop.name}（剩余 ${rs.remainingMeters}m）`
-                  : `已停靠：${rs.targetStop.name}站 · 可下车或选下一站`;
+                  ? `敞篷观光 → ${rs.targetStop.name}（${rs.remainingMeters}m）`
+                  : `已停靠：${rs.targetStop.name}站 · 可下车或换站`;
             } else if (nearbyBusStop) {
               busStatusEl.textContent = `当前站台：${nearbyBusStop.name}站 · 选择目的地立即上车`;
             }

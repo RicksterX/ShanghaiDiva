@@ -1118,6 +1118,81 @@ kbd {
   gap: 9px;
 }
 
+.bus-header-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.bus-collapse-btn {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 209, 102, 0.45);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffd166;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bus-collapse-btn.hidden {
+  display: none;
+}
+
+/* Compact panoramic riding bar — keeps 95% of the 3D view completely unobstructed! */
+.bus-panel.compact {
+  top: auto;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92vw, 356px);
+  padding: 9px 12px;
+  gap: 8px;
+  border-radius: 16px;
+}
+
+.bus-panel.compact .bus-stops-grid {
+  display: none;
+}
+
+.bus-panel.compact .bus-title {
+  display: none;
+}
+
+.bus-panel.compact .bus-icon {
+  font-size: 18px;
+}
+
+.bus-panel.compact .bus-status {
+  margin-top: 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff3da;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bus-panel.compact .bus-disembark-btn {
+  padding: 6px 10px;
+  font-size: 11px;
+}
+
+@media (max-width: 860px) {
+  .bus-panel:not(.compact) {
+    top: auto;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(92vw, 340px);
+    padding: 11px 12px;
+    backdrop-filter: none;
+    background: rgba(24, 12, 18, 0.94);
+  }
+}
+
 .bus-icon {
   font-size: 22px;
   line-height: 1;
