@@ -19,11 +19,22 @@ import { buildCityTraffic } from './world/traffic.js';
 import { buildAtmosphere } from './world/atmosphere.js';
 import { buildGiantDiva } from './world/giantDiva.js';
 import { buildPedestrians } from './world/pedestrians.js';
-import { CLUB_GEMINI, getClubGeminiZone, DAIMARU, isInsideDaimaru } from './world/config.js';
+import {
+  GROUND_Y,
+  CLUB_GEMINI,
+  getClubGeminiZone,
+  DAIMARU,
+  isInsideDaimaru,
+  QUSHUI,
+  QUSHUI_ELEVATOR,
+  isInsideQuShuiElevator,
+  getQuShuiZone
+} from './world/config.js';
 import { VehicleController } from './vehicles/vehicleController.js';
 import { SoundEngine } from './audio/soundEngine.js';
 import { ClubAudioEngine } from './audio/clubAudio.js';
 import { DaimaruAudioEngine } from './audio/daimaruAudio.js';
+import { QuShuiAudioEngine } from './audio/qushuiAudio.js';
 import { DivaSongEngine } from './audio/divaSong.js';
 import { setupHUD } from './ui/hud.js';
 
@@ -77,20 +88,21 @@ const clubGemini = buildClubGemini(scene);
 const legendCruise = buildLegendCruiseShip(scene);
 const daimaruMall = buildDaimaruMall(scene);
 const wHotel = buildWHotel(scene);
-const qushuiLanting = buildQuShuiLanTing(scene);
 const buildings = buildCityBuildings(scene);
 const traffic = buildCityTraffic(scene);
 const giantDiva = buildGiantDiva(scene);
 
-// 5. Soundscape, Club Gemini Floor Audio, Diva Song Synthesizer, Hongqiao Airport, Street Pedestrians, Multi-Vehicle Controller & HUD
+// 5. Soundscape, Club Gemini Floor Audio, Diva Song Synthesizer, Hongqiao Airport, Qu Shui Lan Ting, Street Pedestrians, Multi-Vehicle Controller & HUD
 const soundEngine = new SoundEngine();
+const qushuiLanting = buildQuShuiLanTing(scene, soundEngine);
 const hongqiaoAirport = buildHongqiaoAirport(scene, soundEngine);
 const clubAudio = new ClubAudioEngine(soundEngine);
 const daimaruAudio = new DaimaruAudioEngine(soundEngine);
+const qushuiAudio = new QuShuiAudioEngine(soundEngine);
 const divaSong = new DivaSongEngine();
 const pedestrians = buildPedestrians(scene, soundEngine);
 const controller = new VehicleController(scene, camera, renderer.domElement, soundEngine);
-const hud = setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaSong, pedestrians });
+const hud = setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaSong, pedestrians, qushuiLanting });
 
 // Handle window resize smoothly
 window.addEventListener('resize', () => {
@@ -171,20 +183,41 @@ function animate() {
   // Update Legend of the Seas Mega Cruise Ship (night lighting & boarding/disembarking tourists!)
   legendCruise.update(dt, elapsed, nightFactor, controller.position);
 
+  // Update Qu Shui Lan Ting (South Bund 4F Luxury Thermal Resort + Walkable Interactive Elevator + 4-Floor Music!)
+  qushuiLanting.update(dt, elapsed, nightFactor, controller.position);
+  const qsZone = getQuShuiZone(controller.position.x, controller.position.y, controller.position.z);
+
   // Update Shanghai New World Daimaru Mall (6F spiral atrium, walkable 1F shoppers & elegant chamber-piano lounge music!)
   daimaruMall.update(dt, elapsed, nightFactor, controller.position);
-  const inDaimaru = isInsideDaimaru(controller.position.x, controller.position.y, controller.position.z);
+  const inDaimaru =
+    isInsideDaimaru(controller.position.x, controller.position.z, 0.5) &&
+    controller.position.y <= GROUND_Y + DAIMARU.floor1H + 1.5;
   const distToDaimaruEntrance = Math.hypot(
     controller.position.x - DAIMARU.cx,
     controller.position.z - (DAIMARU.cz + DAIMARU.halfD)
   );
-  daimaruAudio.update(dt, inDaimaru, distToDaimaruEntrance, giantDiva.isActive());
+  daimaruAudio.update(dt, inDaimaru, distToDaimaruEntrance, giantDiva.isActive() || Boolean(qsZone) || Boolean(clubZone));
 
   // Update W Shanghai - The Bund (North Bund landmark, rooftop helipad lights & windsock!)
   wHotel.update(dt, elapsed, nightFactor);
 
-  // Update Qu Shui Lan Ting (South Bund 4F Luxury Thermal Resort — auto-culls interior when distant!)
-  qushuiLanting.update(dt, elapsed, nightFactor, controller.position);
+  qushuiAudio.update(dt, qsZone?.floor ?? null, giantDiva.isActive());
+  if (controller.active && controller.mode === 'walk') {
+    if (isInsideQuShuiElevator(controller.position.x, controller.position.z, 0.2)) {
+      controller.position.y = GROUND_Y + QUSHUI_ELEVATOR.currentY;
+      controller.vy = 0;
+    } else if (isInsideQuShuiElevator(controller.position.x, controller.position.z, 2.4)) {
+      // Auto-call elevator cab to the player's current floor when approaching the landing door!
+      const relY = controller.position.y - GROUND_Y;
+      const pFloor =
+        relY < QUSHUI.floor1H - 1.6
+          ? 0
+          : Math.min(3, Math.max(1, Math.floor((relY - QUSHUI.floor1H + 1.6) / QUSHUI.floorH) + 1));
+      if (QUSHUI_ELEVATOR.targetFloor !== pFloor) {
+        qushuiLanting.goToFloor(pFloor);
+      }
+    }
+  }
 
   // Update Shanghai street pedestrians (proximity Chinese speech & vehicle knockdown physics)
   pedestrians.update(dt, elapsed, {

@@ -10,6 +10,7 @@ import {
   isInsideClubGemini,
   isInsideDaimaru,
   isInsideQuShui,
+  isInsideWalkableBuilding,
   getRiverBanks,
   isOverWater,
   getSupportHeight,
@@ -357,6 +358,10 @@ export class VehicleController {
 
   setVehicle(newMode, silent = false) {
     if (!this.models[newMode]) return;
+    // Inside walkable buildings, player must stay in Walk mode!
+    if (newMode !== 'walk' && isInsideWalkableBuilding(this.position.x, this.position.y, this.position.z, 0.2)) {
+      newMode = 'walk';
+    }
     if (newMode !== 'heli' && this.divaOrbitTarget) {
       this.stopDivaOrbit();
     }
@@ -667,6 +672,11 @@ export class VehicleController {
       if (sup.surface === 'water') {
         // Prevent driving straight into deep river (except on bridges!)
         this.speed *= -0.25;
+      } else if (this.mode !== 'walk' && isInsideWalkableBuilding(nx, this.position.y, nz, 0.2)) {
+        // Auto-dismount to Walk mode when entering any indoor building (walk-only indoors!)
+        this.position.x = nx;
+        this.position.z = nz;
+        this.setVehicle('walk', false);
       } else {
         this.position.x = nx;
         this.position.z = nz;
@@ -737,7 +747,8 @@ export class VehicleController {
       mode: this.mode,
       speed: Math.abs(this.speed),
       altitude: Math.max(0, this.position.y - WATER_Y),
-      nearWater: Math.abs(this.position.x - getRiverBanks(this.position.z).center) < 190
+      nearWater: Math.abs(this.position.x - getRiverBanks(this.position.z).center) < 190,
+      indoors: isInsideWalkableBuilding(this.position.x, this.position.y, this.position.z, 0.25)
     });
 
     return {

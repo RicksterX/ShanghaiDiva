@@ -220,16 +220,35 @@ export const W_HOTEL = {
   helipadRadius: 19.5
 };
 
-// Qu Shui Lan Ting (曲水兰亭 — South Bund 4-Story Grand Luxury Thermal Resort, 80m × 68m, Double-Height 10.4m 1F!)
+// Qu Shui Lan Ting (曲水兰亭 — South Bund 4-Story Grand Luxury Thermal Resort, 80m × 68m, ALL 4 Floors Double-Height 10.4m!)
 export const QUSHUI = {
   cx: -222,
   cz: 374,
   halfW: 40,
   halfD: 34,
-  floor1H: 10.4, // Soaring 2-story double-height 1F Lobby & Bathing Hall!
-  floorH: 5.4,   // 2F, 3F, 4F standard luxury floor height
+  floor1H: 10.4, // Soaring 2-story double-height on EVERY floor (1F–4F)!
+  floorH: 10.4,
   floors: 4
 };
+
+// Walkable Interactive Elevator inside Qu Shui Lan Ting (Flush against NE stairwell wall, 1F–4F!)
+export const QUSHUI_ELEVATOR = {
+  lx: 35.8,
+  lz: -22.6,
+  halfW: 1.9,
+  halfD: 1.9,
+  currentY: 0, // Relative to GROUND_Y, updated live each frame by qushuiLanting.update()
+  targetFloor: 0
+};
+
+export function isInsideQuShuiElevator(x, z, margin = 0) {
+  const lx = x - QUSHUI.cx;
+  const lz = z - QUSHUI.cz;
+  return (
+    Math.abs(lx - QUSHUI_ELEVATOR.lx) <= QUSHUI_ELEVATOR.halfW + margin &&
+    Math.abs(lz - QUSHUI_ELEVATOR.lz) <= QUSHUI_ELEVATOR.halfD + margin
+  );
+}
 
 export function getQuShuiLevelY(floorIdx) {
   if (floorIdx <= 0) return 0;
@@ -243,6 +262,25 @@ export function isInsideQuShui(x, z, margin = 0) {
   );
 }
 
+// Unified check: is the player physically inside any walkable indoor building (Club Gemini, Daimaru 1F, Qu Shui 1F–4F)?
+export function isInsideWalkableBuilding(x, y, z, margin = 0) {
+  if (
+    isInsideClubGemini(x, z, margin) &&
+    y >= GROUND_Y - CLUB_GEMINI.floorH - 2.0 &&
+    y <= GROUND_Y + CLUB_GEMINI.floorH * CLUB_GEMINI.floors + 2.0
+  ) {
+    return true;
+  }
+  if (isInsideDaimaru(x, z, margin) && y >= GROUND_Y - 1.0 && y <= GROUND_Y + DAIMARU.floor1H + 1.0) {
+    return true;
+  }
+  const qsTop = GROUND_Y + QUSHUI.floor1H + (QUSHUI.floors - 1) * QUSHUI.floorH + 2.0;
+  if (isInsideQuShui(x, z, margin) && y >= GROUND_Y - 1.0 && y <= qsTop) {
+    return true;
+  }
+  return false;
+}
+
 export function getQuShuiZone(x, y, z) {
   if (!isInsideQuShui(x, z, 1.2)) return null;
   const relY = y - GROUND_Y;
@@ -254,8 +292,16 @@ export function getQuShuiZone(x, y, z) {
       : Math.min(4, Math.max(2, Math.floor((relY - QUSHUI.floor1H + 1.6) / QUSHUI.floorH) + 2));
   const lx = x - QUSHUI.cx;
   const lz = z - QUSHUI.cz;
+  if (isInsideQuShuiElevator(x, z, 0.2)) {
+    return { floor, id: 'qs_elevator', label: `曲水兰亭 · 奢华直达电梯 (${floor}F)` };
+  }
   if (floor === 1) {
-    if (lx > 16) return { floor: 1, id: 'qs_lobby', label: '曲水兰亭 · 1F 挑高迎宾大堂 & 换鞋区' };
+    if (lx > 20) return { floor: 1, id: 'qs_lobby', label: '曲水兰亭 · 1F 挑高迎宾大堂 & 换鞋区' };
+    if (lx > 8) {
+      return lz < 0
+        ? { floor: 1, id: 'qs_m_locker', label: '曲水兰亭 · 1F 男宾独立更衣柜 & 戴森洗护区' }
+        : { floor: 1, id: 'qs_f_locker', label: '曲水兰亭 · 1F 女宾独立更衣柜 & 戴森梳妆区' };
+    }
     if (lz < 0) {
       if (lx < -20 && lz > -18) return { floor: 1, id: 'qs_m_scrub', label: '曲水兰亭 · 1F 男宾沐浴区 · 恒温石床搓澡区' };
       return { floor: 1, id: 'qs_m_bath', label: '曲水兰亭 · 1F 男宾挑高沐浴汤泉区' };
@@ -285,6 +331,11 @@ export function getQuShuiFloorHeight(x, z, currentY = GROUND_Y) {
   const lx = x - QUSHUI.cx;
   const lz = z - QUSHUI.cz;
   if (Math.abs(lx) > QUSHUI.halfW || Math.abs(lz) > QUSHUI.halfD) return null;
+
+  // Standing inside the moving 1F–4F elevator cab -> lock smoothly to live cab floor elevation!
+  if (isInsideQuShuiElevator(x, z, 0.1)) {
+    return GROUND_Y + QUSHUI_ELEVATOR.currentY;
+  }
 
   const candidates = [];
 

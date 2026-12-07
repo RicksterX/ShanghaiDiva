@@ -1,9 +1,9 @@
-import { LANDMARKS, getDistrictAndNearestPOI } from '../world/config.js';
+import { LANDMARKS, getDistrictAndNearestPOI, isInsideQuShuiElevator, isInsideWalkableBuilding } from '../world/config.js';
 import { VEHICLE_META } from '../vehicles/vehicleController.js';
 import { DIVA_TRACKS } from '../audio/divaSong.js';
 import { Minimap } from './minimap.js';
 
-export function setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaSong, pedestrians }) {
+export function setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaSong, pedestrians, qushuiLanting }) {
   const welcomeOverlay = document.getElementById('welcome-overlay');
   const startBtn = document.getElementById('start-btn');
   const hud = document.getElementById('hud');
@@ -50,6 +50,19 @@ export function setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaS
   const gtaBannerEl = document.getElementById('gta-district-banner');
   const gtaBannerEnEl = document.getElementById('gta-banner-en');
   const gtaBannerCnEl = document.getElementById('gta-banner-cn');
+  const elevatorPanel = document.getElementById('elevator-panel');
+  const elevBtns = Array.from(document.querySelectorAll('.elev-btn'));
+
+  elevBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const f = parseInt(btn.dataset.floor, 10);
+      if (!Number.isNaN(f) && qushuiLanting) {
+        soundEngine.init();
+        qushuiLanting.goToFloor(f);
+        showToast(`🛗 曲水兰亭直达电梯：前往 ${f + 1}F`);
+      }
+    });
+  });
 
   const isCompactViewport = () => window.innerWidth <= 860;
 
@@ -66,15 +79,25 @@ export function setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaS
   setMenuCollapsed(menuCollapsed);
   menuToggleBtn.addEventListener('click', () => setMenuCollapsed(!menuCollapsed));
 
-  // Mobile Minimap Collapse Toggle
+  // Desktop & Mobile Minimap Collapse Toggle (button + footer hide button)
+  const minimapHideBtn = document.getElementById('minimap-hide-btn');
   let minimapCollapsed = isCompactViewport();
   function setMinimapCollapsed(collapsed) {
     minimapCollapsed = collapsed;
     minimapWrap.classList.toggle('collapsed', collapsed);
+    minimapToggleBtn.classList.toggle('collapsed', collapsed);
+    minimapToggleBtn.title = collapsed ? '展开雷达小地图' : '隐藏雷达小地图';
   }
   setMinimapCollapsed(minimapCollapsed);
   minimapToggleBtn.addEventListener('click', () => setMinimapCollapsed(!minimapCollapsed));
+  if (minimapHideBtn) {
+    minimapHideBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setMinimapCollapsed(true);
+    });
+  }
 
+  const vehicleDock = document.getElementById('vehicle-dock');
   const vehicleBtns = Array.from(document.querySelectorAll('.vehicle-btn'));
   const teleportGrid = document.getElementById('teleport-grid');
 
@@ -528,6 +551,27 @@ export function setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaS
             lastBannerKey = banner.key;
             showGtaBanner(banner.en, banner.cn);
           }
+        }
+      }
+
+      if (vehicleDock) {
+        const insideBuilding =
+          controller.active &&
+          isInsideWalkableBuilding(controller.position.x, controller.position.y, controller.position.z, 0.25);
+        vehicleDock.classList.toggle('hidden', insideBuilding);
+      }
+
+      if (elevatorPanel && qushuiLanting) {
+        const inElev =
+          controller.active &&
+          controller.mode === 'walk' &&
+          isInsideQuShuiElevator(controller.position.x, controller.position.z, 0.45);
+        elevatorPanel.classList.toggle('hidden', !inElev);
+        if (inElev) {
+          const st = qushuiLanting.getElevatorState();
+          elevBtns.forEach((b) => {
+            b.classList.toggle('active', parseInt(b.dataset.floor, 10) === st.targetFloor);
+          });
         }
       }
 

@@ -107,16 +107,26 @@ export class SoundEngine {
     }
   }
 
-  update({ mode, speed, altitude, nearWater }) {
+  update({ mode, speed, altitude, nearWater, indoors = false }) {
     if (!this.initialized || !this.enabled || !this.ctx) return;
     const now = this.ctx.currentTime;
 
+    // Smoothly mute all outdoor city/river/wind ambience while inside indoor venues (Qu Shui, Daimaru, Club Gemini)
+    const cityTarget = indoors ? 0 : 0.14;
+    this.cityGain.gain.setTargetAtTime(cityTarget, now, 0.16);
+
     // River ambience near Huangpu River or when boating
-    const waterTarget = mode === 'boat' ? 0.18 + Math.min(0.28, speed * 0.01) : nearWater ? 0.09 : 0.02;
+    const waterTarget = indoors
+      ? 0
+      : mode === 'boat'
+        ? 0.18 + Math.min(0.28, speed * 0.01)
+        : nearWater
+          ? 0.09
+          : 0.02;
     this.waterGain.gain.setTargetAtTime(waterTarget, now, 0.15);
 
     // Wind rush with speed and altitude
-    const windTarget = Math.min(0.26, speed * 0.0035 + Math.min(0.14, altitude * 0.0005));
+    const windTarget = indoors ? 0 : Math.min(0.26, speed * 0.0035 + Math.min(0.14, altitude * 0.0005));
     this.windGain.gain.setTargetAtTime(windTarget, now, 0.12);
 
     // Vehicle-specific engine sound

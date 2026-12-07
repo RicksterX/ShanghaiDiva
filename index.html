@@ -52,13 +52,16 @@
             <div id="landmark-nearby" class="district-sub">靠近：东方明珠广播电视塔</div>
           </div>
         </div>
-        <button id="minimap-toggle-btn" class="glass-panel mobile-pill-btn" title="展开/收起雷达小地图">
+        <button id="minimap-toggle-btn" class="glass-panel minimap-toggle-pill" title="展开/收起雷达小地图 (M)">
           🗺️
         </button>
       </div>
       <div id="minimap-wrap" class="glass-panel minimap-wrap" title="点击小地图快速传送">
         <canvas id="minimap-canvas" width="210" height="210"></canvas>
-        <div class="minimap-label">点击地图传送 · N↑</div>
+        <div class="minimap-footer">
+          <span class="minimap-label">点击地图传送 · N↑</span>
+          <button id="minimap-hide-btn" class="minimap-hide-btn" title="隐藏小地图">收起 ▴</button>
+        </div>
       </div>
     </div>
 
@@ -131,6 +134,20 @@
       <div id="gta-banner-en" class="gta-banner-en">THE BUND</div>
       <div id="gta-banner-cn" class="gta-banner-cn">外滩万国建筑群</div>
       <div class="gta-banner-bar"></div>
+    </div>
+
+    <!-- Qu Shui Lan Ting Walk-In Luxury Elevator Floor Selector Panel -->
+    <div id="elevator-panel" class="elevator-panel hidden">
+      <div class="elev-header">
+        <span class="elev-icon">🛗</span>
+        <span class="elev-title">曲水兰亭 · 奢华直达电梯</span>
+      </div>
+      <div class="elev-btns">
+        <button class="elev-btn" data-floor="3"><strong>4F</strong> <span>奢华SPA · 篝火露台</span></button>
+        <button class="elev-btn" data-floor="2"><strong>3F</strong> <span>电竞潮玩 · 主题汗蒸</span></button>
+        <button class="elev-btn" data-floor="1"><strong>2F</strong> <span>环球自助 · 阶梯书吧</span></button>
+        <button class="elev-btn active" data-floor="0"><strong>1F</strong> <span>挑高大堂 · 汤泉浴场</span></button>
+      </div>
     </div>
 
     <!-- Mobile Dual-Thumb Touch Controls (Auto-shown on Touch / Small Screens) -->
