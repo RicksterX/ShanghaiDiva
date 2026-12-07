@@ -37,8 +37,8 @@ export function buildStreetProps(scene) {
     barrierPlacements.push({ x: west - 22.8, z, rotY: 0 });
     barrierPlacements.push({ x: west - 41.2, z, rotY: 0 });
   }
-  // Along Binjiang Avenue (Pudong waterfront)
-  for (let z = -245; z <= 310; z += 6) {
+  // Along Binjiang Avenue (Pudong waterfront — clear of Lujiazui North Beach Underpass Tunnel!)
+  for (let z = -228; z <= 310; z += 6) {
     if (isAtCrosswalkZ(z)) continue;
     const east = getRiverBanks(z).east;
     barrierPlacements.push({ x: east + 29.0, z, rotY: 0 });
@@ -122,7 +122,9 @@ export function buildStreetProps(scene) {
     if (isAtCrosswalkZ(z) || Math.abs(z - 115) < 18) continue;
     const { west, east } = getRiverBanks(z);
     medianPlacements.push({ x: west - 32, z, rotY: 0, len: 10 });
-    medianPlacements.push({ x: east + 38, z, rotY: 0, len: 10 });
+    if (z >= -222) {
+      medianPlacements.push({ x: east + 38, z, rotY: 0, len: 10 });
+    }
   }
   // Yan'an Surface Road under-viaduct landscaped planters
   for (let x = -240; x >= -820; x -= 20) {
@@ -186,8 +188,10 @@ export function buildStreetProps(scene) {
     const { west, east } = getRiverBanks(z);
     manholeCoords.push({ x: west - 26.5, z });
     manholeCoords.push({ x: west - 37.5, z: z + 13 });
-    manholeCoords.push({ x: east + 33, z });
-    manholeCoords.push({ x: east + 43, z: z + 13 });
+    if (z >= -226) {
+      manholeCoords.push({ x: east + 33, z });
+      manholeCoords.push({ x: east + 43, z: z + 13 });
+    }
   }
   for (let x = -235; x >= -780; x -= 28) {
     manholeCoords.push({ x, z: -55.5 });
@@ -436,7 +440,9 @@ export function buildStreetProps(scene) {
     if (isAtCrosswalkZ(z)) continue;
     const { west, east } = getRiverBanks(z);
     lampSpecs.push({ x: west - 44.5, z, rotY: Math.PI / 2 }); // Arm reaches East over road
-    lampSpecs.push({ x: east + 50.2, z, rotY: -Math.PI / 2 }); // Arm reaches West over road
+    if (z >= -224) {
+      lampSpecs.push({ x: east + 50.2, z, rotY: -Math.PI / 2 }); // Arm reaches West over road
+    }
   }
 
   // Puxi East-West Avenues (Nanjing Rd, Yan'an Rd, Beijing Rd, Fuzhou Rd, Jinling Rd)

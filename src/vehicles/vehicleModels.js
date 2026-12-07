@@ -7,214 +7,309 @@ function createHeroFaceTexture() {
   c.height = 256;
   const ctx = c.getContext('2d');
 
-  // Warm sun-kissed athletic skin base
-  const grad = ctx.createRadialGradient(128, 122, 18, 128, 128, 128);
-  grad.addColorStop(0, '#f0c4a0');
-  grad.addColorStop(0.7, '#dfa980');
-  grad.addColorStop(1, '#c98f66');
+  // Warm natural East-Asian skin tone matching reference portrait
+  const grad = ctx.createRadialGradient(128, 124, 18, 128, 128, 128);
+  grad.addColorStop(0, '#edc2a2');
+  grad.addColorStop(0.68, '#dfa985');
+  grad.addColorStop(1, '#c8916d');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 256, 256);
 
-  // Subtle cheekbone & jawline definition
-  ctx.fillStyle = 'rgba(130, 74, 44, 0.16)';
+  // Subtle natural cheek & jawline shading
+  ctx.fillStyle = 'rgba(138, 82, 54, 0.14)';
   ctx.beginPath();
-  ctx.ellipse(84, 154, 24, 14, -0.35, 0, Math.PI * 2);
-  ctx.ellipse(172, 154, 24, 14, 0.35, 0, Math.PI * 2);
+  ctx.ellipse(82, 152, 24, 15, -0.32, 0, Math.PI * 2);
+  ctx.ellipse(174, 152, 24, 15, 0.32, 0, Math.PI * 2);
   ctx.fill();
 
-  // Sharp masculine black eyebrows
-  ctx.strokeStyle = '#181418';
-  ctx.lineWidth = 7;
+  // Thick, natural straight masculine dark eyebrows
+  ctx.strokeStyle = '#1b1615';
+  ctx.lineWidth = 9.5;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(76, 98);
-  ctx.quadraticCurveTo(96, 91, 114, 98);
-  ctx.moveTo(180, 98);
-  ctx.quadraticCurveTo(160, 91, 142, 98);
+  ctx.moveTo(74, 96);
+  ctx.quadraticCurveTo(95, 91, 114, 95);
+  ctx.moveTo(182, 96);
+  ctx.quadraticCurveTo(161, 91, 142, 95);
   ctx.stroke();
 
-  // Expressive dark eyes with crisp white catchlights
-  for (const ex of [96, 160]) {
-    ctx.fillStyle = '#ffffff';
+  // Expressive dark East-Asian eyes with subtle eyelid crease & catchlights
+  for (const ex of [95, 161]) {
+    ctx.strokeStyle = 'rgba(92, 52, 36, 0.45)';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.ellipse(ex, 116, 13, 7.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(ex, 111, 13, 6.5, 0, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.stroke();
+
+    ctx.fillStyle = '#fbfaf8';
+    ctx.beginPath();
+    ctx.ellipse(ex, 115, 11.5, 6.2, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#1c1514';
+    ctx.fillStyle = '#191312';
     ctx.beginPath();
-    ctx.arc(ex, 116, 6.2, 0, Math.PI * 2);
+    ctx.arc(ex, 115, 5.4, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(ex - 2.2, 113.8, 2.2, 0, Math.PI * 2);
+    ctx.arc(ex - 2.0, 113.2, 1.9, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Defined nose bridge shadow
+  // Sculpted nose bridge & soft nostrils
   ctx.strokeStyle = 'rgba(135, 78, 48, 0.42)';
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 3.5;
   ctx.beginPath();
   ctx.moveTo(128, 108);
-  ctx.lineTo(125, 144);
-  ctx.quadraticCurveTo(128, 150, 135, 144);
+  ctx.lineTo(125, 142);
+  ctx.quadraticCurveTo(128, 149, 134, 142);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(85, 45, 30, 0.48)';
+  ctx.beginPath();
+  ctx.ellipse(121, 147, 4.2, 2.4, 0.2, 0, Math.PI * 2);
+  ctx.ellipse(135, 147, 4.2, 2.4, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Light natural mustache stubble above upper lip
+  ctx.fillStyle = 'rgba(38, 30, 28, 0.38)';
+  ctx.beginPath();
+  ctx.ellipse(128, 163, 21, 5.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Natural calm closed lips
+  ctx.fillStyle = '#be766a';
+  ctx.beginPath();
+  ctx.ellipse(128, 173, 18, 4.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#8c4b42';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(109, 173);
+  ctx.quadraticCurveTo(128, 177, 147, 173);
   ctx.stroke();
 
-  // Confident warm smile
-  ctx.strokeStyle = '#9c5246';
-  ctx.lineWidth = 5.5;
+  // Neatly trimmed goatee / chin beard matching reference photo!
+  ctx.fillStyle = 'rgba(32, 26, 24, 0.62)';
   ctx.beginPath();
-  ctx.moveTo(106, 174);
-  ctx.quadraticCurveTo(128, 186, 150, 174);
-  ctx.stroke();
+  ctx.ellipse(128, 198, 20, 12.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(24, 20, 18, 0.42)';
+  ctx.beginPath();
+  ctx.ellipse(128, 188, 10, 5.5, 0, 0, Math.PI * 2);
+  ctx.fill();
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
-// Reusable Sculpted Protagonist: Black-Haired Muscular Gym Guy in Fitted Tank Top & Athletic Shorts!
+function createWashedCapTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  // Washed distressed olive-khaki denim canvas
+  ctx.fillStyle = '#6d6658';
+  ctx.fillRect(0, 0, 256, 256);
+  let s = 5521;
+  for (let i = 0; i < 3600; i++) {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    const x = s % 256;
+    s = (s * 1664525 + 1013904223) >>> 0;
+    const y = s % 256;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(155,146,126,0.22)' : 'rgba(54,48,40,0.22)';
+    ctx.fillRect(x, y, 3, 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Reference-Matched Athletic Protagonist:
+//   - Washed olive-grey distressed Oakley-style baseball cap + white AirPods in both ears
+//   - Fitted light-cool-grey athletic compression short-sleeve T-shirt on broad muscular physique
+//   - Thin copper-gold right wrist bracelet + relaxed light-beige cargo shorts w/ long dangling brown belt strap
+//   - White athletic crew socks w/ black swoosh accent + chunky silver-grey retro running sneakers!
 function buildGymHeroAvatar(faceTex) {
   const root = new THREE.Group();
 
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe4b089, roughness: 0.52, metalness: 0.04 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: 0x131317, roughness: 0.48, metalness: 0.14 });
-  const tankMat = new THREE.MeshStandardMaterial({ color: 0x1a2230, roughness: 0.58, metalness: 0.1 });
-  const tankTrimMat = new THREE.MeshStandardMaterial({
-    color: 0x38e8ff,
-    emissive: 0x1096cc,
-    emissiveIntensity: 0.45,
-    roughness: 0.35
-  });
-  const shortsMat = new THREE.MeshStandardMaterial({ color: 0x151822, roughness: 0.72 });
-  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf4f6fa, roughness: 0.65 });
-  const shoeMat = new THREE.MeshStandardMaterial({ color: 0x222836, roughness: 0.48 });
-  const watchMat = new THREE.MeshStandardMaterial({ color: 0x14171f, metalness: 0.65, roughness: 0.3 });
-  const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.52 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe2ae89, roughness: 0.50, metalness: 0.03 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x1a1716, roughness: 0.72 });
+  const teeMat = new THREE.MeshStandardMaterial({ color: 0xbcc2ca, roughness: 0.62, metalness: 0.04 });
+  const teeSeamMat = new THREE.MeshStandardMaterial({ color: 0xa7aeb8, roughness: 0.68 });
+  const capMat = new THREE.MeshStandardMaterial({ map: createWashedCapTexture(), roughness: 0.86, metalness: 0.03 });
+  const cargoMat = new THREE.MeshStandardMaterial({ color: 0xd9cfba, roughness: 0.78 });
+  const beltMat = new THREE.MeshStandardMaterial({ color: 0x6b5a49, roughness: 0.82 });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf7f8fb, roughness: 0.58 });
+  const blackAccentMat = new THREE.MeshStandardMaterial({ color: 0x1a1c22, roughness: 0.55 });
+  const sneakerGreyMat = new THREE.MeshStandardMaterial({ color: 0xb4b8be, roughness: 0.52, metalness: 0.14 });
+  const sneakerSoleMat = new THREE.MeshStandardMaterial({ color: 0xf1efe8, roughness: 0.65 });
+  const braceletMat = new THREE.MeshStandardMaterial({ color: 0xc98a5b, roughness: 0.28, metalness: 0.85 });
+  const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.48 });
 
-  // --- UPPER BODY (V-Taper Muscular Torso + Racerback Gym Tank + Sculpted Shoulders/Traps) ---
+  // --- UPPER BODY (Broad Muscular Torso in Fitted Light-Grey Compression Short-Sleeve Tee!) ---
   const torsoGroup = new THREE.Group();
   torsoGroup.position.y = 1.24;
   root.add(torsoGroup);
 
-  // Broad muscular chest & tapered athletic waist inside fitted gym tank
-  const chestCore = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.175, 0.56, 16), tankMat);
-  chestCore.scale.set(1.06, 1, 0.76);
+  // Smooth V-taper muscular torso inside fitted light-grey compression T-shirt
+  const chestCore = new THREE.Mesh(new THREE.CylinderGeometry(0.242, 0.172, 0.57, 18), teeMat);
+  chestCore.scale.set(1.06, 1, 0.74);
   chestCore.castShadow = true;
   torsoGroup.add(chestCore);
 
-  // Sculpted pectoral contour under tight compression tank
+  // Sculpted pectoral contour under tight grey compression jersey
   for (const sx of [-1, 1]) {
-    const pec = new THREE.Mesh(new THREE.SphereGeometry(0.118, 12, 10), tankMat);
-    pec.scale.set(1.12, 0.85, 0.75);
-    pec.position.set(sx * 0.105, 0.11, 0.125);
+    const pec = new THREE.Mesh(new THREE.SphereGeometry(0.118, 12, 10), teeMat);
+    pec.scale.set(1.14, 0.84, 0.72);
+    pec.position.set(sx * 0.102, 0.115, 0.122);
     torsoGroup.add(pec);
   }
+  // Smooth athletic upper-back lat contour (clean fitted grey tee from 3rd-person rear view!)
+  const upperBack = new THREE.Mesh(new THREE.SphereGeometry(0.215, 14, 10), teeMat);
+  upperBack.scale.set(1.16, 0.82, 0.54);
+  upperBack.position.set(0, 0.14, -0.08);
+  torsoGroup.add(upperBack);
 
-  // Racerback athletic tank cutout & neon-cyan side piping (looks awesome from behind in 3rd-person chase!)
-  for (const sx of [-1, 1]) {
-    // Exposed upper-back shoulder blade / rear-delt skin showing athletic V-back!
-    const scapSkin = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 10), skinMat);
-    scapSkin.scale.set(0.95, 1.05, 0.5);
-    scapSkin.position.set(sx * 0.155, 0.17, -0.13);
-    torsoGroup.add(scapSkin);
+  // Ribbed crew-neck collar ring
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.018, 8, 18), teeSeamMat);
+  collar.rotation.x = Math.PI * 0.5;
+  collar.position.set(0, 0.295, 0.01);
+  torsoGroup.add(collar);
 
-    // Sleek vertical athletic piping stripe along side of tank
-    const pipe = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.48, 0.03), tankTrimMat);
-    pipe.position.set(sx * 0.225, -0.02, 0);
-    torsoGroup.add(pipe);
-  }
-  // Racerback center strap down upper spine
-  const backStrap = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.28, 0.045), tankMat);
-  backStrap.position.set(0, 0.16, -0.155);
-  torsoGroup.add(backStrap);
-
-  // Muscular trapezius muscles & strong neck (bare skin above tank neckline!)
-  const traps = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.21, 0.13, 14), skinMat);
-  traps.scale.set(1.12, 1, 0.78);
-  traps.position.set(0, 0.30, -0.01);
+  // Strong athletic traps & neck
+  const traps = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.19, 0.09, 14), teeMat);
+  traps.scale.set(1.12, 1, 0.76);
+  traps.position.set(0, 0.285, -0.01);
   torsoGroup.add(traps);
 
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.082, 0.12, 12), skinMat);
-  neck.position.set(0, 0.38, 0.01);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.082, 0.13, 12), skinMat);
+  neck.position.set(0, 0.37, 0.01);
   torsoGroup.add(neck);
 
-  // --- HEAD & STYLISH SHORT BLACK HAIR ---
+  // --- HEAD, SHORT FADE HAIR, WASHED OAKLEY-STYLE CAP & WHITE AIRPODS ---
   const headGroup = new THREE.Group();
-  headGroup.position.set(0, 0.54, 0.015);
+  headGroup.position.set(0, 0.535, 0.015);
   torsoGroup.add(headGroup);
 
-  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.158, 16, 14), skinMat);
-  headMesh.scale.set(0.95, 1.08, 0.98);
+  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.152, 18, 14), skinMat);
+  headMesh.scale.set(0.94, 1.07, 0.97);
   headMesh.castShadow = true;
   headGroup.add(headMesh);
 
-  // Crisp front facial plate
+  // Crisp front facial portrait plate (with mustache, goatee & thick eyebrows!)
   const facePlate = new THREE.Mesh(
-    new THREE.SphereGeometry(0.156, 16, 14, -Math.PI * 0.38, Math.PI * 0.76, Math.PI * 0.18, Math.PI * 0.64),
+    new THREE.SphereGeometry(0.151, 18, 14, -Math.PI * 0.38, Math.PI * 0.76, Math.PI * 0.18, Math.PI * 0.66),
     faceMat
   );
-  facePlate.scale.set(0.96, 1.07, 0.99);
+  facePlate.scale.set(0.95, 1.06, 0.985);
   facePlate.rotation.y = Math.PI / 2;
   headGroup.add(facePlate);
 
-  // Styled Jet-Black Hair: tapered undercut crown + voluminous textured front quiff!
-  const hairCap = new THREE.Mesh(
-    new THREE.SphereGeometry(0.165, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58),
+  // Clean short dark faded buzz hair visible below cap on back & temples
+  const fadeBack = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.146, 0.118, 0.11, 14, 1, false, Math.PI * 0.55, Math.PI * 0.9),
     hairMat
   );
-  hairCap.scale.set(0.98, 1.04, 1.02);
-  hairCap.position.set(0, 0.025, -0.012);
-  headGroup.add(hairCap);
+  fadeBack.position.set(0, -0.015, -0.016);
+  headGroup.add(fadeBack);
 
-  // Textured black hair top volume / front quiff sweep
-  const hairQuiff = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.095, 0.24), hairMat);
-  hairQuiff.position.set(0, 0.145, 0.03);
-  hairQuiff.rotation.x = -0.16;
-  headGroup.add(hairQuiff);
+  // Sculpted ears + Crisp White Wireless Earbuds (AirPods) in BOTH ears!
+  for (const sx of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), skinMat);
+    ear.scale.set(0.48, 1.15, 0.72);
+    ear.position.set(sx * 0.145, -0.012, -0.005);
+    headGroup.add(ear);
 
-  // Back fade hair taper so rear chase view has crisp black hair silhouette!
-  const hairBack = new THREE.Mesh(new THREE.CylinderGeometry(0.152, 0.115, 0.14, 12, 1, false, Math.PI * 0.65, Math.PI * 0.7), hairMat);
-  hairBack.position.set(0, -0.02, -0.018);
-  headGroup.add(hairBack);
+    // White AirPod bud + vertical stem
+    const podHead = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), whiteMat);
+    podHead.position.set(sx * 0.154, -0.01, 0.004);
+    const podStem = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0045, 0.038, 6), whiteMat);
+    podStem.position.set(sx * 0.158, -0.032, 0.006);
+    podStem.rotation.z = sx * 0.12;
+    headGroup.add(podHead, podStem);
+  }
 
-  // --- SCULPTED BARE MUSCULAR ARMS (Deltoids + Biceps + Forearms + Sport Watch) ---
+  // Washed Olive-Grey Distressed Baseball Cap (Oakley-style oval 'O' emblem!)
+  const capGroup = new THREE.Group();
+  capGroup.position.set(0, 0.035, -0.004);
+  capGroup.rotation.x = -0.10;
+
+  const capCrown = new THREE.Mesh(
+    new THREE.SphereGeometry(0.162, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.54),
+    capMat
+  );
+  capCrown.scale.set(0.98, 1.02, 1.03);
+  capGroup.add(capCrown);
+
+  // Top cap button
+  const capBtn = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), capMat);
+  capBtn.position.set(0, 0.166, 0);
+  capGroup.add(capBtn);
+
+  // Curved front baseball brim
+  const brim = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.162, 0.172, 0.016, 16, 1, false, -Math.PI * 0.42, Math.PI * 0.84),
+    capMat
+  );
+  brim.scale.set(0.98, 1.0, 1.38);
+  brim.position.set(0, 0.006, 0.088);
+  brim.rotation.x = 0.12;
+  capGroup.add(brim);
+
+  // Signature silver-white oval Oakley-style 'O' logo centered on cap front
+  const capLogo = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0065, 6, 16), whiteMat);
+  capLogo.scale.set(1.42, 0.68, 1.0);
+  capLogo.position.set(0, 0.072, 0.154);
+  capLogo.rotation.x = -0.35;
+  capGroup.add(capLogo);
+
+  headGroup.add(capGroup);
+
+  // --- SCULPTED MUSCULAR ARMS (Fitted Grey Short Sleeves + Defined Bare Biceps/Forearms + Right Copper Bracelet) ---
   function makeMuscularArm(side) {
     const shoulder = new THREE.Group();
-    shoulder.position.set(side * 0.305, 0.20, 0);
+    shoulder.position.set(side * 0.295, 0.20, 0);
 
-    // Rounded sculpted deltoid cap
-    const delt = new THREE.Mesh(new THREE.SphereGeometry(0.098, 12, 10), skinMat);
-    delt.scale.set(1.02, 1.08, 0.98);
-    delt.castShadow = true;
-    shoulder.add(delt);
+    // Fitted light-grey compression short sleeve covering deltoid & upper bicep
+    const sleeveCap = new THREE.Mesh(new THREE.SphereGeometry(0.098, 12, 10), teeMat);
+    sleeveCap.scale.set(1.04, 1.08, 0.96);
+    sleeveCap.castShadow = true;
+    shoulder.add(sleeveCap);
 
-    // Defined bicep / upper arm
-    const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.064, 0.28, 12), skinMat);
-    upperArm.position.y = -0.16;
+    const sleeveTube = new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.078, 0.15, 12), teeMat);
+    sleeveTube.position.y = -0.075;
+    shoulder.add(sleeveTube);
+
+    // Muscular bare bicep / lower upper-arm emerging cleanly from sleeve
+    const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.18, 12), skinMat);
+    upperArm.position.y = -0.21;
     upperArm.castShadow = true;
     shoulder.add(upperArm);
 
     const bicepBump = new THREE.Mesh(new THREE.SphereGeometry(0.062, 10, 8), skinMat);
-    bicepBump.position.set(0, -0.15, 0.024);
+    bicepBump.position.set(0, -0.19, 0.022);
     shoulder.add(bicepBump);
 
     // Tapered muscular forearm
-    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.060, 0.044, 0.27, 10), skinMat);
-    forearm.position.set(0, -0.40, 0.02);
+    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.061, 0.045, 0.27, 10), skinMat);
+    forearm.position.set(0, -0.41, 0.02);
     forearm.rotation.x = -0.08;
     shoulder.add(forearm);
 
-    // Sleek sport fitness watch on left wrist
-    if (side === -1) {
-      const watch = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.012, 6, 12), watchMat);
-      watch.rotation.x = Math.PI / 2;
-      watch.position.set(0, -0.49, 0.03);
-      shoulder.add(watch);
+    // Thin copper-gold minimalist double bracelet on RIGHT wrist (matches reference!)
+    if (side === 1) {
+      for (const by of [-0.475, -0.495]) {
+        const brc = new THREE.Mesh(new THREE.TorusGeometry(0.047, 0.005, 6, 14), braceletMat);
+        brc.rotation.x = Math.PI / 2;
+        brc.position.set(0, by, 0.03);
+        shoulder.add(brc);
+      }
     }
 
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), skinMat);
-    hand.position.set(0, -0.55, 0.035);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.047, 8, 8), skinMat);
+    hand.position.set(0, -0.555, 0.035);
     shoulder.add(hand);
 
     torsoGroup.add(shoulder);
@@ -224,54 +319,69 @@ function buildGymHeroAvatar(faceTex) {
   const leftArm = makeMuscularArm(-1);
   const rightArm = makeMuscularArm(1);
 
-  // --- ATHLETIC SHORTS & SCULPTED MUSCULAR LEGS ---
-  const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.195, 0.22, 14), shortsMat);
-  pelvis.scale.set(1.04, 1, 0.8);
-  pelvis.position.y = 0.88;
+  // --- RELAXED LIGHT-BEIGE CARGO SHORTS, LONG DANGLING BROWN BELT & MUSCULAR LEGS ---
+  const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.205, 0.24, 14), cargoMat);
+  pelvis.scale.set(1.06, 1, 0.82);
+  pelvis.position.y = 0.87;
   root.add(pelvis);
 
-  // Crisp white athletic waistband accent
-  const waistBand = new THREE.Mesh(new THREE.CylinderGeometry(0.188, 0.188, 0.04, 14), whiteMat);
-  waistBand.scale.set(1.04, 1, 0.81);
-  waistBand.position.y = 0.98;
-  root.add(waistBand);
+  // Waistband + Signature Long Hanging Olive-Brown Webbed Belt Strap down front center!
+  const waistBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.193, 0.193, 0.036, 14), cargoMat);
+  waistBelt.scale.set(1.06, 1, 0.83);
+  waistBelt.position.y = 0.975;
+  root.add(waistBelt);
+
+  const beltDrop = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.42, 0.012), beltMat);
+  beltDrop.position.set(0.01, 0.77, 0.168);
+  beltDrop.rotation.z = -0.04;
+  root.add(beltDrop);
 
   function makeMuscularLeg(side) {
     const hip = new THREE.Group();
-    hip.position.set(side * 0.125, 0.84, 0);
+    hip.position.set(side * 0.128, 0.83, 0);
 
-    // Athletic short leg sleeve + crisp white side stripe
-    const shortLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.095, 0.26, 12), shortsMat);
-    shortLeg.position.y = -0.11;
+    // Relaxed wide-cut beige cargo short leg reaching just above knee
+    const shortLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.122, 0.36, 12), cargoMat);
+    shortLeg.position.y = -0.16;
     shortLeg.castShadow = true;
     hip.add(shortLeg);
 
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.24, 0.035), whiteMat);
-    stripe.position.set(side * 0.10, -0.11, 0);
-    hip.add(stripe);
+    // 3D Side Cargo Pocket + hanging utility strap on outer thigh!
+    const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.15, 0.135), cargoMat);
+    pocket.position.set(side * 0.118, -0.22, 0.015);
+    hip.add(pocket);
+    const pocketStrap = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.11, 0.022), beltMat);
+    pocketStrap.position.set(side * 0.138, -0.32, 0.015);
+    hip.add(pocketStrap);
 
-    // Sculpted bare quadriceps & knee
-    const quad = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.068, 0.26, 12), skinMat);
-    quad.position.y = -0.32;
-    quad.castShadow = true;
-    hip.add(quad);
+    // Bare athletic lower thigh / knee & sculpted calf muscle
+    const knee = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.064, 0.12, 10), skinMat);
+    knee.position.y = -0.38;
+    hip.add(knee);
 
-    // Sculpted calf muscle
-    const calf = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.048, 0.30, 12), skinMat);
-    calf.position.y = -0.58;
+    const calf = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.049, 0.25, 12), skinMat);
+    calf.position.y = -0.54;
     hip.add(calf);
 
-    // Crisp white crew athletic sock
-    const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.048, 0.15, 10), whiteMat);
-    sock.position.y = -0.71;
+    // Crisp white athletic crew sock w/ tiny black swoosh-style side accent!
+    const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.049, 0.17, 10), whiteMat);
+    sock.position.y = -0.69;
     hip.add(sock);
+    const sockMark = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.008, 0.008), blackAccentMat);
+    sockMark.position.set(0, -0.64, 0.053);
+    sockMark.rotation.z = 0.22;
+    hip.add(sockMark);
 
-    // Athletic running sneaker (dark upper + white foam sole)
-    const shoeUpper = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.085, 0.24), shoeMat);
-    shoeUpper.position.set(0, -0.79, 0.045);
-    const shoeSole = new THREE.Mesh(new THREE.BoxGeometry(0.122, 0.032, 0.255), whiteMat);
-    shoeSole.position.set(0, -0.828, 0.045);
-    hip.add(shoeUpper, shoeSole);
+    // Chunky Retro Silver-Grey & Off-White Running Sneakers (New Balance style!)
+    const shoeUpper = new THREE.Mesh(new THREE.BoxGeometry(0.118, 0.078, 0.25), sneakerGreyMat);
+    shoeUpper.position.set(0, -0.78, 0.045);
+    const shoeOverlay = new THREE.Mesh(new THREE.BoxGeometry(0.122, 0.045, 0.16), whiteMat);
+    shoeOverlay.position.set(0, -0.77, 0.025);
+    const shoeMidsole = new THREE.Mesh(new THREE.BoxGeometry(0.128, 0.036, 0.268), sneakerSoleMat);
+    shoeMidsole.position.set(0, -0.822, 0.048);
+    const shoeOutsole = new THREE.Mesh(new THREE.BoxGeometry(0.130, 0.014, 0.272), blackAccentMat);
+    shoeOutsole.position.set(0, -0.844, 0.048);
+    hip.add(shoeUpper, shoeOverlay, shoeMidsole, shoeOutsole);
 
     root.add(hip);
     return hip;

@@ -15,6 +15,7 @@ export class LandmarkLoungeAudioEngine {
     this.stepTimer = 0;
     this.pianoStep = 0;
     this.wStep = 0;
+    this.beachStep = 0;
   }
 
   _initGraph() {
@@ -276,15 +277,102 @@ export class LandmarkLoungeAudioEngine {
     this.wStep++;
   }
 
-  update(dt, stZone, wZone, mutedByDiva = false) {
-    const venue = stZone ? 'shanghai_tower' : wZone ? 'w_hotel' : null;
+  // Sunny 114 BPM Tropical House / Miami Beach Club Balearic Groove (marimba plucks + sunset Maj7 pads + soft kick)
+  _stepMiamiBeachTropical() {
+    const ctx = this.soundEngine?.ctx;
+    if (!ctx || !this.masterGain) return;
+    const now = ctx.currentTime;
+    const step = this.beachStep % 32;
+
+    // 1) Warm laid-back tropical kick on quarter beats
+    if (step % 4 === 0) {
+      const kOsc = ctx.createOscillator();
+      const kGain = ctx.createGain();
+      kOsc.type = 'sine';
+      kOsc.frequency.setValueAtTime(118, now);
+      kOsc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+      kGain.gain.setValueAtTime(0.32, now);
+      kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      kOsc.connect(kGain);
+      kGain.connect(this.masterGain);
+      kOsc.start(now);
+      kOsc.stop(now + 0.26);
+    }
+
+    // 2) Tropical marimba / steel-pan syncopated melody (Fmaj7 -> G6 -> Em7 -> Am7)
+    const marimbaNotes = [
+      72, 0, 76, 79, 0, 76, 72, 0,
+      74, 0, 79, 81, 0, 79, 74, 0,
+      71, 0, 76, 79, 0, 76, 71, 0,
+      72, 0, 76, 81, 0, 79, 76, 0
+    ];
+    const mNote = marimbaNotes[step];
+    if (mNote > 0) {
+      const mOsc = ctx.createOscillator();
+      mOsc.type = 'sine';
+      mOsc.frequency.setValueAtTime(this._midiToHz(mNote), now);
+      const mHarm = ctx.createOscillator();
+      mHarm.type = 'triangle';
+      mHarm.frequency.setValueAtTime(this._midiToHz(mNote) * 2.0, now);
+      const mGain = ctx.createGain();
+      mGain.gain.setValueAtTime(0.0001, now);
+      mGain.gain.linearRampToValueAtTime(0.16, now + 0.008);
+      mGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.28);
+      const hGain = ctx.createGain();
+      hGain.gain.value = 0.24;
+      mOsc.connect(mGain);
+      mHarm.connect(hGain);
+      hGain.connect(mGain);
+      mGain.connect(this.masterGain);
+      mGain.connect(this.reverbSend);
+      mOsc.start(now);
+      mHarm.start(now);
+      mOsc.stop(now + 0.3);
+      mHarm.stop(now + 0.3);
+    }
+
+    // 3) Lush sunset beach chords on every bar
+    if (step % 8 === 0) {
+      const chords = [
+        [53, 60, 64, 69], // Fmaj7
+        [55, 62, 67, 71], // G6
+        [52, 59, 64, 67], // Em7
+        [57, 64, 67, 72]  // Am7
+      ];
+      const ch = chords[Math.floor(step / 8)];
+      for (const n of ch) {
+        const pOsc = ctx.createOscillator();
+        pOsc.type = 'triangle';
+        pOsc.frequency.setValueAtTime(this._midiToHz(n), now);
+        const pf = ctx.createBiquadFilter();
+        pf.type = 'lowpass';
+        pf.frequency.value = 1350;
+        const pg = ctx.createGain();
+        pg.gain.setValueAtTime(0.0001, now);
+        pg.gain.linearRampToValueAtTime(0.055, now + 0.14);
+        pg.gain.exponentialRampToValueAtTime(0.0008, now + 1.05);
+        pOsc.connect(pf);
+        pf.connect(pg);
+        pg.connect(this.masterGain);
+        pg.connect(this.reverbSend);
+        pOsc.start(now);
+        pOsc.stop(now + 1.1);
+      }
+    }
+
+    this.beachStep++;
+  }
+
+  update(dt, stZone, wZone, mutedByDiva = false, beachZone = null) {
+    const venue = stZone ? 'shanghai_tower' : wZone ? 'w_hotel' : beachZone ? 'miami_beach' : null;
     const ctx = this.soundEngine?.ctx;
     if (venue && ctx && this.soundEngine.enabled) {
       this._initGraph();
     }
 
     if (this.masterGain && ctx) {
-      const target = venue && this.soundEngine.enabled && !mutedByDiva ? 0.58 : 0.0001;
+      const baseVol = venue === 'miami_beach' ? (beachZone?.id === 'beach_club' ? 0.62 : 0.36) : 0.58;
+      const target = venue && this.soundEngine.enabled && !mutedByDiva ? baseVol : 0.0001;
       this.masterGain.gain.setTargetAtTime(target, ctx.currentTime, 0.35);
     }
 
@@ -300,6 +388,9 @@ export class LandmarkLoungeAudioEngine {
       if (venue === 'shanghai_tower') {
         this.stepTimer = 0.41; // ~73 BPM graceful concert piano eighth notes
         this._stepShanghaiTowerPiano();
+      } else if (venue === 'miami_beach') {
+        this.stepTimer = 0.132; // 114 BPM sunny Tropical House / Miami Beach Club groove!
+        this._stepMiamiBeachTropical();
       } else {
         this.stepTimer = 0.123; // 122 BPM crisp 16th-note Deep House electronic groove!
         this._stepWHotelElectronic();

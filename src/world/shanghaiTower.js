@@ -128,8 +128,8 @@ export function buildShanghaiTowerExperience(scene) {
   podiumRoof.position.set(4.0, lH + 0.7, 0);
   const goldCurveW = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.2, lHD * 2 + 1.8, 18, 1, false, 0, Math.PI), champagneGoldMat);
   goldCurveW.rotation.x = Math.PI * 0.5;
-  goldCurveW.rotation.z = Math.PI * 0.5;
-  goldCurveW.position.set(-lHW - 1.2, lH * 0.52, 0);
+  goldCurveW.rotation.z = -Math.PI * 0.5; // Bulges cleanly OUTWARD (-X) on exterior West facade, zero intrusion inside lobby!
+  goldCurveW.position.set(-lHW - 0.35, lH * 0.52, 0);
   const goldRibbonS = new THREE.Mesh(new THREE.BoxGeometry(lHW * 2 + 10, 2.2, 0.75), champagneGoldMat);
   goldRibbonS.position.set(3.5, lH - 0.5, lHD + 0.35);
   lbGroup.add(podiumRoof, goldCurveW, goldRibbonS);

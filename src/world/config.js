@@ -121,6 +121,90 @@ export function isOverWater(x, z) {
   return false;
 }
 
+// Lujiazui North Waterfront Public Naturist Beach & Miami Beach Club (陆家嘴北滨江公共天体沙滩!)
+export const LUJIAZUI_BEACH = {
+  zMin: -412,
+  zMax: -242,
+  depth: 74,
+  cx: 162,
+  cz: -328
+};
+
+export function getLujiazuiBeachZone(x, y, z) {
+  if (z < LUJIAZUI_BEACH.zMin - 4 || z > LUJIAZUI_BEACH.zMax + 4) return null;
+  if (y < WATER_Y - 1.0 || y > GROUND_Y + 14.0) return null;
+  const { east } = getRiverBanks(z);
+  const dx = x - east;
+  if (dx < -6 || dx > LUJIAZUI_BEACH.depth + 4) return null;
+  if (z >= -354 && z <= -290 && dx >= 28 && dx <= 68) {
+    return { id: 'beach_club', label: '陆家嘴北滨江 · Miami Beach Club 专属休闲区 🌴' };
+  }
+  if (z >= -384 && z <= -354 && dx >= 32 && dx <= 62) {
+    return { id: 'beach_shower', label: '陆家嘴北滨江 · 露天冲沙淋浴区 🚿' };
+  }
+  if (z >= -290 && z <= -254 && dx >= 32 && dx <= 66) {
+    return { id: 'beach_kiosk', label: '陆家嘴北滨江 · 全球海滨美食夜市广场 🍢' };
+  }
+  if (dx >= 44) {
+    return { id: 'beach_hammock', label: '陆家嘴北滨江 · 热带椰林沙滩吊床区 🏝️' };
+  }
+  return { id: 'beach_sand', label: '陆家嘴北滨江 · 公共天体日光浴沙滩 ☀️' };
+}
+
+// Starlight Waterfront Park & Miami Wynwood Art District (滨江星光摩天轮 & 迈阿密潮流艺术街区!)
+export const STARLIGHT_DISTRICT = {
+  minX: 178,
+  maxX: 396,
+  minZ: -428,
+  maxZ: -238,
+  cx: 306,
+  cz: -336
+};
+
+export function getStarlightDistrictZone(x, y, z) {
+  if (
+    x < STARLIGHT_DISTRICT.minX ||
+    x > STARLIGHT_DISTRICT.maxX ||
+    z < STARLIGHT_DISTRICT.minZ ||
+    z > STARLIGHT_DISTRICT.maxZ ||
+    y < GROUND_Y - 1.5 ||
+    y > GROUND_Y + 95
+  ) {
+    return null;
+  }
+  if (Math.hypot(x - 312, z + 392) < 38) {
+    return { id: 'starlight_wheel', label: '陆家嘴北滨江 · 85m 滨江星光摩天轮 🎡' };
+  }
+  if (Math.hypot(x - 296, z + 324) < 22) {
+    return { id: 'starlight_fountain', label: '迈阿密潮流街区 · 露天音乐喷泉广场 ⛲' };
+  }
+  if (x < 285 && z > -288) {
+    return { id: 'starlight_skate', label: '迈阿密潮流街区 · 街头涂鸦滑板公园 🛹' };
+  }
+  if (x > 322 && z > -302) {
+    return { id: 'starlight_pickleball', label: '迈阿密潮流街区 · 缤纷露天匹克球场 🏓' };
+  }
+  return { id: 'starlight_street', label: '陆家嘴北滨江 · 马卡龙潮流艺术买手街区 🎨' };
+}
+
+// Möbius Halo Bridge spans Northern Huangpu River at z = -515 (North of Lujiazui Miami Beach & W Shanghai!)
+export const MOBIUS_BRIDGE = {
+  z: -515,
+  halfWidth: 14,
+  xStart: -155,
+  xEnd: 415,
+  cx: 130,
+  peakHeight: 28.0
+};
+
+export function getMobiusBridgeHeight(x, z) {
+  if (Math.abs(z - MOBIUS_BRIDGE.z) > MOBIUS_BRIDGE.halfWidth) return null;
+  if (x < MOBIUS_BRIDGE.xStart || x > MOBIUS_BRIDGE.xEnd) return null;
+  const u = (x - MOBIUS_BRIDGE.xStart) / (MOBIUS_BRIDGE.xEnd - MOBIUS_BRIDGE.xStart);
+  const arch = Math.pow(Math.sin(u * Math.PI), 1.35);
+  return GROUND_Y + arch * (MOBIUS_BRIDGE.peakHeight - GROUND_Y);
+}
+
 // Nanpu Cable-Stayed Bridge spans Huangpu River at z = 460
 export const NANPU_BRIDGE = {
   z: 460,
@@ -629,6 +713,8 @@ export function getQuShuiZone(x, y, z) {
     if (lx > 8 && lz >= 6) return { floor: 3, id: 'qs_ktv', label: '曲水兰亭 · 3F 私人影院 / KTV / 全景棋牌室' };
     return { floor: 3, id: 'qs_sports', label: '曲水兰亭 · 3F 模拟高尔夫 / 台球 / 迷你保龄球' };
   }
+  if (lx >= 28.5 && lz >= 18.0) return { floor: 4, id: 'qs_yoga', label: '曲水兰亭 · 4F 禅意江景瑜伽室' };
+  if (lx >= 11.0 && lz >= 18.0) return { floor: 4, id: 'qs_gym', label: '曲水兰亭 · 4F 豪华健身中心 (有氧/无氧)' };
   if (lx > 18) return { floor: 4, id: 'qs_terrace', label: '曲水兰亭 · 4F VIP行政酒廊 & 恒温篝火江景露台' };
   if (lx < -10 && lz < 8) return { floor: 4, id: 'qs_spa', label: '曲水兰亭 · 4F 奢华SPA静音套房中心' };
   if (lz >= 10) return { floor: 4, id: 'qs_foot', label: '曲水兰亭 · 4F 头等舱级影院足道厅' };
@@ -802,6 +888,9 @@ export function getSupportHeight(x, z, currentY = GROUND_Y) {
   const nanpu = getNanpuBridgeHeight(x, z);
   if (nanpu !== null) return { y: nanpu, surface: 'bridge' };
 
+  const mobius = getMobiusBridgeHeight(x, z);
+  if (mobius !== null) return { y: mobius, surface: 'bridge' };
+
   const spiral = getNanpuSpiralHeight(x, z, currentY);
   if (spiral !== null && Math.abs(spiral - currentY) < 6.5) {
     return { y: spiral, surface: 'bridge' };
@@ -848,6 +937,22 @@ export function getSupportHeight(x, z, currentY = GROUND_Y) {
   const dr = Math.hypot(x - LUJIAZUI_RING.cx, z - LUJIAZUI_RING.cz);
   if (Math.abs(dr - LUJIAZUI_RING.radius) < LUJIAZUI_RING.halfWidth && currentY > 5.0) {
     return { y: LUJIAZUI_RING.height, surface: 'skywalk' };
+  }
+
+  // Lujiazui North Public Naturist Beach: raised Miami Beach Club deck + gentle sandy shoreline slope!
+  if (z >= LUJIAZUI_BEACH.zMin && z <= LUJIAZUI_BEACH.zMax) {
+    const { east } = getRiverBanks(z);
+    const dx = x - east;
+    if (z >= -352 && z <= -292 && dx >= 30 && dx <= 66) {
+      return { y: GROUND_Y + 0.52, surface: 'land' };
+    }
+    if (dx >= -5.5 && dx <= 1.5) {
+      const t = Math.max(0, Math.min(1, (dx + 5.5) / 7.0));
+      return { y: WATER_Y + 0.12 + t * (GROUND_Y + 0.17 - (WATER_Y + 0.12)), surface: 'land' };
+    }
+    if (dx > 1.5 && dx <= LUJIAZUI_BEACH.depth) {
+      return { y: GROUND_Y + 0.17, surface: 'land' };
+    }
   }
 
   if (isOverWater(x, z)) {
@@ -1094,10 +1199,46 @@ export const LANDMARKS = [
     yaw: -Math.PI * 0.5,
     preferredVehicle: 'walk',
     district: '南外滩 · 曲水兰亭奢华汤泉度假村'
+  },
+  {
+    id: 'lujiazui_beach',
+    name: '陆家嘴天体沙滩',
+    en: 'Lujiazui Miami Beach',
+    x: 138,
+    z: -324,
+    y: GROUND_Y + 0.12,
+    yaw: -Math.PI * 0.44,
+    preferredVehicle: 'walk',
+    district: '陆家嘴北滨江 · 公共天体日光浴沙滩 ☀️'
+  },
+  {
+    id: 'mobius_bridge',
+    name: '莫比乌斯星环大桥',
+    en: 'Möbius Halo Bridge',
+    x: 10,
+    z: -515,
+    y: 16.5,
+    yaw: Math.PI * 0.5,
+    preferredVehicle: 'car',
+    district: '黄浦江北段 · 莫比乌斯星环大桥 🌌'
+  },
+  {
+    id: 'starlight_park',
+    name: '星光摩天轮 & 潮流街区',
+    en: 'Starlight Wynwood Park',
+    x: 266,
+    z: -324,
+    y: GROUND_Y + 0.14,
+    yaw: Math.PI * 0.35,
+    preferredVehicle: 'walk',
+    district: '陆家嘴北滨江 · 85m 星光摩天轮 & 潮流艺术街区 🎡'
   }
 ];
 
 export const NAMED_POIS = [
+  { name: '滨江星光摩天轮 & 迈阿密潮流艺术街区', x: 306, z: -336 },
+  { name: '莫比乌斯星环大桥 (浦东↔浦西)', x: 130, z: -515 },
+  { name: '陆家嘴北滨江 · 公共天体沙滩 & Beach Club', x: 158, z: -328 },
   { name: '科切拉音乐节 (浦东滨江)', x: 300, z: 328 },
   { name: '曲水兰亭 (南外滩4F汤泉)', x: -222, z: 374 },
   { name: '上海外滩W酒店 (北外滩)', x: -135, z: -468 },
@@ -1190,6 +1331,24 @@ export function getDistrictAndNearestPOI(x, y, z) {
     };
   }
 
+  const beachZone = getLujiazuiBeachZone(x, y, z);
+  if (beachZone) {
+    return {
+      district: beachZone.label,
+      nearestName: '陆家嘴北滨江 · 公共天体沙滩 & Beach Club',
+      nearestDist: 0
+    };
+  }
+
+  const starlightZone = getStarlightDistrictZone(x, y, z);
+  if (starlightZone) {
+    return {
+      district: starlightZone.label,
+      nearestName: '滨江星光摩天轮 & 迈阿密潮流艺术街区',
+      nearestDist: 0
+    };
+  }
+
   if (isOnWHotelHelipad(x, y, z)) {
     return {
       district: '北外滩 · 上海W酒店顶楼停机坪 🚁',
@@ -1205,6 +1364,8 @@ export function getDistrictAndNearestPOI(x, y, z) {
     district = x > west ? '上海低空 · 陆家嘴天际线空域' : '上海低空 · 外滩浦西空域';
   } else if (Math.abs(z - NANPU_BRIDGE.z) < 28 && x > -290 && x < 380) {
     district = '黄浦江 · 南浦大桥跨江段';
+  } else if (Math.abs(z - MOBIUS_BRIDGE.z) < 24 && x > MOBIUS_BRIDGE.xStart && x < MOBIUS_BRIDGE.xEnd) {
+    district = '黄浦江北段 · 莫比乌斯星环大桥 🌌';
   } else if (isOverWater(x, z)) {
     district = isInSuzhouCreek(x, z) ? '苏州河 · 外白渡桥水域' : '黄浦江 · 浦江游览航道';
   } else if (x >= east) {

@@ -5,6 +5,8 @@ import {
   getRiverBanks,
   NANPU_BRIDGE,
   getNanpuBridgeHeight,
+  MOBIUS_BRIDGE,
+  getMobiusBridgeHeight,
   YANAN_ELEVATED
 } from './config.js';
 
@@ -81,6 +83,9 @@ export function buildCityTraffic(scene) {
   // Nanpu Bridge cross-river traffic
   addCarRoute('nanpu', 10, [0.030, 0.044], -5.2, 1);
   addCarRoute('nanpu', 10, [0.030, 0.044], 5.2, -1);
+  // Möbius Halo Bridge cross-river traffic (Northern Huangpu River!)
+  addCarRoute('mobius', 8, [0.028, 0.042], -4.6, 1);
+  addCarRoute('mobius', 8, [0.028, 0.042], 4.6, -1);
   // Yan'an Elevated Highway fast traffic
   addCarRoute('yanan', 12, [0.036, 0.052], -4.2, 1);
   addCarRoute('yanan', 12, [0.036, 0.052], 4.2, -1);
@@ -175,10 +180,25 @@ export function buildCityTraffic(scene) {
       const x2 = getRiverBanks(zNext).east + 38 + v.laneOffset;
       x = x1;
       yaw = Math.atan2(x2 - x1, zNext - z);
+      // Dive smoothly into the Lujiazui North Beach Underpass Tunnel (z in [-418..-234])!
+      if (z >= -418 && z <= -234) {
+        y = GROUND_Y - 7.0;
+      } else if (z > -440 && z < -418) {
+        const u = (z + 440) / 22;
+        y = GROUND_Y - u * 7.0;
+      } else if (z > -234 && z < -212) {
+        const u = (-212 - z) / 22;
+        y = GROUND_Y - u * 7.0;
+      }
     } else if (v.routeType === 'nanpu') {
       x = NANPU_BRIDGE.xStart + v.t * (NANPU_BRIDGE.xEnd - NANPU_BRIDGE.xStart);
       z = NANPU_BRIDGE.z + v.laneOffset;
       y = getNanpuBridgeHeight(x, NANPU_BRIDGE.z) ?? GROUND_Y;
+      yaw = v.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+    } else if (v.routeType === 'mobius') {
+      x = MOBIUS_BRIDGE.xStart + v.t * (MOBIUS_BRIDGE.xEnd - MOBIUS_BRIDGE.xStart);
+      z = MOBIUS_BRIDGE.z + v.laneOffset;
+      y = getMobiusBridgeHeight(x, MOBIUS_BRIDGE.z) ?? GROUND_Y;
       yaw = v.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
     } else if (v.routeType === 'yanan') {
       x = YANAN_ELEVATED.xFarWest + v.t * (YANAN_ELEVATED.xRampStart - YANAN_ELEVATED.xFarWest);

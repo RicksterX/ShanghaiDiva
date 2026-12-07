@@ -23,7 +23,8 @@ export function setupHUD({
   clubGemini,
   wHotel,
   shanghaiTower,
-  sightseeingBus
+  sightseeingBus,
+  lujiazuiBeach
 }) {
   const welcomeOverlay = document.getElementById('welcome-overlay');
   const startBtn = document.getElementById('start-btn');
@@ -525,6 +526,16 @@ export function setupHUD({
   restoreHudBtn.addEventListener('click', togglePhotoMode);
   window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyU' && controller.active) togglePhotoMode();
+    if (!controller.active || !lujiazuiBeach || e.target.tagName === 'INPUT') return;
+    if (e.code === 'KeyE' && controller.mode === 'walk') {
+      const res = lujiazuiBeach.toggleInteract(controller.position, controller);
+      if (res) showToast(res.message);
+    } else if (
+      lujiazuiBeach.isRelaxing() &&
+      ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)
+    ) {
+      lujiazuiBeach.stopRelax(controller);
+    }
   });
 
   // Fast Travel Landmarks (Categorized, Icon-Badged & Filterable!)
@@ -533,6 +544,9 @@ export function setupHUD({
   const TP_META = {
     coachella: { cat: 'limited', icon: '🎡', name: '科切拉音乐节', tag: '浦东滨江户外草坪' },
     legend_cruise: { cat: 'limited', icon: '🚢', name: '海洋传奇号', tag: '北外滩邮轮港' },
+    lujiazui_beach: { cat: 'landmark', icon: '🏖️', name: '陆家嘴天体沙滩', tag: '迈阿密风·Beach Club' },
+    mobius_bridge: { cat: 'landmark', icon: '🌌', name: '莫比乌斯星环大桥', tag: '浦东↔浦西·星环拱桥' },
+    starlight_park: { cat: 'landmark', icon: '🎡', name: '星光摩天轮街区', tag: '85m摩天轮·涂鸦·喷泉' },
     qushui: { cat: 'indoor', icon: '🛁', name: '曲水兰亭', tag: '4F 汤泉·自助·电梯' },
     shanghai_tower_lobby: { cat: 'indoor', icon: '🏙️', name: '上海中心大堂', tag: '118F 上海之巅 546m' },
     hongqiao_t2: { cat: 'indoor', icon: '🛫', name: '虹桥T2航站楼', tag: '2F 出发 · 1F 到达' },
@@ -929,6 +943,17 @@ export function setupHUD({
           b1MenuPanel.classList.add('hidden');
         } else if (!b1MenuDismissedThisVisit) {
           b1MenuPanel.classList.remove('hidden');
+        }
+      }
+
+      if (lujiazuiBeach && vehicleHintEl && controller.active && controller.mode === 'walk') {
+        if (lujiazuiBeach.isRelaxing()) {
+          vehicleHintEl.textContent = '🌴 正在享受迈阿密海滨时光 · 按 E 或 WASD 起身';
+        } else {
+          const spot = lujiazuiBeach.getNearestInteractable(controller.position);
+          if (spot) {
+            vehicleHintEl.textContent = `🏖️ ${spot.label}`;
+          }
         }
       }
 

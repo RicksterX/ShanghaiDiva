@@ -101,8 +101,108 @@ export function buildRoadsAndBridges(scene) {
   // Zhongshan East 1st Road (中山东一路)
   addCurvedBankRoad('west', 32, -310, 620, 22, 80);
   addCurvedBankRoad('west', 32, -850, -375, 20, 35);
-  // Binjiang Avenue (陆家嘴滨江大道)
-  addCurvedBankRoad('east', 38, -820, 740, 22, 95);
+  // Binjiang Avenue (陆家嘴滨江大道) — splits cleanly into an Underground Tunnel beneath Lujiazui North Beach (z in [-418..-234])!
+  addCurvedBankRoad('east', 38, -820, -418, 22, 36);
+  addCurvedBankRoad('east', 38, -234, 740, 22, 65);
+
+  // Sleek Shanghai Binjiang Underpass Tunnel Portals (North @ z=-418, South @ z=-234)
+  function buildBinjiangTunnelPortal(portalZ, faceDir) {
+    const { east } = getRiverBanks(portalZ);
+    const { east: eastNext } = getRiverBanks(portalZ + faceDir * 10);
+    const rotY = Math.atan2(eastNext - east, faceDir * 10);
+    const tg = new THREE.Group();
+    tg.position.set(east + 38, GROUND_Y, portalZ);
+    tg.rotation.y = rotY;
+
+    const concMat = new THREE.MeshStandardMaterial({ color: 0x3b4250, roughness: 0.72, metalness: 0.18 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0xe6ecf5, roughness: 0.42, metalness: 0.35 });
+    const voidMat = new THREE.MeshBasicMaterial({ color: 0x070a10 });
+    const ledGreenMat = new THREE.MeshStandardMaterial({
+      color: 0x22ff99,
+      emissive: 0x18e080,
+      emissiveIntensity: 2.2
+    });
+    const sodiumMat = new THREE.MeshStandardMaterial({
+      color: 0xffd27a,
+      emissive: 0xffb84d,
+      emissiveIntensity: 1.8
+    });
+
+    // Portal frame arch + recessed dark tunnel mouth
+    const topLint = new THREE.Mesh(new THREE.BoxGeometry(24.4, 1.35, 3.6), concMat);
+    topLint.position.set(0, 4.95, -1.6);
+    tg.add(topLint);
+    const topTrim = new THREE.Mesh(new THREE.BoxGeometry(24.8, 0.24, 3.8), trimMat);
+    topTrim.position.set(0, 5.65, -1.6);
+    tg.add(topTrim);
+
+    // Side concrete piers + sloping approach retaining wing walls
+    for (const sx of [-11.6, 11.6]) {
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(1.2, 5.6, 4.2), concMat);
+      pier.position.set(sx, 2.8, -1.6);
+      tg.add(pier);
+
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.6, 22.0), concMat);
+      wing.position.set(sx, 1.15, 11.2);
+      wing.rotation.x = 0.08;
+      tg.add(wing);
+
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.22, 22.0), trimMat);
+      rail.position.set(sx, 2.48, 11.2);
+      rail.rotation.x = 0.08;
+      tg.add(rail);
+    }
+
+    // Dark tunnel opening plane + receding sodium ceiling light strips
+    const mouth = new THREE.Mesh(new THREE.PlaneGeometry(22.2, 4.6), voidMat);
+    mouth.position.set(0, 2.3, 0.22);
+    tg.add(mouth);
+
+    for (const lx of [-6.0, 6.0]) {
+      const laneLed = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.36, 0.22), ledGreenMat);
+      laneLed.position.set(lx, 4.7, 0.28);
+      tg.add(laneLed);
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.14, 2.6), sodiumMat);
+      strip.position.set(lx, 4.1, 1.2);
+      tg.add(strip);
+    }
+
+    // Glowing overhead tunnel fascia signboard
+    const signCanvas = document.createElement('canvas');
+    signCanvas.width = 512;
+    signCanvas.height = 96;
+    const sctx = signCanvas.getContext('2d');
+    sctx.fillStyle = '#0e2438';
+    sctx.fillRect(0, 0, 512, 96);
+    sctx.strokeStyle = '#38e8ff';
+    sctx.lineWidth = 4;
+    sctx.strokeRect(4, 4, 504, 88);
+    sctx.fillStyle = '#ffffff';
+    sctx.textAlign = 'center';
+    sctx.font = 'bold 30px "PingFang SC", sans-serif';
+    sctx.fillText('陆家嘴北滨江下穿隧道', 256, 44);
+    sctx.fillStyle = '#5ce1e6';
+    sctx.font = '600 20px "Helvetica Neue", sans-serif';
+    sctx.fillText('LUJIAZUI BEACH UNDERPASS TUNNEL', 256, 76);
+    const signTex = new THREE.CanvasTexture(signCanvas);
+    signTex.colorSpace = THREE.SRGBColorSpace;
+    const signMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(14.5, 2.1),
+      new THREE.MeshStandardMaterial({
+        map: signTex,
+        emissiveMap: signTex,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.65,
+        roughness: 0.3
+      })
+    );
+    signMesh.position.set(0, 5.0, 0.28);
+    tg.add(signMesh);
+
+    group.add(tg);
+  }
+  buildBinjiangTunnelPortal(-418, -1); // North Portal facing -Z
+  buildBinjiangTunnelPortal(-234, 1);  // South Portal facing +Z
 
   // Nanjing East Road (南京东路) running West from The Bund
   addStraightRoad(-185, -60, -960, -60, 22, GROUND_Y + 0.09);
@@ -1078,10 +1178,14 @@ export function buildRoadsAndBridges(scene) {
   for (let z = -290; z <= 520; z += 36) {
     const { west, east } = getRiverBanks(z);
     lampPositions.push({ x: west - 16, z, warm: true });
-    lampPositions.push({ x: east + 18, z, warm: false });
+    if (z < -418 || z > -234) {
+      lampPositions.push({ x: east + 18, z, warm: false });
+    }
     if (z % 72 === 0) {
       treePositions.push({ x: west - 20, z: z + 14 });
-      treePositions.push({ x: east + 24, z: z + 14 });
+      if (z < -418 || z > -234) {
+        treePositions.push({ x: east + 24, z: z + 14 });
+      }
     }
   }
   // Along Nanjing Road & Century Ave

@@ -4069,11 +4069,235 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
       }
     }
 
+    // 4G) 4F LUXURY FITNESS STUDIO (有氧+无氧全套健身房) & ZEN YOGA STUDIO (禅意瑜伽室) — South-East Wing (lx in [11.5..38.5], lz in [18.5..33.2])!
+    {
+      const rubberFloorMat = new THREE.MeshStandardMaterial({ color: 0x22252b, roughness: 0.78, metalness: 0.08 });
+      const yogaWoodMat = new THREE.MeshStandardMaterial({ color: 0xd8b88c, roughness: 0.42, metalness: 0.06 });
+      const gymSteelMat = new THREE.MeshStandardMaterial({ color: 0x1b1e24, roughness: 0.32, metalness: 0.82 });
+      const gymChromeMat = new THREE.MeshStandardMaterial({ color: 0xdce4ee, roughness: 0.16, metalness: 0.94 });
+      const gymPadMat = new THREE.MeshStandardMaterial({ color: 0x2b2420, roughness: 0.55 });
+      const gymScreenMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      const mirrorMat = new THREE.MeshStandardMaterial({ color: 0xd8eef8, roughness: 0.06, metalness: 0.95 });
+
+      // Dedicated Shock-Absorbing Rubber Gym Floor (17m x 14.5m) & Warm Maple Yoga Floor (10m x 14.5m)
+      const gymFloor = new THREE.Mesh(new THREE.BoxGeometry(17.0, 0.06, 14.5), rubberFloorMat);
+      gymFloor.position.set(20.0, y4 + 0.03, 25.8);
+      const yogaFloor = new THREE.Mesh(new THREE.BoxGeometry(10.0, 0.07, 14.5), yogaWoodMat);
+      yogaFloor.position.set(33.5, y4 + 0.035, 25.8);
+      interiorGroup.add(gymFloor, yogaFloor);
+
+      // Sleek Glass & Bronze Partition separating Gym/Yoga from 4F Lounge & Terrace (open wide walk-in portals!)
+      addWall(interiorGroup, 14.0, y4, 18.6, 5.0, 4.2, 0.2, glassMat, true);
+      addWall(interiorGroup, 25.5, y4, 18.6, 6.0, 4.2, 0.2, glassMat, true);
+      addWall(interiorGroup, 28.5, y4, 21.6, 0.2, 4.2, 6.0, glassMat, true);  // Divider between Gym & Yoga (leaves wide doorway at z in [24.6..28.6]!)
+      addWall(interiorGroup, 28.5, y4, 30.8, 0.2, 4.2, 4.4, glassMat, true);
+      addSign(interiorGroup, 19.5, y4 + 3.6, 18.4, 6.8, 1.15, Math.PI, '4F 豪华健身中心 · FITNESS STUDIO', '全套有氧跑步机 · 无氧力量器械 · 哑铃自由区', '#141820', '#ffffff', '#38e8ff');
+      addSign(interiorGroup, 33.5, y4 + 3.6, 18.4, 5.8, 1.15, Math.PI, '4F 禅意江景瑜伽室 · YOGA', '流瑜伽 · 空中丝带瑜伽 · 冥想拉伸', '#1f2820', '#f4f8ec', '#a3e635');
+
+      // --- A) FULL CARDIO ZONE (有氧区: 4 Treadmills + 2 Spin Bikes + 2 Rowing Machines along South Window lz = 30.2!) ---
+      for (let ti = 0; ti < 4; ti++) {
+        const tx = 13.4 + ti * 2.25;
+        const tz = 30.5;
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.16, 2.15), gymSteelMat);
+        deck.position.set(tx, y4 + 0.14, tz);
+        const belt = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.04, 1.85), rubberFloorMat);
+        belt.position.set(tx, y4 + 0.23, tz);
+        const postL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.25, 0.12), gymChromeMat);
+        postL.position.set(tx - 0.42, y4 + 0.72, tz + 0.85);
+        const postR = postL.clone();
+        postR.position.x = tx + 0.42;
+        const consoleBox = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.42, 0.22), gymSteelMat);
+        consoleBox.position.set(tx, y4 + 1.32, tz + 0.86);
+        consoleBox.rotation.x = -0.35;
+        const scr = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.28, 0.04), gymScreenMat);
+        scr.position.set(tx, y4 + 1.34, tz + 0.75);
+        scr.rotation.x = -0.35;
+        interiorGroup.add(deck, belt, postL, postR, consoleBox, scr);
+      }
+      // 2 Spin Bikes (动感单车)
+      for (let bi = 0; bi < 2; bi++) {
+        const bx = 22.8 + bi * 1.65;
+        const bz = 30.6;
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.14, 1.25), gymSteelMat);
+        frame.position.set(bx, y4 + 0.12, bz);
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 14), gymChromeMat);
+        wheel.rotation.z = Math.PI * 0.5;
+        wheel.position.set(bx, y4 + 0.46, bz + 0.36);
+        const seatPost = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.78, 8), gymSteelMat);
+        seatPost.position.set(bx, y4 + 0.52, bz - 0.32);
+        const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.3), gymPadMat);
+        saddle.position.set(bx, y4 + 0.94, bz - 0.32);
+        const hPost = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.88, 8), gymSteelMat);
+        hPost.position.set(bx, y4 + 0.58, bz + 0.32);
+        const hBar = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.55, 8), gymChromeMat);
+        hBar.rotation.z = Math.PI * 0.5;
+        hBar.position.set(bx, y4 + 1.02, bz + 0.32);
+        interiorGroup.add(frame, wheel, seatPost, saddle, hPost, hBar);
+      }
+      // 2 Concept-Style Rowing Machines (划船机)
+      for (let ri = 0; ri < 2; ri++) {
+        const rx = 26.2 + ri * 1.45;
+        const rz = 30.2;
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 2.25), gymChromeMat);
+        rail.position.set(rx, y4 + 0.28, rz);
+        const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.16, 14), gymSteelMat);
+        fan.rotation.z = Math.PI * 0.5;
+        fan.position.set(rx, y4 + 0.45, rz + 0.95);
+        const rSeat = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.28), gymPadMat);
+        rSeat.position.set(rx, y4 + 0.39, rz - 0.15);
+        interiorGroup.add(rail, fan, rSeat);
+      }
+
+      // --- B) FULL ANAEROBIC STRENGTH & FREE-WEIGHT ZONE (无氧力量区: 史密斯深蹲架 + 龙门拉力器 + 卧推凳 + 全套哑铃架!) ---
+      // 1) Heavy-Duty Squat Power Rack / Smith Machine (史密斯深蹲架 + 杠铃片) at (14.5, 23.0)
+      for (const [px, pz] of [[13.5, 22.2], [15.5, 22.2], [13.5, 23.8], [15.5, 23.8]]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.45, 0.1), gymSteelMat);
+        post.position.set(px, y4 + 1.25, pz);
+        interiorGroup.add(post);
+      }
+      const rackTop = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.1, 1.7), gymSteelMat);
+      rackTop.position.set(14.5, y4 + 2.45, 23.0);
+      const squatBar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 2.35, 10), gymChromeMat);
+      squatBar.rotation.z = Math.PI * 0.5;
+      squatBar.position.set(14.5, y4 + 1.48, 23.0);
+      for (const sx of [-0.95, 0.95]) {
+        const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.09, 14), gymSteelMat);
+        plate.rotation.z = Math.PI * 0.5;
+        plate.position.set(14.5 + sx, y4 + 1.48, 23.0);
+        const goldRim = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.015, 6, 16), bronzeGoldMat);
+        goldRim.rotation.y = Math.PI * 0.5;
+        goldRim.position.set(14.5 + sx * 1.04, y4 + 1.48, 23.0);
+        interiorGroup.add(plate, goldRim);
+      }
+      interiorGroup.add(rackTop, squatBar);
+
+      // 2) Dual-Stack Cable Crossover Functional Trainer (龙门综合拉力器) at (19.5, 23.0)
+      for (const sx of [-1.45, 1.45]) {
+        const stack = new THREE.Mesh(new THREE.BoxGeometry(0.55, 2.25, 0.45), gymSteelMat);
+        stack.position.set(19.5 + sx, y4 + 1.15, 23.0);
+        const weightCol = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.45, 0.28), bronzeGoldMat);
+        weightCol.position.set(19.5 + sx, y4 + 0.9, 23.0);
+        interiorGroup.add(stack, weightCol);
+      }
+      const crossBeam = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 0.18), gymSteelMat);
+      crossBeam.position.set(19.5, y4 + 2.35, 23.0);
+      interiorGroup.add(crossBeam);
+
+      // 3) Barbell Bench Press + Adjustable Dumbbell Bench (卧推凳 & 哑铃凳) at (24.2, 23.2) & (24.2, 26.2)
+      for (const [bx, bz, hasBar] of [[24.2, 23.2, true], [24.2, 26.0, false]]) {
+        const bPad = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 1.38), gymPadMat);
+        bPad.position.set(bx, y4 + 0.48, bz);
+        const bLeg = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.42, 0.95), gymSteelMat);
+        bLeg.position.set(bx, y4 + 0.22, bz);
+        interiorGroup.add(bPad, bLeg);
+        if (hasBar) {
+          const bpBar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.9, 8), gymChromeMat);
+          bpBar.rotation.z = Math.PI * 0.5;
+          bpBar.position.set(bx, y4 + 1.05, bz - 0.35);
+          for (const sx of [-0.76, 0.76]) {
+            const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.08, 12), gymSteelMat);
+            pl.rotation.z = Math.PI * 0.5;
+            pl.position.set(bx + sx, y4 + 1.05, bz - 0.35);
+            interiorGroup.add(pl);
+          }
+          interiorGroup.add(bpBar);
+        }
+      }
+
+      // 4) Full 2-Tier Chrome & Rubber Dumbbell Rack (全套哑铃架) + Wall-Length Mirror along lx = 11.7!
+      const dbRack = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.95, 5.4), gymSteelMat);
+      dbRack.position.set(12.2, y4 + 0.5, 26.2);
+      const gymMirror = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.8, 6.2), mirrorMat);
+      gymMirror.position.set(11.65, y4 + 1.55, 26.2);
+      interiorGroup.add(dbRack, gymMirror);
+      for (let d = 0; d < 8; d++) {
+        const dz = 23.9 + d * 0.65;
+        for (const tierY of [0.65, 1.02]) {
+          const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.26, 6), gymChromeMat);
+          handle.rotation.z = Math.PI * 0.5;
+          handle.position.set(12.2, y4 + tierY, dz);
+          const w1 = new THREE.Mesh(new THREE.CylinderGeometry(0.065 + d * 0.004, 0.065 + d * 0.004, 0.06, 8), gymSteelMat);
+          w1.rotation.z = Math.PI * 0.5;
+          w1.position.set(12.06, y4 + tierY, dz);
+          const w2 = w1.clone();
+          w2.position.x = 12.34;
+          interiorGroup.add(handle, w1, w2);
+        }
+      }
+
+      // 2 Athletic Guests working out in 4F Fitness Studio
+      const gymGuest1 = createRealisticHuman({ isFemale: false, topColor: 0x1e2430, bottomColor: 0x161820, outfit: 'casual', variant: 5 });
+      gymGuest1.group.position.set(15.65, y4 + 0.25, 30.5);
+      gymGuest1.group.rotation.y = 0; // Running on Treadmill #2!
+      const gymGuest2 = createRealisticHuman({ isFemale: true, topColor: 0xd96b88, bottomColor: 0x222530, outfit: 'casual', variant: 6 });
+      gymGuest2.group.position.set(19.5, y4 + 0.06, 24.4);
+      gymGuest2.group.rotation.y = Math.PI;
+      interiorGroup.add(gymGuest1.group, gymGuest2.group);
+
+      // --- C) SUNLIT ZEN YOGA STUDIO (4F 禅意江景瑜伽室: lx in [28.5..38.5], lz in [18.5..33.2]) ---
+      const yogaMirror = new THREE.Mesh(new THREE.BoxGeometry(8.6, 2.8, 0.08), mirrorMat);
+      yogaMirror.position.set(33.5, y4 + 1.55, 32.95);
+      interiorGroup.add(yogaMirror);
+
+      // 6 Unrolled Pastel Yoga Mats + Foam Yoga Blocks + Stability Balls!
+      const matCols = [0x88b098, 0xc9b2d8, 0xe8b4bc, 0xd8c8a8, 0x7da8a8, 0xdfb89c];
+      for (let r = 0; r < 2; r++) {
+        for (let c = 0; c < 3; c++) {
+          const mx = 30.8 + c * 2.7;
+          const mz = 22.8 + r * 4.2;
+          const yMat = new THREE.Mesh(
+            new THREE.BoxGeometry(0.75, 0.03, 1.95),
+            new THREE.MeshStandardMaterial({ color: matCols[r * 3 + c], roughness: 0.85 })
+          );
+          yMat.position.set(mx, y4 + 0.085, mz);
+          const yBlock = new THREE.Mesh(
+            new THREE.BoxGeometry(0.24, 0.14, 0.16),
+            new THREE.MeshStandardMaterial({ color: 0xe8dfd0, roughness: 0.78 })
+          );
+          yBlock.position.set(mx + 0.52, y4 + 0.14, mz - 0.6);
+          interiorGroup.add(yMat, yBlock);
+        }
+      }
+      // 3 Pastel Stability Exercise Balls (瑜伽健身球) tucked along East corner
+      for (let b = 0; b < 3; b++) {
+        const ball = new THREE.Mesh(
+          new THREE.SphereGeometry(0.36, 14, 12),
+          new THREE.MeshStandardMaterial({ color: [0x90c2b8, 0xd8b4c8, 0xe6d2b0][b], roughness: 0.35 })
+        );
+        ball.position.set(37.4, y4 + 0.42, 22.0 + b * 2.8);
+        interiorGroup.add(ball);
+      }
+      // 3 Flowing Aerial Silk Yoga Hammocks (空中瑜伽丝带吊床) suspended from ceiling!
+      const silkCols = [0xf2c6d4, 0xc8e4d8, 0xd8c8ec];
+      for (let sIdx = 0; sIdx < 3; sIdx++) {
+        const sx = 30.8 + sIdx * 2.7;
+        const silkMat = new THREE.MeshStandardMaterial({ color: silkCols[sIdx], roughness: 0.55, side: THREE.DoubleSide });
+        const sling = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.08, 8, 20, Math.PI), silkMat);
+        sling.rotation.z = Math.PI;
+        sling.position.set(sx, y4 + 1.65, 29.8);
+        for (const side of [-0.45, 0.45]) {
+          const strap = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 3.3, 6), silkMat);
+          strap.position.set(sx + side, y4 + 3.3, 29.8);
+          interiorGroup.add(strap);
+        }
+        interiorGroup.add(sling);
+      }
+      // Yoga Instructor + 2 Guests practicing seated meditation in the Yoga Studio!
+      const yogaTeacher = createRealisticHuman({ isFemale: true, topColor: 0xf4eee6, bottomColor: 0x6b8876, outfit: 'casual', pose: 'seated', variant: 7 });
+      yogaTeacher.group.position.set(33.5, y4 + 0.12, 31.2);
+      yogaTeacher.group.rotation.y = Math.PI; // Facing North toward students!
+      const yogaStu1 = createRealisticHuman({ isFemale: true, topColor: 0xd99ab2, bottomColor: 0x3b3d4a, outfit: 'casual', pose: 'seated', variant: 8 });
+      yogaStu1.group.position.set(30.8, y4 + 0.12, 22.8);
+      const yogaStu2 = createRealisticHuman({ isFemale: false, topColor: 0x4b6b68, bottomColor: 0x22252e, outfit: 'casual', pose: 'seated', variant: 9 });
+      yogaStu2.group.position.set(36.2, y4 + 0.12, 27.0);
+      interiorGroup.add(yogaTeacher.group, yogaStu1.group, yogaStu2.group);
+    }
+
     // Resort Potted Olive & Bamboo Planters framing 4F indoor & Bonfire River Terrace
     const trees4F = [
       [21.8, -5.5, 1.2, 'bamboo'], [35.8, -5.5, 1.25, 'olive'],
       [21.8, 15.5, 1.2, 'bamboo'], [35.8, 15.5, 1.25, 'olive'],
-      [35.8, 5.0, 1.2, 'bamboo'], [29.0, 19.5, 1.15, 'olive'],
+      [35.8, 5.0, 1.2, 'bamboo'],
       [0.5, -13.5, 1.15, 'olive'], [-15.5, -13.5, 1.15, 'ficus'],
       [-14.5, 14.0, 1.1, 'olive'], [9.5, 17.5, 1.15, 'ficus']
     ];
@@ -4331,12 +4555,16 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
     b1Group.add(v8Jade);
   }
 
-  // Differentiated Sensory Theme Configs for all 4 B1 VIP Packages!
+  // Differentiated Sensory Theme Configs for all 4 B1 VIP Packages (with 2-stage Neural AI Therapist Guidance!)
   const B1_PACKAGE_THEMES = {
     '金枪入库': {
       roomIdx: 0,
       lightColor: 0xffaa22,
       voiceLine: '贵宾请随我来，VIP零一鎏金尊享房已为您恒温备好，祝您今晚精力满满！',
+      thLabel: 'VIP 01 专属男理疗师',
+      thPrefix: 'b1_th_0',
+      stage1Line: '晚上好贵宾，我是今晚为您服务的专属理疗师。请先舒展一下肩颈，把外面的疲惫都留在这儿吧。',
+      stage2Line: '鎏金暖光已经调好了，接下来请闭上眼睛，慢慢深呼吸，感受这份专属的放松。',
       dimCaption: '✨ 鎏金暖意漫溢，浑身经络舒展……',
       holdCaption: '🔥 「金枪入库」尊享疗愈完成，元气满满！',
       finishToast: '🔥 体验完「金枪入库」，顿觉神采奕奕、步履生风！'
@@ -4345,6 +4573,10 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
       roomIdx: 2,
       lightColor: 0x56d8ff,
       voiceLine: '贵宾这边请，VIP零三雾境房的檀香与温润水雾已经铺满山谷啦。',
+      thLabel: 'VIP 03 专属芳疗师',
+      thPrefix: 'b1_th_1',
+      stage1Line: '欢迎来到雾境套房，温热的檀香雾气刚为您点好，请慢慢放松身心。',
+      stage2Line: '灯光马上为您调暗，愿今晚的温润香气，陪您进入一场轻盈的梦境。',
       dimCaption: '🌫️ 温润芳疗水雾轻拂，如入云端幽谷……',
       holdCaption: '💧 「湿云漫谷」柔润滋养圆满结束。',
       finishToast: '💧 体验完「湿云漫谷」，周身萦绕着淡雅檀香与松弛感！'
@@ -4353,6 +4585,10 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
       roomIdx: 5,
       lightColor: 0xc038ff,
       voiceLine: '欢迎来到最隐秘的VIP零六，这一刻时间静止，请尽情沉醉在极乐深渊吧。',
+      thLabel: 'VIP 06 专属男理疗师',
+      thPrefix: 'b1_th_2',
+      stage1Line: '终于等到您了，贵宾。今晚这里只有我们，不用拘束，尽情放松就好。',
+      stage2Line: '深呼吸，感受魅紫光影慢慢暗下来……这一刻，时间只属于您。',
       dimCaption: '🌌 魅紫光影呼吸流转，意识沉入静谧深渊……',
       holdCaption: '🔮 「极乐深渊」深度沉浸秘境体验完成。',
       finishToast: '🔮 体验完「极乐深渊」，仿佛做了一场如梦似幻的深眠！'
@@ -4361,6 +4597,10 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
       roomIdx: 7,
       lightColor: 0x38d898,
       voiceLine: '贵宾请入VIP零八，清泉雅乐已起，今夜一江春水为您东流。',
+      thLabel: 'VIP 08 专属理疗师',
+      thPrefix: 'b1_th_3',
+      stage1Line: '贵宾请坐，桂花清茶与江南芳疗精油都已备好，今晚让我好好为您舒缓一下。',
+      stage2Line: '听着室内的静谧气息，慢慢闭上眼睛，让一切疲惫随春水轻轻流走吧。',
       dimCaption: '🌿 清风拂面，碧水微澜，身心随春水自在东流……',
       holdCaption: '🍃 「春水东流」兰亭雅韵疗愈圆满结束。',
       finishToast: '🍃 体验完「春水东流」，心境澄明如江南春水！'
@@ -4420,13 +4660,15 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
         pkgName,
         theme,
         room,
+        therapist: b1Therapists[theme.roomIdx ?? roomIdx] || b1Therapists[0],
         controller,
         onFadeUpdate,
         onComplete,
         waypoints,
         wpIdx: 0,
         enterStep: 0, // 0 = walk straight through doorway center, 1 = walk inside to side of king bed
-        phase: 'escort', // 'escort' -> 'enter' -> 'admire' -> 'dimming' -> 'hold' -> 'fadein'
+        stageSpoken: 0, // 0 -> 1 (Stage 1 Greeting) -> 2 (Stage 2 Relaxation Guidance)
+        phase: 'escort', // 'escort' -> 'enter' -> 'admire' (3-Stage Cinematic Ritual!) -> 'dimming' -> 'hold' -> 'fadein'
         timer: 0
       };
     },
@@ -4520,12 +4762,69 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
             es.controller.speed = 0;
           }
         } else if (es.phase === 'admire') {
-          // Pause 2.6s with full clear suite lighting so player sees the entire room layout & seated therapist before lights dim!
+          // 3-STAGE CINEMATIC CAMERA CHOREOGRAPHY + NEURAL AI THERAPIST VOICE INTERACTION (9.8s total!)
           es.timer += dt;
           es.controller.yaw = es.room.faceBedYaw;
-          if (es.timer >= 2.6) {
-            es.phase = 'dimming';
-            es.timer = 0;
+          const th = es.therapist;
+
+          // Stage 1 (0.0s .. 4.2s): Wide establishing cinematic orbit + Therapist warm welcome bow & Stage 1 Neural AI voice!
+          if (es.timer < 4.2) {
+            const p1 = es.timer / 4.2;
+            const e1 = p1 * p1 * (3 - 2 * p1);
+            es.controller.camYawOffset = THREE.MathUtils.lerp(-0.42, 0.16, e1);
+            es.controller.camDistScale = THREE.MathUtils.lerp(1.14, 0.92, e1);
+            es.controller.camPitch = THREE.MathUtils.lerp(-0.04, 0.06, e1);
+            if (th) {
+              // Gentle welcoming rise & polite greeting bow
+              th.mesh.position.y = th.baseY + Math.sin(p1 * Math.PI) * 0.14;
+              th.mesh.rotation.x = Math.sin(Math.min(1, es.timer / 2.0) * Math.PI) * 0.16;
+            }
+            if (es.stageSpoken === 0 && es.timer >= 0.35) {
+              es.stageSpoken = 1;
+              const toastEl = typeof document !== 'undefined' ? document.getElementById('toast') : null;
+              if (toastEl) {
+                toastEl.textContent = `✨【${es.theme.thLabel}】“${es.theme.stage1Line}”`;
+                toastEl.classList.add('show');
+                clearTimeout(window.__qsToastTimer);
+                window.__qsToastTimer = setTimeout(() => toastEl.classList.remove('show'), 4800);
+              }
+              if (!soundEngine || soundEngine.enabled) {
+                playNeuralVoice(soundEngine, `${es.theme.thPrefix}_0`, es.theme.stage1Line, { reverb: true, volume: 1.0 });
+              }
+            }
+          } else if (es.timer < 8.2) {
+            // Stage 2 (4.2s .. 8.2s): Intimate slow push-in focus + thematic light breathing + Stage 2 Neural AI relaxation guidance!
+            const p2 = (es.timer - 4.2) / 4.0;
+            const e2 = p2 * p2 * (3 - 2 * p2);
+            es.controller.camYawOffset = THREE.MathUtils.lerp(0.16, -0.06, e2);
+            es.controller.camDistScale = THREE.MathUtils.lerp(0.92, 0.72, e2);
+            es.controller.camPitch = THREE.MathUtils.lerp(0.06, 0.12, e2);
+            const breathe = 0.85 + Math.sin(elapsed * 2.2) * 0.15;
+            for (const dl of b1DimLights) dl.light.intensity = dl.baseIntensity * breathe;
+            if (th) th.mesh.rotation.x = 0;
+
+            if (es.stageSpoken === 1 && es.timer >= 4.55) {
+              es.stageSpoken = 2;
+              const toastEl = typeof document !== 'undefined' ? document.getElementById('toast') : null;
+              if (toastEl) {
+                toastEl.textContent = `🕯️【${es.theme.thLabel}】“${es.theme.stage2Line}”`;
+                toastEl.classList.add('show');
+                clearTimeout(window.__qsToastTimer);
+                window.__qsToastTimer = setTimeout(() => toastEl.classList.remove('show'), 4600);
+              }
+              if (!soundEngine || soundEngine.enabled) {
+                playNeuralVoice(soundEngine, `${es.theme.thPrefix}_1`, es.theme.stage2Line, { reverb: true, volume: 1.0 });
+              }
+            }
+          } else {
+            // Stage 3 (8.2s .. 9.8s): Serene settle before lights-out dimming transition!
+            const p3 = Math.min(1, (es.timer - 8.2) / 1.6);
+            es.controller.camYawOffset = THREE.MathUtils.lerp(-0.06, 0, p3);
+            es.controller.camDistScale = THREE.MathUtils.lerp(0.72, 0.84, p3);
+            if (p3 >= 1) {
+              es.phase = 'dimming';
+              es.timer = 0;
+            }
           }
         } else if (es.phase === 'dimming') {
           es.timer += dt;
@@ -4551,6 +4850,10 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
             }
             for (const lm of b1LampMats) lm.emissiveIntensity = 1.15;
             b1Attendant.group.position.set(b1AttendantHome.x, yB1, b1AttendantHome.z);
+            if (es.therapist) es.therapist.mesh.rotation.x = 0;
+            es.controller.camDistScale = 1.0;
+            es.controller.camYawOffset = 0;
+            es.controller.camPitch = 0.2;
             es.controller.teleport(cx + 30.0, GROUND_Y, cz, Math.PI * 0.5, 'walk');
             es.phase = 'fadein';
             es.timer = 0;
