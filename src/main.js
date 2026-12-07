@@ -65,20 +65,26 @@ const isMobile =
 
 const container = document.getElementById('canvas-container');
 const renderer = new THREE.WebGLRenderer({
-  antialias: true,
-  powerPreference: 'high-performance'
+  antialias: !isMobile,
+  precision: isMobile ? 'mediump' : 'highp',
+  powerPreference: isMobile ? 'default' : 'high-performance'
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.65 : 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.0 : 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = !isMobile;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = isMobile ? 1.15 : 1.08;
+renderer.toneMappingExposure = isMobile ? 1.18 : 1.08;
 container.appendChild(renderer.domElement);
+
+// Prevent uncaught mobile WebGL context-loss crash loops
+renderer.domElement.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+});
 
 // 2. Scene & Perspective Camera (keep far > skyDome radius 2600 so skyDome is never clipped!)
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, isMobile ? 3200 : 4200);
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, isMobile ? 2800 : 4200);
 
 // 3. Post-Processing Pipeline (Desktop Only — Mobile renders direct to screen, skipping 13+ FBO passes for 60 FPS!)
 let composer = null;
@@ -133,6 +139,81 @@ const divaSong = new DivaSongEngine();
 const pedestrians = buildPedestrians(scene, soundEngine);
 const controller = new VehicleController(scene, camera, renderer.domElement, soundEngine);
 const hud = setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaSong, pedestrians, qushuiLanting, clubGemini, wHotel, shanghaiTower, sightseeingBus, lujiazuiBeach });
+
+// =========================================================================
+// 5B. MOBILE ANTI-CRASH GPU & VRAM OPTIMIZER (iOS Safari / Android WebGL!)
+//     - Desktop keeps 100% full fidelity untouched.
+//     - Mobile caps active PointLights to 1 dynamic player fill light (prevents
+//       45-light fragment shader compilation timeout / OOM crash!).
+//     - Downscales oversized CanvasTextures (>256px) & disables mipmaps/bumpMaps
+//       to cut mobile GPU VRAM usage by ~70%.
+//     - Distance-culls heavy distant venues to keep mobile frame times smooth.
+// =========================================================================
+let mobilePlayerLight = null;
+const mobileDisabledLights = [];
+const mobileCullTargets = [];
+
+if (isMobile) {
+  const seenTex = new Set();
+  const shrinkTexture = (tex) => {
+    if (!tex || seenTex.has(tex)) return;
+    seenTex.add(tex);
+    tex.anisotropy = 1;
+    tex.generateMipmaps = false;
+    tex.minFilter = THREE.LinearFilter;
+    const img = tex.image;
+    if (img && img instanceof HTMLCanvasElement && (img.width > 256 || img.height > 256)) {
+      const scale = 256 / Math.max(img.width, img.height);
+      const nw = Math.max(32, Math.round(img.width * scale));
+      const nh = Math.max(32, Math.round(img.height * scale));
+      const small = document.createElement('canvas');
+      small.width = nw;
+      small.height = nh;
+      const sctx = small.getContext('2d');
+      if (sctx) {
+        sctx.drawImage(img, 0, 0, nw, nh);
+        tex.image = small;
+      }
+    }
+    tex.needsUpdate = true;
+  };
+
+  scene.traverse((obj) => {
+    if (obj.isPointLight) {
+      obj.visible = false;
+      mobileDisabledLights.push(obj);
+    }
+    if (obj.isMesh && obj.material) {
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (let i = 0; i < mats.length; i++) {
+        const m = mats[i];
+        if (m.bumpMap) {
+          m.bumpMap = null;
+          m.needsUpdate = true;
+        }
+        if (m.map) shrinkTexture(m.map);
+        if (m.emissiveMap) shrinkTexture(m.emissiveMap);
+      }
+    }
+  });
+
+  // Single lightweight mobile player-area fill light (keeps interiors & night scenes warmly lit!)
+  mobilePlayerLight = new THREE.PointLight(0xffe6c8, 18, 65, 1.35);
+  scene.add(mobilePlayerLight);
+
+  // Heavy venue distance-culling list (auto-hides distant interiors beyond sight range on mobile)
+  mobileCullTargets.push(
+    { grp: qushuiLanting.group, x: QUSHUI.cx, z: QUSHUI.cz, r: 260 },
+    { grp: clubGemini.group, x: CLUB_GEMINI.cx, z: CLUB_GEMINI.cz, r: 240 },
+    { grp: daimaruMall.group, x: DAIMARU.cx, z: DAIMARU.cz, r: 240 },
+    { grp: hongqiaoAirport.group, x: -1150, z: 220, r: 520 },
+    { grp: coachella.group, x: 300, z: 328, r: 340 },
+    { grp: lujiazuiBeach.group, x: 162, z: -328, r: 360 },
+    { grp: starlightDistrict.group, x: 306, z: -336, r: 420 },
+    { grp: legendCruise.group, x: -82, z: 275, r: 360 }
+  );
+}
+let mobileCullTimer = 0;
 
 // Handle window resize smoothly
 window.addEventListener('resize', () => {
@@ -297,6 +378,33 @@ function animate() {
   });
 
   hud.update(dt, elapsed, telemetry);
+
+  // Mobile per-frame light cap enforcement & distant venue culling (prevents iOS Safari VRAM OOM!)
+  if (isMobile) {
+    if (mobilePlayerLight) {
+      mobilePlayerLight.position.set(
+        controller.position.x,
+        controller.position.y + 4.5,
+        controller.position.z
+      );
+      const isIndoors = Boolean(qsZone || clubZone || inDaimaru || hqZone || stZone || wZone);
+      mobilePlayerLight.intensity = isIndoors ? 28 : 10 + nightFactor * 16;
+    }
+    mobileCullTimer -= dt;
+    if (mobileCullTimer <= 0) {
+      mobileCullTimer = 0.25;
+      // Keep scattered PointLights strictly off on mobile so shaders never recompile with 45+ lights!
+      for (let i = 0; i < mobileDisabledLights.length; i++) {
+        if (mobileDisabledLights[i].visible) mobileDisabledLights[i].visible = false;
+      }
+      const px = controller.position.x;
+      const pz = controller.position.z;
+      for (let i = 0; i < mobileCullTargets.length; i++) {
+        const ct = mobileCullTargets[i];
+        ct.grp.visible = Math.hypot(px - ct.x, pz - ct.z) < ct.r;
+      }
+    }
+  }
 
   if (composer) {
     composer.render();
