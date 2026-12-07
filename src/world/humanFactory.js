@@ -442,7 +442,7 @@ export function createRealisticHuman({
     metalness: 0.03
   });
 
-  const isBareUpper = outfit === 'swim' || outfit === 'bare' || outfit === 'lingerie';
+  const isBareUpper = outfit === 'swim' || outfit === 'bare' || outfit === 'lingerie' || outfit === 'towel';
   const topTex =
     outfit === 'robe'
       ? getFabricTexture(topColor, 'waffle')
@@ -481,8 +481,37 @@ export function createRealisticHuman({
   const torsoMesh = new THREE.Mesh(torsoGeo, isBareUpper ? skinMat : topMat);
   torsoGroup.add(torsoMesh);
 
+  // Subtle sculpted athletic musculature for bare-upper male figures (pectorals, abs & deltoid definition!)
+  if (!isFemale && isBareUpper) {
+    for (const side of [-1, 1]) {
+      const pec = new THREE.Mesh(new THREE.SphereGeometry(0.088, 12, 10), skinMat);
+      pec.scale.set(1.12, 0.78, 0.56);
+      pec.position.set(side * 0.082, 0.405, 0.105);
+      torsoGroup.add(pec);
+    }
+    for (let row = 0; row < 3; row++) {
+      for (const side of [-1, 1]) {
+        const ab = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 6), skinMat);
+        ab.scale.set(1.18, 0.82, 0.42);
+        ab.position.set(side * 0.044, 0.285 - row * 0.068, 0.11);
+        torsoGroup.add(ab);
+      }
+    }
+  }
+
   // Outfit-specific realistic detailing
-  if (outfit === 'robe') {
+  if (outfit === 'towel') {
+    const towelTex = getFabricTexture(bottomColor || 0xf4eee4, 'waffle');
+    const towelMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: towelTex, roughness: 0.88 });
+    const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.184, 0.198, 0.44, 18), towelMat);
+    wrap.scale.set(1, 1, 0.78);
+    wrap.position.y = -0.06;
+    const foldRim = new THREE.Mesh(new THREE.TorusGeometry(0.182, 0.024, 8, 20), towelMat);
+    foldRim.rotation.x = Math.PI * 0.5;
+    foldRim.scale.set(1, 0.78, 1);
+    foldRim.position.y = 0.155;
+    torsoGroup.add(wrap, foldRim);
+  } else if (outfit === 'robe') {
     // Plush spa robe waist sash + overlapping lapel & lower skirt hem
     const sash = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.18, 0.08, 16), accentMat);
     sash.scale.set(1, 1, 0.74);
@@ -534,7 +563,13 @@ export function createRealisticHuman({
   function buildArm(side) {
     const shoulder = new THREE.Group();
     shoulder.position.set(side * shoulderX, 0.48, 0);
-    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.044, 0.2, 4, 8), armMat);
+    if (!isFemale && isBareUpper) {
+      const delt = new THREE.Mesh(new THREE.SphereGeometry(0.064, 10, 8), skinMat);
+      delt.scale.set(1.0, 1.08, 0.92);
+      delt.position.set(-side * 0.012, -0.01, 0);
+      shoulder.add(delt);
+    }
+    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(!isFemale && isBareUpper ? 0.05 : 0.044, 0.2, 4, 8), armMat);
     upper.position.y = -0.12;
     const elbow = new THREE.Group();
     elbow.position.y = -0.25;
@@ -553,7 +588,7 @@ export function createRealisticHuman({
 
   // --- ARTICULATED TWO-JOINT LEGS (Hip -> Thigh -> Knee -> Calf -> Foot/Shoe) ---
   const hipX = isFemale ? 0.095 : 0.105;
-  const legBare = outfit === 'swim' || outfit === 'lingerie' || outfit === 'bare';
+  const legBare = outfit === 'swim' || outfit === 'lingerie' || outfit === 'bare' || outfit === 'towel';
   const thighMat = legBare ? skinMat : outfit === 'robe' ? skinMat : bottomMat;
   const calfMat = legBare || outfit === 'robe' ? skinMat : bottomMat;
 

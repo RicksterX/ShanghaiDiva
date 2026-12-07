@@ -35,7 +35,7 @@ function createZenLandscapeWallTexture() {
   c.height = 512;
   const ctx = c.getContext('2d');
 
-  // Warm parchment-silk amber backlit gradient
+  // Warm parchment-silk amber backlit gradient (clean, uniform luxury glow with no bright dot!)
   const bg = ctx.createLinearGradient(0, 0, 0, 512);
   bg.addColorStop(0, '#2a1f16');
   bg.addColorStop(0.45, '#59422c');
@@ -43,16 +43,6 @@ function createZenLandscapeWallTexture() {
   bg.addColorStop(1, '#c99c5e');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 1024, 512);
-
-  // Glowing golden full moon in upper center
-  const moon = ctx.createRadialGradient(512, 170, 18, 512, 170, 130);
-  moon.addColorStop(0, 'rgba(255, 244, 208, 0.95)');
-  moon.addColorStop(0.45, 'rgba(255, 212, 138, 0.45)');
-  moon.addColorStop(1, 'rgba(255, 190, 95, 0)');
-  ctx.fillStyle = moon;
-  ctx.beginPath();
-  ctx.arc(512, 170, 130, 0, Math.PI * 2);
-  ctx.fill();
 
   // Layered misty Chinese ink-wash mountain silhouettes
   const layers = [
@@ -710,7 +700,8 @@ function createSeatedSaunaGuest(isFemale = false, skinColor = 0xf0c6a2) {
     isFemale,
     skinColor,
     hairColor: 0x1a1717,
-    outfit: 'bare',
+    bottomColor: 0xf4eee4,
+    outfit: 'towel',
     pose: 'seated',
     variant: v,
     shadow: false
@@ -719,7 +710,8 @@ function createSeatedSaunaGuest(isFemale = false, skinColor = 0xf0c6a2) {
     isFemale,
     skinColor,
     hairColor: 0x1a1717,
-    outfit: 'bare',
+    bottomColor: 0xf4eee4,
+    outfit: 'towel',
     pose: 'standing',
     variant: v,
     shadow: true
@@ -788,23 +780,28 @@ function createRobeGuest(robeColor = 0xe8dfd0, skinColor = 0xf0c8a4) {
 
 
 
-// Stylized Bathhouse Guest Lying Bare on Heated Stone Scrub Bed (搓澡床上的客人)
-function createLyingBathGuest(skinColor = 0xf0c6a2, isFemale = false) {
+// Realistic Bathhouse Guest Lying on Heated Jade Scrub Bed (搓澡床上的客人 — 支持仰卧 supine / 俯卧 prone!)
+let qsLyingCounter = 0;
+function createLyingBathGuest(skinColor = 0xf0c6a2, isFemale = false, prone = false) {
   const g = new THREE.Group();
-  const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.48 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: 0x181515, roughness: 0.78 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.46, metalness: 0.04 });
+  const towelMat = new THREE.MeshStandardMaterial({ color: 0xf5efe6, roughness: 0.86 });
 
-  // Head resting on spa neck bolster
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 10, 10), skinMat);
-  head.position.set(0, 0.14, -0.78);
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.142, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.65), hairMat);
-  hair.rotation.x = -Math.PI * 0.4;
-  hair.position.set(0, 0.14, -0.82);
-  g.add(head, hair);
+  // Detailed 3D Head resting on ergonomic spa neck bolster (face up for supine, turned comfortably to side for prone!)
+  const head = createDetailedHead({ isFemale, skinColor, hairColor: 0x181515, variant: qsLyingCounter++, includeNeck: true });
+  if (prone) {
+    head.rotation.x = Math.PI * 0.5;
+    head.rotation.z = 0.72;
+    head.position.set(0, 0.13, -0.64);
+  } else {
+    head.rotation.x = -Math.PI * 0.5;
+    head.position.set(0, 0.14, -0.62);
+  }
+  g.add(head);
 
-  // Stylized bare torso & hips lying flat along Z
+  // Athletic sculpted upper torso & hips lying flat along Z
   const torso = new THREE.Mesh(
-    new THREE.CapsuleGeometry(isFemale ? 0.15 : 0.175, 0.48, 6, 10),
+    new THREE.CapsuleGeometry(isFemale ? 0.15 : 0.175, 0.48, 6, 12),
     skinMat
   );
   torso.rotation.x = Math.PI * 0.5;
@@ -812,20 +809,60 @@ function createLyingBathGuest(skinColor = 0xf0c6a2, isFemale = false) {
   torso.position.set(0, 0.125, -0.22);
   g.add(torso);
 
-  // Arms resting comfortably along sides
+  if (!isFemale) {
+    if (prone) {
+      // Sculpted upper-back latissimus & shoulder deltoid contours for prone (俯卧) posture
+      for (const sx of [-1, 1]) {
+        const backLat = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), skinMat);
+        backLat.scale.set(1.05, 0.52, 1.15);
+        backLat.position.set(sx * 0.09, 0.215, -0.32);
+        const delt = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 8), skinMat);
+        delt.position.set(sx * 0.22, 0.15, -0.4);
+        g.add(backLat, delt);
+      }
+    } else {
+      // Sculpted male pectorals, deltoid shoulders & subtle abdominal contour for supine (仰卧) posture
+      for (const sx of [-1, 1]) {
+        const pec = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), skinMat);
+        pec.scale.set(1.1, 0.55, 0.82);
+        pec.position.set(sx * 0.082, 0.225, -0.35);
+        const delt = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 8), skinMat);
+        delt.position.set(sx * 0.22, 0.15, -0.4);
+        g.add(pec, delt);
+      }
+      for (let r = 0; r < 2; r++) {
+        for (const sx of [-1, 1]) {
+          const ab = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), skinMat);
+          ab.scale.set(1.15, 0.45, 0.85);
+          ab.position.set(sx * 0.046, 0.222, -0.2 + r * 0.08);
+          g.add(ab);
+        }
+      }
+    }
+  }
+
+  // Naturally draped warm cotton spa towel across the waist/hips
+  const hipTowel = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.16, 0.34), towelMat);
+  hipTowel.position.set(0, 0.165, 0.06);
+  g.add(hipTowel);
+
+  // Athletic arms resting comfortably along sides (slightly bent forward when prone!)
   for (const sx of [-1, 1]) {
-    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.52, 4, 8), skinMat);
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(isFemale ? 0.05 : 0.058, 0.52, 4, 8), skinMat);
     arm.rotation.x = Math.PI * 0.5;
-    arm.position.set(sx * 0.24, 0.1, -0.18);
+    arm.position.set(sx * 0.25, 0.11, prone ? -0.24 : -0.16);
     g.add(arm);
   }
 
-  // Legs extended smoothly down the heated marble bed
+  // Sculpted thighs & calves extended smoothly down the heated jade bed
   for (const sx of [-1, 1]) {
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.68, 4, 8), skinMat);
-    leg.rotation.x = Math.PI * 0.5;
-    leg.position.set(sx * 0.11, 0.1, 0.44);
-    g.add(leg);
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(isFemale ? 0.07 : 0.078, 0.32, 4, 8), skinMat);
+    thigh.rotation.x = Math.PI * 0.5;
+    thigh.position.set(sx * 0.115, 0.11, 0.32);
+    const calf = new THREE.Mesh(new THREE.CapsuleGeometry(isFemale ? 0.052 : 0.058, 0.32, 4, 8), skinMat);
+    calf.rotation.x = Math.PI * 0.5;
+    calf.position.set(sx * 0.11, 0.095, 0.68);
+    g.add(thigh, calf);
   }
 
   return g;
@@ -1113,12 +1150,60 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
   root.add(roofIndoor);
 
   // =========================================================================
-  // 2. FLOOR SLABS (1F POLISHED MARBLE FLOOR!) & GRAND ZEN WALKABLE STAIRCASE
+  // 2. FLOOR SLABS (1F WET ZONE MARBLE + LOBBY & LOCKER ROOMS SOLID HARDWOOD!) & STAIRCASE
   // =========================================================================
+  function createSolidWoodFloorTexture() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#8b623f';
+    ctx.fillRect(0, 0, 512, 512);
+    const plankCount = 8;
+    const plankH = 512 / plankCount;
+    const tones = ['#966b46', '#8a5f3c', '#9e734d', '#825836', '#926742', '#875c39'];
+    for (let r = 0; r < plankCount; r++) {
+      const y = r * plankH;
+      const offset = (r % 2) * 180 + (r % 3) * 60;
+      for (let seg = -1; seg <= 2; seg++) {
+        const x = seg * 256 + (offset % 256) - 128;
+        ctx.fillStyle = tones[(r * 3 + seg + 6) % tones.length];
+        ctx.fillRect(x, y + 1, 255, plankH - 2);
+        // Fine natural woodgrain fibers
+        ctx.strokeStyle = 'rgba(46, 26, 12, 0.14)';
+        ctx.lineWidth = 1.2;
+        for (let g = 0; g < 6; g++) {
+          const gy = y + 8 + g * ((plankH - 14) / 6);
+          ctx.beginPath();
+          ctx.moveTo(x, gy);
+          ctx.bezierCurveTo(x + 85, gy + (g % 2 ? 2.5 : -2.5), x + 170, gy - (g % 2 ? 2 : -2), x + 255, gy);
+          ctx.stroke();
+        }
+        // Subtle vertical butt-joint seam
+        ctx.fillStyle = 'rgba(34, 20, 10, 0.45)';
+        ctx.fillRect(x, y, 2, plankH);
+      }
+      // Crisp horizontal plank bevel seam
+      ctx.fillStyle = 'rgba(34, 20, 10, 0.5)';
+      ctx.fillRect(0, y, 512, 2);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(9, 18);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
   const marbleFloorMat = new THREE.MeshStandardMaterial({
     map: createMarbleFloorTexture(),
     roughness: 0.18,
     metalness: 0.14
+  });
+  const solidWoodFloorMat = new THREE.MeshStandardMaterial({
+    map: createSolidWoodFloorTexture(),
+    roughness: 0.36,
+    metalness: 0.08
   });
   const floorColors = [0xdfd5c5, 0x332720, 0x1d1b28, 0x2a231e];
   for (let f = 0; f < floors; f++) {
@@ -1133,9 +1218,13 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
           });
 
     if (f === 0) {
-      const slab = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2 - 0.8, 0.24, halfD * 2 - 0.8), fMat);
-      slab.position.set(0, 0.1, 0);
-      root.add(slab);
+      // Wet Bathing Zone (lx in [-39.6, +8.0]) keeps waterproof veined marble;
+      // Dry Locker Rooms + 1F Welcome Lobby (lx in [+8.0, +39.6]) feature warm solid hardwood plank flooring!
+      const wetSlab = new THREE.Mesh(new THREE.BoxGeometry(47.6, 0.24, halfD * 2 - 0.8), marbleFloorMat);
+      wetSlab.position.set(-15.8, 0.1, 0);
+      const dryWoodSlab = new THREE.Mesh(new THREE.BoxGeometry(31.6, 0.24, halfD * 2 - 0.8), solidWoodFloorMat);
+      dryWoodSlab.position.set(23.8, 0.1, 0);
+      root.add(wetSlab, dryWoodSlab);
     } else {
       // Main floor South of stairwell (lz in [-25.0, +33.6]), split cleanly around the Flush NE Wall Elevator Shaft (lx in [33.7, 37.9], lz in [-24.7, -20.5])!
       const mainWest = new THREE.Mesh(new THREE.BoxGeometry(73.3, 0.26, 58.6), fMat);
@@ -1334,6 +1423,7 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
   const steamWisps = [];
   const fireFlames = [];
   const poolMaterials = [];
+  const ceilingWaterfalls = [];
   const scrubMasters = [];
   const norenPanels = [];
   const poolSoakers = [];
@@ -1343,6 +1433,17 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
   const walkingStaff = [];
   const deliveryRobots = [];
   const dialogSpeakers = [];
+  const hydrationBars = [];
+  let lastHydrationTime = -20;
+  let lobbyGreeter = null;
+  const lobbyGreeterState = {
+    homeX: 33.4,
+    homeZ: -3.2,
+    homeYaw: Math.PI * 0.5,
+    greeted: false,
+    bowTimer: 0,
+    speaker: { role: 'concierge', x: 33.4, y: 0.22, z: -3.2, obj: null, gender: 'f', lineIdx: 0 }
+  };
   let lastSpeakTime = -10;
   let lastRoleSpoken = '';
   let zhVoices = [];
@@ -1512,12 +1613,83 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
       interiorGroup.add(pot, trunk, crown);
     }
 
-    // Heated Shoe-Change Lounge (South-East Lobby)
-    addWall(interiorGroup, 33.5, 0, 21.0, 1.4, 2.6, 12.0, warmWoodMat, true);
-    const shoeBench = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.5, 10.0), darkSlateMat);
-    shoeBench.position.set(29.5, y1 + 0.25, 21.0);
-    interiorGroup.add(shoeBench);
-    addSign(interiorGroup, 32.6, 3.3, 21.0, 6.0, 1.2, -Math.PI * 0.5, '独立换鞋区 · 恒温加热鞋柜', 'VALET · HEATED SHOE CABINETS');
+    // Detailed Heated Shoe-Change Lounge (独立换鞋区 · 恒温加热鞋柜、实木分格柜门、黄铜拉手、热风拖鞋格 & 真皮换鞋凳!)
+    addWall(interiorGroup, 33.8, 0, 21.0, 1.15, 2.7, 12.2, darkWoodMat, true);
+    const shoeCabTrimTop = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.12, 12.35), bronzeGoldMat);
+    shoeCabTrimTop.position.set(33.74, y1 + 2.68, 21.0);
+    const shoeCabKickGlow = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.08, 12.1), warmGlowMat);
+    shoeCabKickGlow.position.set(33.76, y1 + 0.05, 21.0);
+    interiorGroup.add(shoeCabTrimTop, shoeCabKickGlow);
+
+    const doorPanelMat = new THREE.MeshStandardMaterial({ color: 0x5c3c26, roughness: 0.46, metalness: 0.08 });
+    const slipperIvoryMat = new THREE.MeshStandardMaterial({ color: 0xf6efe2, roughness: 0.82 });
+    const leatherBenchMat = new THREE.MeshStandardMaterial({ color: 0x6b4228, roughness: 0.42, metalness: 0.12 });
+    const cabFaceX = 33.18;
+
+    // 8 columns x 4 tiers of custom heated shoe locker compartments (middle 2 columns have open heated slipper cubbies!)
+    for (let col = 0; col < 8; col++) {
+      const czDoor = 15.65 + col * 1.52;
+      const isSlipperBay = col === 3 || col === 4;
+      for (let tier = 0; tier < 4; tier++) {
+        const cyDoor = y1 + 0.44 + tier * 0.6;
+        if (isSlipperBay && (tier === 1 || tier === 2)) {
+          // Open recessed heated slipper niche with warm LED strip & 3 neat pairs of plush warm spa slippers!
+          const nicheBack = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.5, 1.38), darkMarbleCounterMat);
+          nicheBack.position.set(cabFaceX + 0.04, cyDoor, czDoor);
+          const nicheLight = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 1.32), warmGlowMat);
+          nicheLight.position.set(cabFaceX - 0.02, cyDoor + 0.22, czDoor);
+          const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 1.42), bronzeGoldMat);
+          shelf.position.set(cabFaceX - 0.04, cyDoor - 0.24, czDoor);
+          interiorGroup.add(nicheBack, nicheLight, shelf);
+          for (let sp = 0; sp < 3; sp++) {
+            const sz = czDoor - 0.42 + sp * 0.42;
+            for (const footOff of [-0.075, 0.075]) {
+              const slip = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.065, 0.1), slipperIvoryMat);
+              slip.position.set(cabFaceX - 0.06, cyDoor - 0.18, sz + footOff);
+              interiorGroup.add(slip);
+            }
+          }
+        } else {
+          // Individual walnut locker door + brushed-brass vertical handle + illuminated number badge + heated vent slot!
+          const door = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.52, 1.38), doorPanelMat);
+          door.position.set(cabFaceX, cyDoor, czDoor);
+          const handle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.24, 0.03), bronzeGoldMat);
+          handle.position.set(cabFaceX - 0.06, cyDoor, czDoor + 0.52);
+          const numPlate = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.07, 0.16), warmGlowMat);
+          numPlate.position.set(cabFaceX - 0.05, cyDoor + 0.16, czDoor - 0.48);
+          const ventSlot = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.65), darkSlateMat);
+          ventSlot.position.set(cabFaceX - 0.045, cyDoor - 0.19, czDoor);
+          interiorGroup.add(door, handle, numPlate, ventSlot);
+        }
+      }
+      // Vertical brushed-bronze mullion between locker columns
+      const vDiv = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.55, 0.04), bronzeGoldMat);
+      vDiv.position.set(cabFaceX - 0.01, y1 + 1.35, czDoor - 0.76);
+      interiorGroup.add(vDiv);
+    }
+
+    // Luxury Upholstered Tufted Leather Valet Shoe-Changing Bench + Brass Legs + Floor Slipper Trays!
+    const benchBase = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.14, 9.8), darkWoodMat);
+    benchBase.position.set(29.5, y1 + 0.34, 21.0);
+    const benchCushion = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.18, 9.85), leatherBenchMat);
+    benchCushion.position.set(29.5, y1 + 0.49, 21.0);
+    interiorGroup.add(benchBase, benchCushion);
+    for (const lzLeg of [16.4, 19.5, 22.5, 25.6]) {
+      for (const lxLeg of [28.9, 30.1]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.032, 0.32, 8), bronzeGoldMat);
+        leg.position.set(lxLeg, y1 + 0.16, lzLeg);
+        interiorGroup.add(leg);
+      }
+      // Plush guest slipper pair neatly staged on a brass tray in front of the bench!
+      const tray = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.03, 0.56), bronzeGoldMat);
+      tray.position.set(30.65, y1 + 0.02, lzLeg);
+      const slL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.06, 0.11), slipperIvoryMat);
+      slL.position.set(30.65, y1 + 0.06, lzLeg - 0.1);
+      const slR = slL.clone();
+      slR.position.z = lzLeg + 0.1;
+      interiorGroup.add(tray, slL, slR);
+    }
+    addSign(interiorGroup, 33.08, 3.35, 21.0, 6.2, 1.2, -Math.PI * 0.5, '独立换鞋区 · 恒温加热鞋柜', 'VALET · HEATED SHOE CABINETS');
 
     // Prominent Separate Entrance Portal Signs on the Lobby West Wall (lx = +20.0)!
     addSign(interiorGroup, 20.45, 4.15, -14.5, 5.2, 1.35, Math.PI * 0.5, '男宾更衣与沐浴入口 →', 'MEN\'S LOCKER & THERMAL BATH', '#101d2c', '#bce4ff', '#48b8ff');
@@ -1567,10 +1739,61 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
       if (isConcierge) registerSpeaker('concierge', gx, y1, gz);
     }
 
+    // Dedicated 1F Lobby Welcome Attendant who walks forward to greet the player immediately upon entering!
+    lobbyGreeter = createSpaAttendant(true, 0xf2cba6);
+    lobbyGreeter.group.position.set(lobbyGreeterState.homeX, y1, lobbyGreeterState.homeZ);
+    lobbyGreeter.group.rotation.y = lobbyGreeterState.homeYaw;
+    lobbyGreeterState.speaker.obj = lobbyGreeter.group;
+    interiorGroup.add(lobbyGreeter.group);
+
     // --- 3C) HELPER TO BUILD COMPLETE PRIVATE BATHHOUSE WING (Reference-Matched Luxury Marble, Coffered Ceiling & Underwater-Lit Pool!) ---
+    function createCedarPlankTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#a86736';
+      ctx.fillRect(0, 0, 512, 512);
+      const planks = 12;
+      const ph = 512 / planks;
+      const shades = ['#b4713d', '#9e5e2f', '#bc7a45', '#a56534', '#ad6c3a', '#965629'];
+      for (let i = 0; i < planks; i++) {
+        const y = i * ph;
+        ctx.fillStyle = shades[i % shades.length];
+        ctx.fillRect(0, y + 1.5, 512, ph - 3);
+        // Natural warm cedar grain streaks + occasional timber knots
+        ctx.strokeStyle = 'rgba(62, 30, 10, 0.22)';
+        ctx.lineWidth = 1.2;
+        for (let g = 0; g < 5; g++) {
+          const gy = y + 6 + g * ((ph - 12) / 5);
+          ctx.beginPath();
+          ctx.moveTo(0, gy);
+          ctx.bezierCurveTo(170, gy + ((i + g) % 2 ? 2.2 : -2.2), 340, gy - ((i + g) % 2 ? 1.8 : -1.8), 512, gy);
+          ctx.stroke();
+        }
+        if (i % 3 === 1) {
+          ctx.fillStyle = 'rgba(72, 34, 12, 0.35)';
+          ctx.beginPath();
+          ctx.ellipse(90 + (i * 113) % 340, y + ph * 0.5, 11, 4.5, 0.08, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Deep tongue-and-groove horizontal shadow seam
+        ctx.fillStyle = 'rgba(42, 18, 6, 0.65)';
+        ctx.fillRect(0, y, 512, 2.5);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 2);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
     const steamGeo = new THREE.SphereGeometry(0.65, 7, 7);
     const steamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, depthWrite: false });
-    const cedarMat = new THREE.MeshStandardMaterial({ color: 0xb87a44, roughness: 0.68 });
+    const cedarPlankTex = createCedarPlankTexture();
+    const cedarMat = new THREE.MeshStandardMaterial({ map: cedarPlankTex, roughness: 0.62, metalness: 0.05 });
+    const walnutWallMat = new THREE.MeshStandardMaterial({ map: createSolidWoodFloorTexture(), color: 0xb89678, roughness: 0.52, metalness: 0.06 });
     const brassLampMat = new THREE.MeshBasicMaterial({ color: 0xffe4a8 });
     const veinedMarbleTex = createVeinedMarbleTexture();
     const veinedMarbleMat = new THREE.MeshStandardMaterial({
@@ -1720,12 +1943,135 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
         }
       }
 
-      const lockerBanksZ = isFemale ? [7.0, 15.5] : [-6.5, -13.0];
-      for (const lzBank of lockerBanksZ) {
-        addTwoTierLockerBank(9.0, lzBank, 6.2, 1); // Facing East (+X) into locker aisle
+      // Upper-Wall Warm Walnut Cladding (y in [3.4..10.4] above portals so ALL doorways stay 100% open!) + Coffered Ceiling!
+      const upperH = floor1H - 3.4;
+      const upperY = 3.4 + upperH * 0.5;
+      const lockCladW = new THREE.Mesh(new THREE.PlaneGeometry(wingDepth, upperH), walnutWallMat);
+      lockCladW.rotation.y = Math.PI * 0.5;
+      lockCladW.position.set(8.28, upperY, wingCenterZ);
+      const lockCladE = new THREE.Mesh(new THREE.PlaneGeometry(wingDepth, upperH), walnutWallMat);
+      lockCladE.rotation.y = -Math.PI * 0.5;
+      lockCladE.position.set(19.72, upperY, wingCenterZ);
+      const lockCladCenter = new THREE.Mesh(new THREE.PlaneGeometry(11.6, floor1H - 0.2), walnutWallMat);
+      lockCladCenter.position.set(14.0, floor1H * 0.5, wallFaceZ);
+      if (!isFemale) lockCladCenter.rotation.y = Math.PI;
+      const lockCeil = new THREE.Mesh(new THREE.PlaneGeometry(11.8, wingDepth), cofferedCeilingMat);
+      lockCeil.rotation.x = Math.PI * 0.5;
+      lockCeil.position.set(14.0, floor1H - 0.18, wingCenterZ);
+      const lockCoveW = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, wingDepth - 1.0), warmGlowMat);
+      lockCoveW.position.set(8.36, 3.45, wingCenterZ);
+      const lockCoveE = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, wingDepth - 1.0), warmGlowMat);
+      lockCoveE.position.set(19.64, 3.45, wingCenterZ);
+      interiorGroup.add(lockCladW, lockCladE, lockCladCenter, lockCeil, lockCoveW, lockCoveE);
+
+      // Dense Full-Perimeter Banks of TWO-TIER Smart Lockers covering BOTH West (lx=9.0) & East (lx=19.0) walls!
+      const westBanks = isFemale
+        ? [
+            { z: 6.2, len: 8.4 },
+            { z: 15.2, len: 8.6 },
+            { z: 29.0, len: 7.8 }
+          ]
+        : [
+            { z: -6.0, len: 8.2 },
+            { z: -13.2, len: 5.2 },
+            { z: -22.5, len: 3.2 }
+          ];
+      for (const wb of westBanks) {
+        addTwoTierLockerBank(9.0, wb.z, wb.len, 1); // Facing East (+X) into locker aisle
       }
-      const eastBankZ = isFemale ? 6.5 : -6.5;
-      addTwoTierLockerBank(19.0, eastBankZ, 7.6, -1); // Facing West (-X) into locker aisle
+      const eastBanks = isFemale
+        ? [
+            { z: 6.4, len: 9.2 },
+            { z: 21.6, len: 8.6 },
+            { z: 29.8, len: 6.2 }
+          ]
+        : [
+            { z: -6.4, len: 9.2 },
+            { z: -20.5, len: 7.0 }
+          ];
+      for (const eb of eastBanks) {
+        addTwoTierLockerBank(19.0, eb.z, eb.len, -1); // Facing West (-X) into locker aisle
+      }
+
+      // SILK YUKATA HANGING DISPLAY BOUTIQUE (真丝浴衣自选展示区 — 挂满多色真丝浴衣供客人自由挑选!)
+      const rackZ = isFemale ? 33.15 : -24.15;
+      const rackDir = isFemale ? -1 : 1; // Faces inward into the locker room!
+      const rackBack = new THREE.Mesh(new THREE.BoxGeometry(7.6, 3.1, 0.25), darkWoodMat);
+      rackBack.position.set(14.0, y1 + 1.55, rackZ);
+      const rackTopCanopy = new THREE.Mesh(new THREE.BoxGeometry(7.7, 0.16, 1.05), darkWoodMat);
+      rackTopCanopy.position.set(14.0, y1 + 3.05, rackZ + rackDir * 0.42);
+      const rackGlowBar = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.06, 0.14), warmGlowMat);
+      rackGlowBar.position.set(14.0, y1 + 2.94, rackZ + rackDir * 0.62);
+      const rackPlinth = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.34, 0.92), darkMarbleCounterMat);
+      rackPlinth.position.set(14.0, y1 + 0.17, rackZ + rackDir * 0.4);
+      const hangerRod = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 7.1, 10), bronzeGoldMat);
+      hangerRod.rotation.z = Math.PI * 0.5;
+      hangerRod.position.set(14.0, y1 + 2.38, rackZ + rackDir * 0.52);
+      for (const sx of [10.45, 17.55]) {
+        const sidePost = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3.1, 0.95), bronzeGoldMat);
+        sidePost.position.set(sx, y1 + 1.55, rackZ + rackDir * 0.42);
+        interiorGroup.add(sidePost);
+      }
+      interiorGroup.add(rackBack, rackTopCanopy, rackGlowBar, rackPlinth, hangerRod);
+
+      // 12 Hanging Silk Yukata Robes on Wooden Hangers in Luxury Colorways!
+      const silkPalette = isFemale
+        ? [0xfaf3e6, 0xe8b4c4, 0xd9c29c, 0xa8cbb8, 0xc9b8e0, 0xf2c6b4]
+        : [0x2c3e58, 0xd8cbb8, 0x3b424c, 0x7b8c7c, 0x5c4a3e, 0xe6dfd3];
+      const obiMat = new THREE.MeshStandardMaterial({ color: 0xc99c58, roughness: 0.35, metalness: 0.25 });
+      for (let ri = 0; ri < 12; ri++) {
+        const rx = 10.95 + ri * 0.555;
+        const rMat = new THREE.MeshStandardMaterial({
+          color: silkPalette[ri % silkPalette.length],
+          roughness: 0.24,
+          metalness: 0.14
+        });
+        const rg = new THREE.Group();
+        rg.position.set(rx, y1 + 2.36, rackZ + rackDir * 0.52);
+        // Brass hanger hook + curved wood shoulder hanger
+        const hook = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.008, 6, 10, Math.PI), bronzeGoldMat);
+        hook.position.y = 0.01;
+        const hangerBar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.035, 0.035), warmWoodMat);
+        hangerBar.position.y = -0.05;
+        // Draped silk yukata torso + wide kimono sleeves + waist obi sash!
+        const robeBody = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.22, 0.1), rMat);
+        robeBody.position.y = -0.68;
+        const sleeveL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.48, 0.09), rMat);
+        sleeveL.position.set(-0.21, -0.32, 0);
+        sleeveL.rotation.z = 0.14;
+        const sleeveR = sleeveL.clone();
+        sleeveR.position.x = 0.21;
+        sleeveR.rotation.z = -0.14;
+        const sash = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.12, 0.12), obiMat);
+        sash.position.y = -0.58;
+        rg.add(hook, hangerBar, robeBody, sleeveL, sleeveR, sash);
+        interiorGroup.add(rg);
+      }
+
+      // Neat stacks of freshly pressed folded silk robes on the marble display plinth below!
+      for (let st = 0; st < 5; st++) {
+        const sx = 11.4 + st * 1.3;
+        for (let lv = 0; lv < 3; lv++) {
+          const fold = new THREE.Mesh(
+            new THREE.BoxGeometry(0.42, 0.075, 0.34),
+            new THREE.MeshStandardMaterial({ color: silkPalette[(st + lv) % silkPalette.length], roughness: 0.32 })
+          );
+          fold.position.set(sx, y1 + 0.38 + lv * 0.08, rackZ + rackDir * 0.52);
+          interiorGroup.add(fold);
+        }
+      }
+
+      addSign(
+        interiorGroup,
+        14.0,
+        y1 + 3.72,
+        rackZ + rackDir * 0.18,
+        5.8,
+        1.05,
+        isFemale ? Math.PI : 0,
+        '真丝浴衣 · 自由挑选区',
+        'SILK YUKATA SELECTION · 每日高温消毒 · 任选花色'
+      );
 
       // Central Plush Leather Changing Bench (更衣软包长凳)
       const benchZ = isFemale ? 9.5 : -9.0;
@@ -1890,6 +2236,102 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
         }
       }
 
+      // ARTISTIC CEILING WATERFALL FEATURE (天幕艺术水景 — 从 10.2m 挑高天花板倾泻而下一注晶莹涓流，注入主汤池中心!)
+      const wfTopY = floor1H - 0.22;
+      const wfBotY = y1 + 0.34;
+      const wfH = wfTopY - wfBotY;
+      // Sculpted Brushed-Bronze Ceiling Oculus Ring + Warm Halo Light framing the falling water!
+      const wfOculus = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.08, 10, 28), bronzeGoldMat);
+      wfOculus.rotation.x = Math.PI * 0.5;
+      wfOculus.position.set(-7.0, wfTopY, mainPoolZ);
+      const wfHalo = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.045, 8, 24), warmGlowMat);
+      wfHalo.rotation.x = Math.PI * 0.5;
+      wfHalo.position.set(-7.0, wfTopY - 0.02, mainPoolZ);
+      const wfNozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.12, 0.28, 14), bronzeGoldMat);
+      wfNozzle.position.set(-7.0, wfTopY - 0.12, mainPoolZ);
+      interiorGroup.add(wfOculus, wfHalo, wfNozzle);
+
+      // Procedural vertical shimmering water-streak texture (scrolls downward smoothly every frame!)
+      const wfCanvas = document.createElement('canvas');
+      wfCanvas.width = 128;
+      wfCanvas.height = 256;
+      const wfCtx = wfCanvas.getContext('2d');
+      wfCtx.clearRect(0, 0, 128, 256);
+      wfCtx.fillStyle = 'rgba(185, 246, 255, 0.32)';
+      wfCtx.fillRect(0, 0, 128, 256);
+      for (let st = 0; st < 28; st++) {
+        const sx = (st * 19) % 128;
+        const sy = (st * 47) % 256;
+        const sh = 42 + (st % 4) * 26;
+        const grad = wfCtx.createLinearGradient(0, sy, 0, sy + sh);
+        grad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+        grad.addColorStop(0.5, st % 2 === 0 ? 'rgba(255, 255, 255, 0.92)' : 'rgba(165, 244, 255, 0.78)');
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        wfCtx.fillStyle = grad;
+        wfCtx.fillRect(sx, sy, 3 + (st % 3) * 2, sh);
+      }
+      const wfCoreTex = new THREE.CanvasTexture(wfCanvas);
+      wfCoreTex.wrapS = THREE.RepeatWrapping;
+      wfCoreTex.wrapT = THREE.RepeatWrapping;
+      wfCoreTex.repeat.set(2, 4);
+      const wfVeilTex = wfCoreTex.clone();
+      wfVeilTex.needsUpdate = true;
+      wfVeilTex.repeat.set(3, 3);
+
+      const wfCoreMat = new THREE.MeshBasicMaterial({
+        map: wfCoreTex,
+        color: 0xe6fbff,
+        transparent: true,
+        opacity: 0.78,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      const wfVeilMat = new THREE.MeshBasicMaterial({
+        map: wfVeilTex,
+        color: 0x9cf2ff,
+        transparent: true,
+        opacity: 0.34,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      const wfCore = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.19, wfH, 16, 1, true), wfCoreMat);
+      wfCore.position.set(-7.0, wfBotY + wfH * 0.5, mainPoolZ);
+      const wfVeil = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.3, wfH, 16, 1, true), wfVeilMat);
+      wfVeil.position.set(-7.0, wfBotY + wfH * 0.5, mainPoolZ);
+      // Glowing frothy splash crown right where the stream strikes the pool center!
+      const wfSplash = new THREE.Mesh(
+        new THREE.SphereGeometry(0.36, 12, 8),
+        new THREE.MeshBasicMaterial({ color: 0xe8fdff, transparent: true, opacity: 0.65, depthWrite: false })
+      );
+      wfSplash.scale.set(1.25, 0.45, 1.25);
+      wfSplash.position.set(-7.0, wfBotY + 0.06, mainPoolZ);
+      interiorGroup.add(wfCore, wfVeil, wfSplash);
+
+      // 3 Animated Concentric Expanding Water Ripple Rings radiating outward from the center splash!
+      const wfRipples = [];
+      for (let ri = 0; ri < 3; ri++) {
+        const ripMat = new THREE.MeshBasicMaterial({
+          color: 0xd8fcff,
+          transparent: true,
+          opacity: 0.7,
+          depthWrite: false
+        });
+        const rip = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.028, 6, 32), ripMat);
+        rip.rotation.x = Math.PI * 0.5;
+        rip.position.set(-7.0, wfBotY + 0.03, mainPoolZ);
+        interiorGroup.add(rip);
+        wfRipples.push({ mesh: rip, mat: ripMat, phase: ri / 3 });
+      }
+      ceilingWaterfalls.push({ coreTex: wfCoreTex, veilTex: wfVeilTex, splash: wfSplash, ripples: wfRipples, phase: isFemale ? 1.5 : 0 });
+
+      // Soft rising mist wisps at the waterfall impact center
+      for (let mi = 0; mi < 2; mi++) {
+        const mSp = new THREE.Mesh(steamGeo, steamMat);
+        mSp.position.set(-7.0, wfBotY + 0.45, mainPoolZ);
+        interiorGroup.add(mSp);
+        steamWisps.push({ mesh: mSp, bx: -7.0, bz: mainPoolZ, baseY: wfBotY + 0.35, phase: mi * 1.2 + (isFemale ? 2.0 : 0.4) });
+      }
+
       // Iconic Curved Stainless-Steel Arch Entry Handrail (不锈钢弧形入水扶手 — right from reference photo!)
       const entryArch = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.055, 8, 24, Math.PI), chromeRailMat);
       entryArch.position.set(1.8, y1 + 0.35, mainPoolZ - s * 2.5);
@@ -1949,75 +2391,127 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
         }
       });
 
-      // 3) Truly Walkable Finnish Dry Sauna & Herbal Steam Room (干蒸房可步行走入!)
-      const saunaZ = isFemale ? 28.5 : -20.2;
-      const sCx = -33.5;
-      const sW = 9.5;
-      const sD = 6.2;
-      const sH = 3.8;
-      // Solid North, South, West cedar walls + ceiling roof
-      addWall(interiorGroup, sCx, 0, saunaZ - sD * 0.5, sW, sH, 0.28, cedarMat, true);
-      addWall(interiorGroup, sCx, 0, saunaZ + sD * 0.5, sW, sH, 0.28, cedarMat, true);
-      addWall(interiorGroup, sCx - sW * 0.5, 0, saunaZ, 0.28, sH, sD, cedarMat, true);
-      const saunaRoof = new THREE.Mesh(new THREE.BoxGeometry(sW + 0.2, 0.22, sD + 0.2), cedarMat);
-      saunaRoof.position.set(sCx, sH, saunaZ);
+      // 3) SIDE-BY-SIDE FINNISH DRY SAUNA + HERBAL STEAM ROOM (干蒸房与湿蒸房并列紧贴墙角、同向开门、浅纵深留足步行空间!)
+      const roomD = 4.4; // Compact 4.4m depth leaving a wide 4.2m+ open promenade in front of both doors!
+      const roomH = 3.8;
+      const roomZ = isFemale ? 31.4 : -22.2; // Flush against outer corner wall (+33.6 / -24.4)!
+      const roomBackZ = roomZ + s * roomD * 0.5;
+      const roomFrontZ = roomZ - s * roomD * 0.5; // Both entrances face directly inward into the main bathing hall!
+
+      // --- 3A) FINNISH DRY SAUNA (Left/West bay: x in [-39.2, -31.2]) ---
+      const sCx = -35.2;
+      const sW = 8.0;
+      addWall(interiorGroup, sCx, 0, roomBackZ, sW, roomH, 0.26, cedarMat, true);
+      addWall(interiorGroup, sCx - sW * 0.5, 0, roomZ, 0.26, roomH, roomD, cedarMat, true);
+      addWall(interiorGroup, sCx + sW * 0.5, 0, roomZ, 0.26, roomH, roomD, cedarMat, true);
+      const saunaRoof = new THREE.Mesh(new THREE.BoxGeometry(sW + 0.2, 0.22, roomD + 0.2), cedarMat);
+      saunaRoof.position.set(sCx, roomH, roomZ);
       interiorGroup.add(saunaRoof);
 
-      // East Front Glass & Cedar Wall with Hinged Tempered-Glass Sauna Door (干蒸房玻璃门!)
-      const frontX = sCx + sW * 0.5;
-      addWall(interiorGroup, frontX, 0, saunaZ - 2.2, 0.22, sH, 1.8, glassMat, true);
-      addWall(interiorGroup, frontX, 0, saunaZ + 2.2, 0.22, sH, 1.8, glassMat, true);
-      addWall(interiorGroup, frontX, 2.75, saunaZ, 0.24, sH - 2.75, 2.6, cedarMat, false);
-      addSign(interiorGroup, frontX + 0.22, 3.25, saunaZ, 4.6, 0.95, Math.PI * 0.5, '芬兰干蒸 & 草本湿蒸房', 'FINNISH SAUNA · 推门步入');
+      // Front Glass & Cedar Wall facing inward (same direction as Steam Room!) with Hinged Glass Door
+      addWall(interiorGroup, sCx - 2.65, 0, roomFrontZ, 2.7, roomH, 0.22, glassMat, true);
+      addWall(interiorGroup, sCx + 2.65, 0, roomFrontZ, 2.7, roomH, 0.22, glassMat, true);
+      addWall(interiorGroup, sCx, 2.75, roomFrontZ, 2.6, roomH - 2.75, 0.24, cedarMat, false);
+      addSign(
+        interiorGroup,
+        sCx,
+        3.25,
+        roomFrontZ - s * 0.22,
+        4.6,
+        0.95,
+        isFemale ? Math.PI : 0,
+        '芬兰干蒸房 · 红雪松实木',
+        'FINNISH DRY SAUNA · 85°C · 推门步入'
+      );
 
-      // Hinged Tempered-Glass & Cedar Sauna Door (pivots smoothly open when player approaches!)
+      // Hinged Tempered-Glass & Cedar Sauna Door (opens automatically on approach!)
       const doorPivot = new THREE.Group();
-      doorPivot.position.set(frontX, 0, saunaZ - 1.26);
-      const doorGlass = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.68, 2.48), autoDoorGlassMat);
-      doorGlass.position.set(0, 1.36, 1.24);
-      const doorTopFrame = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 2.52), cedarMat);
-      doorTopFrame.position.set(0, 2.68, 1.24);
-      const doorBotFrame = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 2.52), cedarMat);
-      doorBotFrame.position.set(0, 0.08, 1.24);
+      doorPivot.position.set(sCx - 1.24, 0, roomFrontZ);
+      const doorGlass = new THREE.Mesh(new THREE.BoxGeometry(2.44, 2.68, 0.08), autoDoorGlassMat);
+      doorGlass.position.set(1.22, 1.36, 0);
+      const doorTopFrame = new THREE.Mesh(new THREE.BoxGeometry(2.48, 0.12, 0.14), cedarMat);
+      doorTopFrame.position.set(1.22, 2.68, 0);
+      const doorBotFrame = new THREE.Mesh(new THREE.BoxGeometry(2.48, 0.14, 0.14), cedarMat);
+      doorBotFrame.position.set(1.22, 0.08, 0);
       const doorHandleOut = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.65, 8), cedarMat);
-      doorHandleOut.position.set(0.1, 1.22, 2.24);
+      doorHandleOut.position.set(2.2, 1.22, -s * 0.1);
       const doorHandleIn = doorHandleOut.clone();
-      doorHandleIn.position.x = -0.1;
+      doorHandleIn.position.z = s * 0.1;
       doorPivot.add(doorGlass, doorTopFrame, doorBotFrame, doorHandleOut, doorHandleIn);
       interiorGroup.add(doorPivot);
-      saunaDoors.push({ pivot: doorPivot, doorX: frontX, doorZ: saunaZ, angle: 0 });
+      saunaDoors.push({ pivot: doorPivot, doorX: sCx, doorZ: roomFrontZ, angle: 0 });
 
-      // Inside Sauna: 2-Tier Stepped Cedar Wooden Benches + Warm Under-Bench LED Glow!
-      const benchLow = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.52, sD - 0.8), cedarMat);
-      benchLow.position.set(sCx - 2.2, y1 + 0.26, saunaZ);
-      const benchHigh = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.02, sD - 0.8), cedarMat);
-      benchHigh.position.set(sCx - 3.4, y1 + 0.51, saunaZ);
-      const saunaGlowStrip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, sD - 1.2), warmGlowMat);
-      saunaGlowStrip.position.set(sCx - 1.65, y1 + 0.15, saunaZ);
+      // Inside Dry Sauna: 2-Tier Stepped Cedar Benches along back wall + Slatted Backrest + Duckboard Floor!
+      const benchHigh = new THREE.Mesh(new THREE.BoxGeometry(sW - 0.8, 1.0, 0.92), cedarMat);
+      benchHigh.position.set(sCx, y1 + 0.5, roomBackZ - s * 0.62);
+      const benchLow = new THREE.Mesh(new THREE.BoxGeometry(sW - 0.8, 0.5, 0.88), cedarMat);
+      benchLow.position.set(sCx, y1 + 0.25, roomBackZ - s * 1.48);
+      const saunaGlowStrip = new THREE.Mesh(new THREE.BoxGeometry(sW - 1.2, 0.1, 0.1), warmGlowMat);
+      saunaGlowStrip.position.set(sCx, y1 + 0.14, roomBackZ - s * 1.94);
       interiorGroup.add(benchLow, benchHigh, saunaGlowStrip);
 
-      // Glowing Volcanic-Stone Finnish Sauna Stove (桑拿炉 + 炽热红岩炭!)
-      const stoveBody = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.62, 1.05, 12), darkSlateMat);
-      stoveBody.position.set(sCx + 2.2, y1 + 0.52, saunaZ - 1.6);
+      // Slatted Cedar Ergonomic Backrest Rails + Hidden Amber Backlight along Back Cedar Wall!
+      const backGlow = new THREE.Mesh(new THREE.BoxGeometry(sW - 1.0, 0.12, 0.06), warmGlowMat);
+      backGlow.position.set(sCx, y1 + 1.88, roomBackZ - s * 0.18);
+      interiorGroup.add(backGlow);
+      for (let br = 0; br < 4; br++) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(sW - 0.9, 0.1, 0.07), cedarMat);
+        rail.position.set(sCx, y1 + 1.48 + br * 0.16, roomBackZ - s * 0.24);
+        interiorGroup.add(rail);
+      }
+
+      // Solid Cedar Slatted Duckboard Floor Mat across front walkway inside sauna
+      for (let ds = 0; ds < 6; ds++) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(sW - 1.0, 0.04, 0.24), cedarMat);
+        slat.position.set(sCx, y1 + 0.025, roomFrontZ + s * (0.45 + ds * 0.3));
+        interiorGroup.add(slat);
+      }
+
+      // Volcanic-Stone Finnish Sauna Stove + Cedar Guardrail + Wooden Bucket & Ladle + Brass Thermo & Sand Timer!
+      const stoveX = sCx + 2.75;
+      const stoveZ = roomFrontZ + s * 1.1;
+      const stoveBody = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.54, 1.02, 12), darkSlateMat);
+      stoveBody.position.set(stoveX, y1 + 0.51, stoveZ);
       const hotRocks = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(0.46, 0),
+        new THREE.DodecahedronGeometry(0.42, 0),
         new THREE.MeshStandardMaterial({ color: 0xff4500, emissive: 0xff2a00, emissiveIntensity: 1.5, roughness: 0.7 })
       );
       hotRocks.scale.set(1.0, 0.5, 1.0);
-      hotRocks.position.set(sCx + 2.2, y1 + 1.12, saunaZ - 1.6);
-      interiorGroup.add(stoveBody, hotRocks);
+      hotRocks.position.set(stoveX, y1 + 1.08, stoveZ);
+      const stoveGuard = new THREE.Mesh(new THREE.TorusGeometry(0.74, 0.042, 8, 20), cedarMat);
+      stoveGuard.rotation.x = Math.PI * 0.5;
+      stoveGuard.position.set(stoveX, y1 + 0.94, stoveZ);
+      const saunaBucket = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.25, 12), cedarMat);
+      saunaBucket.position.set(sCx + 1.6, y1 + 0.62, roomBackZ - s * 1.48);
+      const bucketHoop = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.012, 6, 14), bronzeGoldMat);
+      bucketHoop.rotation.x = Math.PI * 0.5;
+      bucketHoop.position.set(sCx + 1.6, y1 + 0.64, roomBackZ - s * 1.48);
+      const ladle = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.45, 6), warmWoodMat);
+      ladle.position.set(sCx + 1.66, y1 + 0.82, roomBackZ - s * 1.48);
+      ladle.rotation.z = -0.45;
+      const thermoRim = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.04, 16), bronzeGoldMat);
+      thermoRim.rotation.z = Math.PI * 0.5;
+      thermoRim.position.set(sCx - sW * 0.5 + 0.18, y1 + 2.15, roomZ);
+      const thermoFace = new THREE.Mesh(new THREE.CircleGeometry(0.12, 16), new THREE.MeshBasicMaterial({ color: 0xfff8e6 }));
+      thermoFace.rotation.y = Math.PI * 0.5;
+      thermoFace.position.set(sCx - sW * 0.5 + 0.21, y1 + 2.15, roomZ);
+      const sandFrame = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.34, 0.14), cedarMat);
+      sandFrame.position.set(sCx - sW * 0.5 + 0.18, y1 + 2.15, roomZ - s * 0.55);
+      const sandGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.24, 8), warmGlowMat);
+      sandGlass.position.set(sCx - sW * 0.5 + 0.21, y1 + 2.15, roomZ - s * 0.55);
+      interiorGroup.add(stoveBody, hotRocks, stoveGuard, saunaBucket, bucketHoop, ladle, thermoRim, thermoFace, sandFrame, sandGlass);
 
-      // 3 Interactive Bare Guests inside the Dry Sauna (sit on benches; stand up & follow player inside sauna, never outside!)
+      // 3 Interactive Towel-Wrapped Guests inside the Dry Sauna (face inward toward doorway; stand up when player enters!)
       const saunaGuestSpots = [
-        { x: sCx - 3.35, y: y1 + 1.02, z: saunaZ - 1.35, skin: 0xf2cba6, offAng: -0.9 },
-        { x: sCx - 3.35, y: y1 + 1.02, z: saunaZ + 1.25, skin: 0xe6ba94, offAng: 0.9 },
-        { x: sCx - 2.15, y: y1 + 0.52, z: saunaZ + 0.15, skin: 0xf4d2b4, offAng: 2.6 }
+        { x: sCx - 2.1, y: y1 + 1.0, z: roomBackZ - s * 0.65, skin: 0xf2cba6, offAng: -0.9 },
+        { x: sCx + 0.4, y: y1 + 1.0, z: roomBackZ - s * 0.65, skin: 0xe6ba94, offAng: 0.9 },
+        { x: sCx - 0.85, y: y1 + 0.5, z: roomBackZ - s * 1.48, skin: 0xf4d2b4, offAng: 2.6 }
       ];
       const thisRoomGuests = [];
       saunaGuestSpots.forEach((sg, idx) => {
         const bather = createSeatedSaunaGuest(isFemale, sg.skin);
         bather.group.position.set(sg.x, sg.y, sg.z);
-        bather.group.rotation.y = Math.PI * 0.5; // Facing East toward the glowing volcanic sauna stove!
+        bather.group.rotation.y = isFemale ? Math.PI : 0; // Facing directly toward the glass doorway!
         interiorGroup.add(bather.group);
         registerSpeaker('sauna', sg.x, y1, sg.z, bather.group, isFemale ? 'f' : 'm');
         thisRoomGuests.push({
@@ -2032,71 +2526,442 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
       });
       saunaRoomsLive.push({
         minX: sCx - sW * 0.5 + 0.35,
-        maxX: frontX - 0.12,
-        walkMinX: sCx - 1.45, // Open floor in front of benches
-        walkMaxX: frontX - 0.72, // Strictly inside sauna door!
-        minZ: saunaZ - sD * 0.5 + 0.35,
-        maxZ: saunaZ + sD * 0.5 - 0.35,
-        walkMinZ: saunaZ - sD * 0.5 + 0.75,
-        walkMaxZ: saunaZ + sD * 0.5 - 0.75,
+        maxX: sCx + sW * 0.5 - 0.35,
+        walkMinX: sCx - 2.8,
+        walkMaxX: sCx + 1.6,
+        minZ: Math.min(roomBackZ, roomFrontZ) + 0.25,
+        maxZ: Math.max(roomBackZ, roomFrontZ) - 0.25,
+        walkMinZ: isFemale ? roomFrontZ + 0.65 : roomFrontZ - 1.65,
+        walkMaxZ: isFemale ? roomFrontZ + 1.65 : roomFrontZ - 0.65,
         floorY: y1,
         guests: thisRoomGuests
       });
 
-      // 4) DEDICATED HEATED STONE-BED SCRUB ZONE (搓澡区 — 3 Heated Marble Beds w/ Bare Guest + Scrub Master!)
-      const scrubStartZ = isFemale ? 6.5 : -5.5;
-      const scrubStepZ = isFemale ? 6.8 : -4.8;
-      const scrubX = -29.5;
+      // --- 3B) WALKABLE HERBAL STEAM ROOM (Right/East bay side-by-side: x in [-31.0, -23.0], SAME door direction!) ---
+      const stCx = -27.0;
+      const stZ = roomZ;
+      const stW = 8.0;
+      const stD = roomD;
+      const stH = roomH;
+      const steamTileMat = new THREE.MeshStandardMaterial({ color: 0x1e383b, roughness: 0.26, metalness: 0.28 });
+      const steamBenchMat = new THREE.MeshStandardMaterial({ color: 0xdce8e8, roughness: 0.2, metalness: 0.14 });
+      const steamGlowMat = new THREE.MeshBasicMaterial({ color: 0x62f2ff });
+      const steamDoorFaceZ = roomFrontZ; // Flush side-by-side with Dry Sauna door!
+      const steamBackZ = roomBackZ;
+
+      // Solid Back, West & East mosaic-tiled steam walls + ceiling
+      addWall(interiorGroup, stCx, 0, steamBackZ, stW, stH, 0.26, steamTileMat, true);
+      addWall(interiorGroup, stCx - stW * 0.5, 0, stZ, 0.26, stH, stD, steamTileMat, true);
+      addWall(interiorGroup, stCx + stW * 0.5, 0, stZ, 0.26, stH, stD, steamTileMat, true);
+      const stRoof = new THREE.Mesh(new THREE.BoxGeometry(stW + 0.2, 0.24, stD + 0.2), steamTileMat);
+      stRoof.position.set(stCx, stH, stZ);
+      interiorGroup.add(stRoof);
+
+      // Front Frosted-Glass Steam Wall with Hinged Walk-In Glass Door (同向推门步入湿蒸房!)
+      addWall(interiorGroup, stCx - 2.65, 0, steamDoorFaceZ, 2.7, stH, 0.22, glassMat, true);
+      addWall(interiorGroup, stCx + 2.65, 0, steamDoorFaceZ, 2.7, stH, 0.22, glassMat, true);
+      addWall(interiorGroup, stCx, 2.75, steamDoorFaceZ, 2.6, stH - 2.75, 0.24, steamTileMat, false);
+      addSign(
+        interiorGroup,
+        stCx,
+        3.25,
+        steamDoorFaceZ - s * 0.22,
+        4.6,
+        0.95,
+        isFemale ? Math.PI : 0,
+        '草本湿蒸房 · 水雾缭绕',
+        'HERBAL STEAM ROOM · 48°C · 100% 湿度 · 推门步入',
+        '#0f2428',
+        '#d8fbff',
+        '#52e5f5'
+      );
+
+      // Hinged Tempered-Glass Steam Room Door (opens automatically on approach!)
+      const stDoorPivot = new THREE.Group();
+      stDoorPivot.position.set(stCx - 1.24, 0, steamDoorFaceZ);
+      const stDoorGlass = new THREE.Mesh(new THREE.BoxGeometry(2.44, 2.68, 0.08), autoDoorGlassMat);
+      stDoorGlass.position.set(1.22, 1.36, 0);
+      const stDoorTop = new THREE.Mesh(new THREE.BoxGeometry(2.48, 0.1, 0.14), chromeRailMat);
+      stDoorTop.position.set(1.22, 2.68, 0);
+      const stDoorHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.62, 8), chromeRailMat);
+      stDoorHandle.position.set(2.2, 1.22, -s * 0.1);
+      stDoorPivot.add(stDoorGlass, stDoorTop, stDoorHandle);
+      interiorGroup.add(stDoorPivot);
+      saunaDoors.push({ pivot: stDoorPivot, doorX: stCx, doorZ: steamDoorFaceZ, angle: 0 });
+
+      // Heated L-Shaped Marble Steam Benches + Glowing Cyan-Turquoise Under-Bench LED Strip + Herbal Steam Vent!
+      const stBenchBack = new THREE.Mesh(new THREE.BoxGeometry(stW - 0.8, 0.56, 0.96), steamBenchMat);
+      stBenchBack.position.set(stCx, y1 + 0.28, steamBackZ - s * 0.65);
+      const stBenchSide = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.56, stD - 1.6), steamBenchMat);
+      stBenchSide.position.set(stCx + stW * 0.5 - 0.65, y1 + 0.28, stZ);
+      const stGlowStrip = new THREE.Mesh(new THREE.BoxGeometry(stW - 1.2, 0.08, 0.08), steamGlowMat);
+      stGlowStrip.position.set(stCx, y1 + 0.1, steamBackZ - s * 1.18);
+      const steamVent = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.22, 12), chromeRailMat);
+      steamVent.position.set(stCx - 2.3, y1 + 0.11, steamBackZ - s * 1.45);
+      interiorGroup.add(stBenchBack, stBenchSide, stGlowStrip, steamVent);
+
+      // Soft Volumetric Misty Haze Layer + 16 Dense Rising & Swirling Steam Clouds filling the Herbal Steam Room!
+      const mistCloudMat = new THREE.MeshBasicMaterial({ color: 0xe6fbff, transparent: true, opacity: 0.24, depthWrite: false });
+      const mistVol = new THREE.Mesh(new THREE.BoxGeometry(stW - 0.6, stH - 0.5, stD - 0.6), new THREE.MeshBasicMaterial({
+        color: 0xdff9ff,
+        transparent: true,
+        opacity: 0.13,
+        depthWrite: false
+      }));
+      mistVol.position.set(stCx, y1 + stH * 0.48, stZ);
+      interiorGroup.add(mistVol);
+      for (let m = 0; m < 16; m++) {
+        const mx = stCx - 2.8 + (m % 4) * 1.85;
+        const mz = stZ - 1.2 + Math.floor(m / 4) * 0.8;
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(0.82 + (m % 3) * 0.2, 8, 7), mistCloudMat);
+        puff.scale.set(1.35, 0.72, 1.35);
+        puff.position.set(mx, y1 + 0.65 + (m % 3) * 0.55, mz);
+        interiorGroup.add(puff);
+        steamWisps.push({ mesh: puff, bx: mx, bz: mz, baseY: y1 + 0.55 + (m % 3) * 0.45, phase: m * 0.85 + (isFemale ? 1.5 : 0) });
+      }
+
+      // 2 Relaxed Towel-Wrapped Guests enjoying the misty Herbal Steam Room!
+      for (const [gxOff, gSkin] of [[-1.3, 0xf2cba6], [1.1, 0xe4b58f]]) {
+        const stGuest = createRealisticHuman({
+          isFemale,
+          skinColor: gSkin,
+          hairColor: 0x1b1717,
+          bottomColor: 0xf4eee4,
+          outfit: 'towel',
+          pose: 'seated',
+          variant: qsSaunaCounter++,
+          shadow: false
+        });
+        stGuest.group.position.set(stCx + gxOff, y1 + 0.56, steamBackZ - s * 0.68);
+        stGuest.group.rotation.y = isFemale ? Math.PI : 0;
+        interiorGroup.add(stGuest.group);
+        registerSpeaker('sauna', stCx + gxOff, y1, steamBackZ - s * 0.68, null, isFemale ? 'f' : 'm');
+      }
+
+      // 3.5) INDIVIDUAL PRIVATE SOAKING TUBS (独立单人私汤泡池 — Reference-Matched Frosted Glass Dividers, Floating Base Glow & Pebble Bed!)
+      const soloX = -24.2;
+      const soloZs = isFemale ? [4.2, 8.8, 13.4, 18.0] : [-3.8, -7.4, -11.0, -14.6];
+      const soloTubMat = new THREE.MeshStandardMaterial({ color: 0xd8cbb8, roughness: 0.24, metalness: 0.12 });
+      const soloFrameMat = new THREE.MeshStandardMaterial({ color: 0x1a1c22, roughness: 0.32, metalness: 0.85 });
+      const frostedGlassMat = new THREE.MeshStandardMaterial({
+        color: 0xf4f0e8,
+        transparent: true,
+        opacity: 0.72,
+        roughness: 0.42,
+        metalness: 0.08,
+        side: THREE.DoubleSide
+      });
+      const soloWaterMat = new THREE.MeshStandardMaterial({
+        color: 0x3ee4f2,
+        emissive: 0x16b8cf,
+        emissiveIntensity: 0.82,
+        roughness: 0.08,
+        metalness: 0.22
+      });
+      poolMaterials.push({ mat: soloWaterMat, phase: isFemale ? 2.1 : 0.7 });
+      const pebbleBedMat = new THREE.MeshStandardMaterial({ color: 0x3b3630, roughness: 0.92 });
+      const sconceGlowMat = new THREE.MeshBasicMaterial({ color: 0xffe9b0 });
+      const waterStreamMat = new THREE.MeshBasicMaterial({ color: 0xc8fbff, transparent: true, opacity: 0.72 });
+
+      // Continuous recessed pebble-bed trench + stone walkway step along the solo tub row
+      const soloSpan = Math.abs(soloZs[soloZs.length - 1] - soloZs[0]) + 3.2;
+      const soloMidZ = (soloZs[0] + soloZs[soloZs.length - 1]) * 0.5;
+      const pebbleTrench = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.08, soloSpan), pebbleBedMat);
+      pebbleTrench.position.set(soloX, y1 + 0.04, soloMidZ);
+      const soloStep = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.14, soloSpan), poolEdgeMarbleMat);
+      soloStep.position.set(soloX + 1.9, y1 + 0.07, soloMidZ);
+      interiorGroup.add(pebbleTrench, soloStep);
+
+      soloZs.forEach((sz, idx) => {
+        // Floating warm golden LED under-glow illuminating the pebble bed beneath each solo tub!
+        const baseGlow = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.1, 2.06), warmGlowMat);
+        baseGlow.position.set(soloX, y1 + 0.12, sz);
+        // Sculpted champagne-stone freestanding square soaking tub with smooth outer walls
+        const tubShell = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.68, 2.22), soloTubMat);
+        tubShell.position.set(soloX, y1 + 0.48, sz);
+        // Luminous turquoise-aqua water surface inside the tub
+        const tubWater = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.12, 1.94), soloWaterMat);
+        tubWater.position.set(soloX, y1 + 0.78, sz);
+        // Subtle chrome water spout + gentle falling water stream into the solo tub!
+        const spout = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.1), chromeRailMat);
+        spout.position.set(soloX - 1.05, y1 + 1.05, sz);
+        const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.28, 6), waterStreamMat);
+        stream.position.set(soloX - 0.94, y1 + 0.9, sz);
+        // Sleek twin-post black-steel & light-oak entry handrail on front edge (matches reference photo!)
+        for (const rzOff of [-0.26, 0.26]) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.02, 8), soloFrameMat);
+          post.position.set(soloX + 1.24, y1 + 0.56, sz + 0.65 + rzOff);
+          interiorGroup.add(post);
+        }
+        const railBar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.68), soloTubMat);
+        railBar.position.set(soloX + 1.24, y1 + 1.08, sz + 0.65);
+        // Warm circular alabaster wall sconce beside each tub
+        const sconce = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.07, 14), sconceGlowMat);
+        sconce.rotation.z = Math.PI * 0.5;
+        sconce.position.set(soloX - 1.24, y1 + 2.25, sz);
+        interiorGroup.add(baseGlow, tubShell, tubWater, spout, stream, railBar, sconce);
+
+        // Tall Black-Steel Framed Frosted/Fluted Privacy Glass Divider Screens between tubs!
+        const divZ = sz + (isFemale ? -2.3 : 1.8);
+        const divFrameL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.75, 0.06), soloFrameMat);
+        divFrameL.position.set(soloX - 1.15, y1 + 1.38, divZ);
+        const divFrameR = divFrameL.clone();
+        divFrameR.position.x = soloX + 1.15;
+        const divTop = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.06, 0.06), soloFrameMat);
+        divTop.position.set(soloX, y1 + 2.74, divZ);
+        const divGlass = new THREE.Mesh(new THREE.BoxGeometry(2.24, 1.95, 0.04), frostedGlassMat);
+        divGlass.position.set(soloX, y1 + 1.72, divZ);
+        interiorGroup.add(divFrameL, divFrameR, divTop, divGlass);
+
+        // 2 out of 4 solo tubs have a relaxed soaking guest + rising soft steam wisps!
+        if (idx === 0 || idx === 2) {
+          const soloSoaker = createPoolSoaker(idx === 0 ? 0xf2cba6 : 0xe4b58f, idx === 0);
+          soloSoaker.position.set(soloX, y1 + 0.72, sz);
+          soloSoaker.rotation.y = Math.PI * 0.5; // Facing East toward the grand main pool!
+          interiorGroup.add(soloSoaker);
+          poolSoakers.push({ group: soloSoaker, baseY: y1 + 0.72, phase: idx * 2.1 + (isFemale ? 1.6 : 0.3) });
+          registerSpeaker('soaker', soloX, y1, sz, null, isFemale ? 'f' : 'm');
+
+          const sp = new THREE.Mesh(steamGeo, steamMat);
+          sp.position.set(soloX, y1 + 1.25, sz);
+          interiorGroup.add(sp);
+          steamWisps.push({ mesh: sp, bx: soloX, bz: sz, baseY: y1 + 1.0, phase: idx * 1.7 + (isFemale ? 2.1 : 0) });
+        }
+      });
+
+      // 4) ULTRA-LUXURY CORNER-TUCKED 6-BED HEATED JADE-MARBLE SCRUB SANCTUARY (高端独立搓澡区 · 6床恒温玉石床!)
+      const scrubCount = 6;
+      const scrubStartZ = isFemale ? 2.6 : -2.2;
+      const scrubStepZ = isFemale ? 3.8 : -2.65;
+      const scrubX = -36.5;
+      const scrubSignZ = scrubStartZ + scrubStepZ * 2.5;
+      const scrubSpanZ = Math.abs(scrubStepZ) * scrubCount + 1.2;
+
+      // Full-height Backlit Veined-Marble Feature Wall + Overhead Slatted Walnut Canopy Pergola with Indirect Amber Glow!
+      const scrubBackWall = new THREE.Mesh(new THREE.PlaneGeometry(scrubSpanZ, 4.4), veinedMarbleMat);
+      scrubBackWall.rotation.y = Math.PI * 0.5;
+      scrubBackWall.position.set(-39.35, y1 + 2.2, scrubSignZ);
+      const scrubWallCoveTop = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, scrubSpanZ - 0.4), warmGlowMat);
+      scrubWallCoveTop.position.set(-39.28, y1 + 3.45, scrubSignZ);
+      const scrubCanopyFrame = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.18, scrubSpanZ), darkWoodMat);
+      scrubCanopyFrame.position.set(-36.5, y1 + 3.55, scrubSignZ);
+      const scrubCanopyTrim = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, scrubSpanZ + 0.1), bronzeGoldMat);
+      scrubCanopyTrim.position.set(-33.6, y1 + 3.55, scrubSignZ);
+      const scrubCanopyGlow = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, scrubSpanZ - 0.6), warmGlowMat);
+      scrubCanopyGlow.position.set(-33.8, y1 + 3.42, scrubSignZ);
+      interiorGroup.add(scrubBackWall, scrubWallCoveTop, scrubCanopyFrame, scrubCanopyTrim, scrubCanopyGlow);
 
       addSign(
         interiorGroup,
-        -22.0,
-        3.6,
-        zMid,
-        6.4,
-        1.25,
+        -33.5,
+        3.95,
+        scrubSignZ,
+        6.6,
+        1.15,
         Math.PI * 0.5,
-        isFemale ? '女宾独立搓澡区 (恒温玉石床)' : '男宾独立搓澡区 (恒温玉石床)',
-        '红酒 · 牛奶 · 精油高阶助浴 · 专业搓澡师傅'
+        isFemale ? '女宾尊享独立搓澡区 · 6床恒温玉石床' : '男宾尊享独立搓澡区 · 6床恒温玉石床',
+        '红酒 · 牛奶 · 精油高阶助浴 · 私人独立隔间'
       );
 
-      for (let i = 0; i < 3; i++) {
+      const jadeBedMat = new THREE.MeshStandardMaterial({ color: 0xe8dfd0, roughness: 0.18, metalness: 0.16 });
+      const pillowLeatherMat = new THREE.MeshStandardMaterial({ color: 0x4a3428, roughness: 0.45 });
+      const towelFoldMat = new THREE.MeshStandardMaterial({ color: 0xfaf5eb, roughness: 0.85 });
+      const wineBottleMat = new THREE.MeshStandardMaterial({ color: 0x7a1228, roughness: 0.15, metalness: 0.2 });
+      const milkBottleMat = new THREE.MeshStandardMaterial({ color: 0xfaf8f2, roughness: 0.2 });
+
+      for (let i = 0; i < scrubCount; i++) {
         const bz = scrubStartZ + i * scrubStepZ;
 
-        // Warm wood privacy screen dividing adjacent scrub bays
-        if (i < 2) {
+        // Luxury Black-Bronze Framed Frosted-Glass + Walnut Slatted Partition Screen between adjacent scrub bays!
+        if (i < scrubCount - 1) {
           const divZ = bz + scrubStepZ * 0.5;
-          const div = new THREE.Mesh(new THREE.BoxGeometry(7.2, 2.7, 0.16), warmWoodMat);
-          div.position.set(scrubX, y1 + 1.35, divZ);
-          interiorGroup.add(div);
+          const divBase = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.95, 0.16), darkWoodMat);
+          divBase.position.set(-36.6, y1 + 0.48, divZ);
+          const divGlass = new THREE.Mesh(new THREE.BoxGeometry(5.3, 1.85, 0.06), frostedGlassMat);
+          divGlass.position.set(-36.6, y1 + 1.88, divZ);
+          const divRailMid = new THREE.Mesh(new THREE.BoxGeometry(5.55, 0.08, 0.18), bronzeGoldMat);
+          divRailMid.position.set(-36.6, y1 + 0.96, divZ);
+          const divRailTop = divRailMid.clone();
+          divRailTop.position.y = y1 + 2.82;
+          const divEndPost = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.45, 0.16), soloFrameMat);
+          divEndPost.position.set(-33.85, y1 + 1.72, divZ);
+          interiorGroup.add(divBase, divGlass, divRailMid, divRailTop, divEndPost);
         }
 
-        // Heated Marble Scrub Bed (恒温石床)
-        const stoneBed = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.78, 2.25), marbleMat);
-        stoneBed.position.set(scrubX, y1 + 0.39, bz);
-        // Rolled spa headrest pillow
-        const pillow = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.65, 10), warmGlowMat);
-        pillow.rotation.z = Math.PI * 0.5;
-        pillow.position.set(scrubX, y1 + 0.84, bz - 0.82);
-        // Side wooden scrub bucket & red-wine / milk / oil bottle trolley (no exposed electric lamps in wet zone!)
-        const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.34, 10), cedarMat);
-        bucket.position.set(scrubX - 1.15, y1 + 0.18, bz + 0.5);
-        interiorGroup.add(stoneBed, pillow, bucket);
+        // Sculpted Floating Heated Jade-Marble Scrub Bed w/ Recessed Warm LED Under-Glow & Bronze Plinth Trim!
+        const bedGlow = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.1, 0.92), warmGlowMat);
+        bedGlow.position.set(scrubX, y1 + 0.08, bz);
+        const bedPlinth = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.58, 0.88), darkMarbleCounterMat);
+        bedPlinth.position.set(scrubX, y1 + 0.34, bz);
+        const stoneBed = new THREE.Mesh(new THREE.BoxGeometry(2.32, 0.18, 1.14), jadeBedMat);
+        stoneBed.position.set(scrubX, y1 + 0.7, bz);
+        const bedGoldTrim = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.04, 1.16), bronzeGoldMat);
+        bedGoldTrim.position.set(scrubX, y1 + 0.61, bz);
+        // Ergonomic dark-leather neck bolster pillow + neatly folded warm ivory towel at foot of bed
+        const pillow = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.64, 10), pillowLeatherMat);
+        pillow.rotation.x = Math.PI * 0.5;
+        pillow.position.set(scrubX - 0.84, y1 + 0.85, bz);
+        const footTowel = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, 0.56), towelFoldMat);
+        footTowel.position.set(scrubX + 0.92, y1 + 0.83, bz);
 
-        // Bare stylized bathhouse guest lying supine on the heated stone bed!
-        const guestSkins = [0xf2cba6, 0xe8bc96, 0xf6d5b8];
-        const guest = createLyingBathGuest(guestSkins[i % guestSkins.length], isFemale);
-        guest.position.set(scrubX, y1 + 0.78, bz);
-        interiorGroup.add(guest);
+        // Wall-Mounted Brushed-Bronze Rainfall Rinse Shower & Mixer Valve + Warm Sconce on West Wall behind each bed!
+        const showerPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.55, 8), bronzeGoldMat);
+        showerPipe.position.set(-39.22, y1 + 1.65, bz - s * 0.45);
+        const showerHead = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.04, 12), bronzeGoldMat);
+        showerHead.position.set(-38.92, y1 + 2.42, bz - s * 0.45);
+        const baySconce = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.06, 12), sconceGlowMat);
+        baySconce.rotation.z = Math.PI * 0.5;
+        baySconce.position.set(-39.26, y1 + 2.35, bz + s * 0.45);
 
-        // Standing Scrub Master (搓澡师傅) right beside the bed, animated scrubbing!
-        const master = createScrubMaster(isFemale, i % 2 === 0 ? 0xe4b58f : 0xd6a278);
-        master.group.position.set(scrubX + 0.92, y1, bz - 0.1);
-        master.group.rotation.y = -Math.PI * 0.5; // Facing directly toward the guest on the stone bed!
-        interiorGroup.add(master.group);
-        scrubMasters.push({ master, phase: i * 1.4 + (isFemale ? 2.5 : 0) });
-        registerSpeaker('scrub_master', scrubX + 0.92, y1, bz - 0.1, null, isFemale ? 'f' : 'm');
+        // Bespoke Brass & Marble Amenities Trolley (红酒/牛奶/精油助浴瓶 + 雪松木桶) beside each bed!
+        const trolleyTop = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.05, 0.42), jadeBedMat);
+        trolleyTop.position.set(scrubX - 0.82, y1 + 0.68, bz - s * 0.82);
+        const trolleyLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.66, 8), bronzeGoldMat);
+        trolleyLeg.position.set(scrubX - 0.82, y1 + 0.34, bz - s * 0.82);
+        const wineBtl = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.04, 0.24, 8), wineBottleMat);
+        wineBtl.position.set(scrubX - 0.94, y1 + 0.82, bz - s * 0.82);
+        const milkBtl = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.042, 0.2, 8), milkBottleMat);
+        milkBtl.position.set(scrubX - 0.72, y1 + 0.8, bz - s * 0.82);
+        const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.15, 0.3, 10), cedarMat);
+        bucket.position.set(scrubX - 0.25, y1 + 0.16, bz - s * 0.82);
+        interiorGroup.add(
+          bedGlow, bedPlinth, stoneBed, bedGoldTrim, pillow, footTowel,
+          showerPipe, showerHead, baySconce, trolleyTop, trolleyLeg, wineBtl, milkBtl, bucket
+        );
+
+        // Leave 2 out of 6 beds empty/available (i = 1, 4); alternate supine (仰卧: i = 0, 3) & prone (俯卧: i = 2, 5)!
+        const isOccupied = i !== 1 && i !== 4;
+        if (isOccupied) {
+          const isProne = i === 2 || i === 5;
+          const guestSkins = [0xf2cba6, 0xe8bc96, 0xf6d5b8];
+          const guest = createLyingBathGuest(guestSkins[i % guestSkins.length], isFemale, isProne);
+          guest.position.set(scrubX, y1 + 0.79, bz);
+          guest.rotation.y = Math.PI * 0.5;
+          interiorGroup.add(guest);
+
+          // Standing Scrub Master (搓澡师傅) right beside occupied beds, animated scrubbing!
+          const master = createScrubMaster(isFemale, i % 2 === 0 ? 0xe4b58f : 0xd6a278);
+          const masterZ = bz + s * 0.86;
+          master.group.position.set(scrubX + 0.15, y1, masterZ);
+          master.group.rotation.y = isFemale ? Math.PI : 0; // Facing directly toward the guest on the stone bed!
+          interiorGroup.add(master.group);
+          scrubMasters.push({ master, phase: i * 1.15 + (isFemale ? 2.5 : 0) });
+          if (i === 0 || i === 2) {
+            registerSpeaker('scrub_master', scrubX + 0.15, y1, masterZ, null, isFemale ? 'f' : 'm');
+          }
+        }
       }
+
+      // 5) LUXURY BATHHOUSE BEVERAGE & FRESH FRUIT HYDRATION BAR (沐浴区 · 冰饮鲜果补水吧 — 随时补充水分!)
+      const barX = 6.6;
+      const barZ = s * 8.2;
+      addWall(interiorGroup, barX, 0, barZ, 1.45, 0.96, 5.8, darkWoodMat, true);
+      const barTop = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.1, 6.0), darkMarbleCounterMat);
+      barTop.position.set(barX - 0.06, y1 + 0.98, barZ);
+      const barKick = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.08, 5.7), warmGlowMat);
+      barKick.position.set(barX - 0.04, y1 + 0.04, barZ);
+      interiorGroup.add(barTop, barKick);
+
+      // Illuminated Chilled Beverage Display Fridge (恒温冰饮柜 — 依云/Voss/巴黎水/鲜椰青/电解质饮品!)
+      const fridgeZ = barZ - s * 1.95;
+      const fridgeBody = new THREE.Mesh(new THREE.BoxGeometry(0.92, 2.05, 1.45), darkSlateMat);
+      fridgeBody.position.set(barX + 0.16, y1 + 1.02, fridgeZ);
+      const fridgeGlow = new THREE.Mesh(
+        new THREE.BoxGeometry(0.06, 1.72, 1.24),
+        new THREE.MeshBasicMaterial({ color: 0xe6f8ff })
+      );
+      fridgeGlow.position.set(barX - 0.28, y1 + 1.1, fridgeZ);
+      const fridgeGlass = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.82, 1.32), glassMat);
+      fridgeGlass.position.set(barX - 0.34, y1 + 1.1, fridgeZ);
+      interiorGroup.add(fridgeBody, fridgeGlow, fridgeGlass);
+
+      // Stocked rows of colorful chilled drink bottles inside & on the counter
+      const bottleCols = [0x38bdf8, 0x22c55e, 0xfbbf24, 0xf472b6, 0xe0f2fe];
+      for (let row = 0; row < 3; row++) {
+        for (let bi = 0; bi < 5; bi++) {
+          const bMat = new THREE.MeshStandardMaterial({
+            color: bottleCols[(bi + row) % bottleCols.length],
+            roughness: 0.16,
+            metalness: 0.18
+          });
+          const btl = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.046, 0.24, 8), bMat);
+          btl.position.set(barX - 0.14, y1 + 0.56 + row * 0.44, fridgeZ - 0.44 + bi * 0.22);
+          interiorGroup.add(btl);
+        }
+      }
+
+      // Self-Serve Iced Lemon-Mint Water Dispenser & Chilled Glasses (冰镇柠檬薄荷水桶 + 玻璃杯!)
+      const dispBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.14, 12), bronzeGoldMat);
+      dispBase.position.set(barX - 0.18, y1 + 1.1, barZ - s * 0.55);
+      const dispJar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.2, 0.2, 0.46, 14),
+        new THREE.MeshStandardMaterial({ color: 0xd9f7ff, transparent: true, opacity: 0.55, roughness: 0.08 })
+      );
+      dispJar.position.set(barX - 0.18, y1 + 1.38, barZ - s * 0.55);
+      const dispWater = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.17, 0.17, 0.34, 12),
+        new THREE.MeshBasicMaterial({ color: 0xfff59d, transparent: true, opacity: 0.65 })
+      );
+      dispWater.position.set(barX - 0.18, y1 + 1.32, barZ - s * 0.55);
+      interiorGroup.add(dispBase, dispJar, dispWater);
+      for (let gi = 0; gi < 4; gi++) {
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.036, 0.12, 8), glassMat);
+        cup.position.set(barX - 0.46, y1 + 1.09, barZ - s * 0.85 + gi * 0.14);
+        interiorGroup.add(cup);
+      }
+
+      // Twin Crushed-Ice Fruit Bowls piled with Watermelon, Cantaloupe, Shine Muscat Grapes & Cherries + Fresh Coconuts!
+      const iceMat = new THREE.MeshStandardMaterial({ color: 0xeef9ff, roughness: 0.22, metalness: 0.1 });
+      const fruitMats = [
+        new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35 }), // Watermelon / Cherries
+        new THREE.MeshStandardMaterial({ color: 0x84cc16, roughness: 0.32 }), // Shine Muscat Grapes
+        new THREE.MeshStandardMaterial({ color: 0xfb923c, roughness: 0.38 }), // Cantaloupe / Orange
+        new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.25 })  // Dark Cherries
+      ];
+      for (const fzOff of [s * 0.65, s * 1.85]) {
+        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.32, 0.18, 16), bronzeGoldMat);
+        bowl.position.set(barX - 0.15, y1 + 1.12, barZ + fzOff);
+        const iceBed = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.4, 0.06, 14), iceMat);
+        iceBed.position.set(barX - 0.15, y1 + 1.2, barZ + fzOff);
+        interiorGroup.add(bowl, iceBed);
+        for (let fi = 0; fi < 9; fi++) {
+          const ang = (fi / 9) * Math.PI * 2;
+          const rF = fi === 0 ? 0 : 0.16 + (fi % 2) * 0.11;
+          const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 7), fruitMats[fi % fruitMats.length]);
+          fruit.position.set(
+            barX - 0.15 + Math.cos(ang) * rF,
+            y1 + 1.27 + (fi === 0 ? 0.06 : 0),
+            barZ + fzOff + Math.sin(ang) * rF
+          );
+          interiorGroup.add(fruit);
+        }
+      }
+      // Fresh Young Coconuts w/ Straws ready to grab!
+      const cocoMat = new THREE.MeshStandardMaterial({ color: 0xf5f0dc, roughness: 0.65 });
+      for (let ci = 0; ci < 3; ci++) {
+        const coco = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), cocoMat);
+        coco.position.set(barX - 0.42, y1 + 1.13, barZ + s * (0.05 + ci * 0.24));
+        const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.18, 6), fruitMats[1]);
+        straw.position.set(barX - 0.42, y1 + 1.26, barZ + s * (0.05 + ci * 0.24));
+        straw.rotation.z = 0.22;
+        interiorGroup.add(coco, straw);
+      }
+
+      addSign(
+        interiorGroup,
+        7.62,
+        y1 + 2.75,
+        barZ,
+        5.2,
+        1.05,
+        -Math.PI * 0.5,
+        '沐浴区 · 冰饮鲜果补水吧',
+        '依云 · 巴黎水 · 鲜椰青 · 鲜切水果无限畅饮',
+        '#142228',
+        '#e8fff8',
+        '#4ee4c4'
+      );
+      hydrationBars.push({ x: barX - 1.2, y: y1, z: barZ, isFemale });
     }
 
     buildPrivateBathWing(false); // North Wing: 男宾沐浴 & 搓澡区
@@ -2479,7 +3344,6 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
     addChangingBench(14.0, 11.5, 3.8);
     addChangingBench(14.0, 21.5, 3.8);
     for (const [tx, tz, sc, st] of [
-      [14.0, -22.2, 1.0, 'bamboo'], [14.0, 29.8, 1.05, 'bamboo'],
       [18.2, 3.2, 0.95, 'olive'], [18.2, -3.2, 0.95, 'olive']
     ]) {
       addPottedTree(tx, y1, tz, sc, st);
@@ -2494,26 +3358,22 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
     addPoolLounger(3.6, 16.0, -Math.PI * 0.5);
     addPoolLounger(3.6, 20.0, -Math.PI * 0.5);
 
-    // Stacked Fluffy Spa Towel Racks right beside the Pools & Dry Saunas
+    // Stacked Fluffy Spa Towel Racks right beside the Pools & Steam Rooms
     addTowelRack(5.8, -3.2, Math.PI * 0.5);
-    addTowelRack(-21.2, -16.8, 0);
+    addTowelRack(-17.8, -16.8, 0);
     addTowelRack(5.8, 3.8, Math.PI * 0.5);
-    addTowelRack(-21.2, 24.0, 0);
+    addTowelRack(-17.8, 22.8, 0);
 
-    // Waterproof Walnut Slatted Privacy Screens framing the Poolside Loungers & Scrub Zone
-    addSlattedScreen(1.2, y1, -11.8, 4.4, 3.2, Math.PI * 0.5);
-    addSlattedScreen(1.2, y1, 16.0, 4.4, 3.2, Math.PI * 0.5);
-    addSlattedScreen(-22.5, y1, -10.5, 4.0, 3.2, Math.PI * 0.5);
-    addSlattedScreen(-22.5, y1, 14.5, 4.0, 3.2, Math.PI * 0.5);
+    // Clear unobstructed view across the grand main thermal pools!
 
-    // 12 Lush Tropical Waterproof Bamboo & Ficus Planters + Zen River-Stone Arrangements around the Wet Pools!
+    // Lush Tropical Waterproof Bamboo & Ficus Planters + Zen River-Stone Arrangements around the Wet Pools!
     const wetTrees1F = [
-      [5.8, -21.5, 1.15, 'bamboo'], [5.8, -5.2, 1.1, 'ficus'],
-      [-18.8, -21.5, 1.2, 'bamboo'], [-18.8, -2.5, 1.1, 'olive'],
-      [-23.5, -2.5, 1.05, 'bamboo'], [-36.5, -2.5, 1.15, 'ficus'],
-      [5.8, 6.2, 1.1, 'ficus'], [5.8, 28.5, 1.2, 'bamboo'],
-      [-18.8, 3.0, 1.1, 'olive'], [-18.8, 30.0, 1.2, 'bamboo'],
-      [-23.5, 3.0, 1.05, 'bamboo'], [-36.5, 3.0, 1.15, 'ficus']
+      [5.8, -21.5, 1.15, 'bamboo'], [5.8, -2.5, 1.1, 'ficus'],
+      [-18.8, -2.5, 1.1, 'olive'],
+      [-23.5, -2.5, 1.05, 'bamboo'],
+      [5.8, 2.5, 1.1, 'ficus'], [5.8, 28.5, 1.2, 'bamboo'],
+      [-18.8, 3.0, 1.1, 'olive'],
+      [-23.5, 3.0, 1.05, 'bamboo']
     ];
     for (const [tx, tz, sc, st] of wetTrees1F) {
       addPottedTree(tx, y1, tz, sc, st);
@@ -3715,6 +4575,20 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
         pm.mat.emissiveIntensity = 0.58 + Math.sin(elapsed * 2.1 + pm.phase) * 0.12;
       }
 
+      // Animate Artistic Ceiling Waterfalls (cascading downward water ribbons + concentric expanding ripples!)
+      for (const wf of ceilingWaterfalls) {
+        wf.coreTex.offset.y += dt * 2.35;
+        wf.veilTex.offset.y += dt * 1.55;
+        const pulse = 1.0 + Math.sin(elapsed * 7.5 + wf.phase) * 0.14;
+        wf.splash.scale.set(1.25 * pulse, 0.45 * (0.9 + Math.cos(elapsed * 8.2) * 0.15), 1.25 * pulse);
+        for (const r of wf.ripples) {
+          const t = (elapsed * 0.48 + r.phase) % 1;
+          const sScale = 0.55 + t * 4.4;
+          r.mesh.scale.set(sScale, sScale, 1);
+          r.mat.opacity = (1 - t) * (1 - t) * 0.72;
+        }
+      }
+
       // Animate bathhouse scrub masters (搓澡师傅) rhythmically scrubbing!
       for (const sm of scrubMasters) {
         const rub = Math.sin(elapsed * 5.8 + sm.phase);
@@ -3825,17 +4699,112 @@ export function buildQuShuiLanTing(scene, soundEngine = null) {
         cg.guest.leftArm.rotation.x = -0.55 - mv * 0.25;
       }
 
-      // Animate patrolling spa attendants / service staff walking smoothly through locker aisles!
+      // Animate patrolling spa attendants / service staff walking smoothly FORWARD through aisles!
       for (const ws of walkingStaff) {
         ws.t = (ws.t + dt * ws.speed) % 1;
         const p = Math.abs(ws.t * 2 - 1);
         const curZ = THREE.MathUtils.lerp(ws.zA, ws.zB, p);
-        const dir = ws.t < 0.5 ? 1 : -1;
+        // Exact derivative of lerp(zA, zB, |2t - 1|): p decreases on t in [0, 0.5), increases on [0.5, 1)
+        const moveDir = (ws.zB >= ws.zA ? 1 : -1) * (ws.t < 0.5 ? -1 : 1);
         ws.staff.group.position.z = curZ;
-        ws.staff.group.rotation.y = dir > 0 ? 0 : Math.PI;
+        ws.staff.group.rotation.y = moveDir > 0 ? 0 : Math.PI;
         const stride = Math.sin(elapsed * 6.2 + ws.phase) * 0.42;
         ws.staff.leftLeg.rotation.x = stride;
         ws.staff.rightLeg.rotation.x = -stride;
+      }
+
+      // 1F Lobby Welcome Attendant: walks forward to greet player immediately upon entering the Lobby!
+      if (lobbyGreeter) {
+        const gObj = lobbyGreeter.group;
+        let moving = false;
+        if (playerPos) {
+          const pLx = playerPos.x - cx;
+          const pLy = playerPos.y - GROUND_Y;
+          const pLz = playerPos.z - cz;
+          const inLobby = pLy > -1.0 && pLy < 3.2 && pLx > 21.5 && pLx < 39.6 && Math.abs(pLz) < 16.5;
+
+          if (inLobby) {
+            const dxP = pLx - gObj.position.x;
+            const dzP = pLz - gObj.position.z;
+            const distP = Math.hypot(dxP, dzP);
+            if (!lobbyGreeterState.greeted) {
+              // Walk politely toward 2.1m in front of the player (clamped to open East lobby floor!)
+              const goalX = THREE.MathUtils.clamp(pLx - (dxP / Math.max(distP, 0.01)) * 2.1, 29.6, 38.0);
+              const goalZ = THREE.MathUtils.clamp(pLz - (dzP / Math.max(distP, 0.01)) * 2.1, -11.5, 11.5);
+              const gx = goalX - gObj.position.x;
+              const gz = goalZ - gObj.position.z;
+              const gDist = Math.hypot(gx, gz);
+              if (gDist > 0.35 && distP > 2.4) {
+                const step = Math.min(gDist, dt * 2.5);
+                gObj.position.x += (gx / gDist) * step;
+                gObj.position.z += (gz / gDist) * step;
+                gObj.rotation.y = Math.atan2(gx, gz);
+                moving = true;
+              } else {
+                gObj.rotation.y = Math.atan2(dxP, dzP);
+                lobbyGreeterState.greeted = true;
+                lobbyGreeterState.bowTimer = 1.4;
+                lastSpeakTime = elapsed;
+                lastRoleSpoken = 'concierge';
+                speakRoleLine(lobbyGreeterState.speaker);
+              }
+            } else {
+              // Face the player warmly while they remain in the 1F lobby
+              gObj.rotation.y = Math.atan2(dxP, dzP);
+            }
+          } else {
+            // Player left the 1F lobby -> reset and walk smoothly back to welcome post!
+            lobbyGreeterState.greeted = false;
+            const hx = lobbyGreeterState.homeX - gObj.position.x;
+            const hz = lobbyGreeterState.homeZ - gObj.position.z;
+            const hDist = Math.hypot(hx, hz);
+            if (hDist > 0.25) {
+              const step = Math.min(hDist, dt * 2.0);
+              gObj.position.x += (hx / hDist) * step;
+              gObj.position.z += (hz / hDist) * step;
+              gObj.rotation.y = Math.atan2(hx, hz);
+              moving = true;
+            } else {
+              gObj.rotation.y = lobbyGreeterState.homeYaw;
+            }
+          }
+        }
+        if (moving) {
+          const stride = Math.sin(elapsed * 7.2) * 0.42;
+          lobbyGreeter.leftLeg.rotation.x = stride;
+          lobbyGreeter.rightLeg.rotation.x = -stride;
+        } else {
+          lobbyGreeter.leftLeg.rotation.x *= 0.85;
+          lobbyGreeter.rightLeg.rotation.x *= 0.85;
+        }
+        if (lobbyGreeterState.bowTimer > 0) {
+          lobbyGreeterState.bowTimer = Math.max(0, lobbyGreeterState.bowTimer - dt);
+          gObj.rotation.x = Math.sin((lobbyGreeterState.bowTimer / 1.4) * Math.PI) * 0.16;
+        } else {
+          gObj.rotation.x = 0;
+        }
+      }
+
+      // Bathhouse Beverage & Fresh Fruit Hydration Bar proximity refreshment!
+      if (playerPos && elapsed - lastHydrationTime > 16.0) {
+        const pLx = playerPos.x - cx;
+        const pLy = playerPos.y - GROUND_Y;
+        const pLz = playerPos.z - cz;
+        if (pLy > -1.0 && pLy < 3.2) {
+          for (const hb of hydrationBars) {
+            if (Math.hypot(pLx - hb.x, pLz - hb.z) < 3.2) {
+              lastHydrationTime = elapsed;
+              const toastEl = typeof document !== 'undefined' ? document.getElementById('toast') : null;
+              if (toastEl) {
+                toastEl.textContent = '🥥【沐浴补水吧】已为您奉上冰镇依云、椰青与鲜切晴王水果，泡汤随时补充水分！';
+                toastEl.classList.add('show');
+                clearTimeout(window.__qsToastTimer);
+                window.__qsToastTimer = setTimeout(() => toastEl.classList.remove('show'), 4500);
+              }
+              break;
+            }
+          }
+        }
       }
 
       // Animate 2F Smart Food-Delivery Robots gliding smoothly along elliptical dining corridors!

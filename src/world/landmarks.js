@@ -143,7 +143,9 @@ export function buildLandmarks(scene) {
     crownRing.position.set(tx, GROUND_Y + totalH - 6, tz);
     group.add(crownRing);
 
-    registerCollider(tx, tz, 34, 34, totalH);
+    // Split tower collider cleanly around walkable 118F Top of Shanghai Observatory (y in [331..340])!
+    registerCollider(tx, tz, 34, 34, 330.0, GROUND_Y);
+    registerCollider(tx, tz, 34, 34, totalH - 340.0, GROUND_Y + 340.0);
   }
 
   // =========================================================================

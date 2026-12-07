@@ -1,8 +1,11 @@
 import {
+  GROUND_Y,
   LANDMARKS,
   getDistrictAndNearestPOI,
   isInsideQuShuiElevator,
   isInsideClubElevator,
+  isInsideWElevator,
+  isInsideShanghaiTowerElevator,
   isInsideWalkableBuilding
 } from '../world/config.js';
 import { VEHICLE_META } from '../vehicles/vehicleController.js';
@@ -18,6 +21,8 @@ export function setupHUD({
   pedestrians,
   qushuiLanting,
   clubGemini,
+  wHotel,
+  shanghaiTower,
   sightseeingBus
 }) {
   const welcomeOverlay = document.getElementById('welcome-overlay');
@@ -152,6 +157,21 @@ export function setupHUD({
         { idx: 0, tag: '1F', desc: '清吧 Lounge · 入口' },
         { idx: -1, tag: 'B1', desc: '暗红皮革地下室' }
       ]
+    },
+    w_hotel: {
+      title: 'W Shanghai · 云端观光直达电梯',
+      floors: [
+        { idx: 2, tag: 'Roof', desc: '顶楼停机坪 · 148m 全景' },
+        { idx: 1, tag: '48F', desc: '云端客房 · W Sky Suites' },
+        { idx: 0, tag: 'Lobby', desc: '3层挑高潮堂 · WOOBAR' }
+      ]
+    },
+    shanghai_tower: {
+      title: '上海中心大厦 · 18m/s 超高速电梯',
+      floors: [
+        { idx: 1, tag: '118F', desc: '上海之巅观光厅 · 546m 全景' },
+        { idx: 0, tag: '1F', desc: '挑高迎宾大堂 · VIP 上下车点' }
+      ]
     }
   };
 
@@ -174,6 +194,18 @@ export function setupHUD({
         } else if (venueKey === 'club' && clubGemini) {
           clubGemini.goToFloor(fl.idx);
           showToast(`🛗 Club Gemini 电梯：前往 ${fl.tag}`);
+        } else if (venueKey === 'w_hotel' && wHotel) {
+          const destPortal = wHotel.goToFloor(fl.idx);
+          if (destPortal) {
+            controller.teleport(destPortal.x, GROUND_Y + destPortal.y, destPortal.z, destPortal.yaw, 'walk');
+          }
+          showToast(`🛗 W 酒店室内观光电梯：已抵达 ${fl.tag}`);
+        } else if (venueKey === 'shanghai_tower' && shanghaiTower) {
+          const destPortal = shanghaiTower.goToFloor(fl.idx);
+          if (destPortal) {
+            controller.teleport(destPortal.x, GROUND_Y + destPortal.y, destPortal.z, destPortal.yaw, 'walk');
+          }
+          showToast(`🛗 上海中心超高速电梯：已抵达 ${fl.tag}`);
         }
       });
       elevBtnsWrap.appendChild(btn);
@@ -482,6 +514,7 @@ export function setupHUD({
   const tpTabBtns = tpTabsWrap ? Array.from(tpTabsWrap.querySelectorAll('.tp-tab')) : [];
   const TP_META = {
     qushui: { cat: 'indoor', icon: '🛁', name: '曲水兰亭', tag: '4F 汤泉·自助·电梯' },
+    shanghai_tower_lobby: { cat: 'indoor', icon: '🏙️', name: '上海中心大堂', tag: '118F 上海之巅 546m' },
     w_hotel_lobby: { cat: 'indoor', icon: '✨', name: 'W酒店潮堂', tag: '3F 挑高·WOOBAR' },
     club_gemini: { cat: 'indoor', icon: '🌈', name: 'Club Gemini', tag: 'B1–5F 夜店·电梯' },
     daimaru: { cat: 'indoor', icon: '🛍️', name: '大丸百货', tag: '6F 螺旋中庭' },
@@ -834,11 +867,28 @@ export function setupHUD({
           controller.active &&
           controller.mode === 'walk' &&
           isInsideClubElevator(controller.position.x, controller.position.z, 0.45);
-        const venueKey = inQsElev ? 'qushui' : inClubElev ? 'club' : null;
+        const inWElev =
+          wHotel &&
+          controller.active &&
+          controller.mode === 'walk' &&
+          isInsideWElevator(controller.position.x, controller.position.z, 0.45, controller.position.y);
+        const inSTElev =
+          shanghaiTower &&
+          controller.active &&
+          controller.mode === 'walk' &&
+          isInsideShanghaiTowerElevator(controller.position.x, controller.position.z, 0.45, controller.position.y);
+        const venueKey = inQsElev ? 'qushui' : inClubElev ? 'club' : inWElev ? 'w_hotel' : inSTElev ? 'shanghai_tower' : null;
         elevatorPanel.classList.toggle('hidden', !venueKey);
         if (venueKey) {
           renderElevatorMenu(venueKey);
-          const st = venueKey === 'qushui' ? qushuiLanting.getElevatorState() : clubGemini.getElevatorState();
+          const st =
+            venueKey === 'qushui'
+              ? qushuiLanting.getElevatorState()
+              : venueKey === 'club'
+                ? clubGemini.getElevatorState()
+                : venueKey === 'w_hotel'
+                  ? wHotel.getElevatorState()
+                  : shanghaiTower.getElevatorState();
           elevBtnsWrap?.querySelectorAll('.elev-btn').forEach((b) => {
             b.classList.toggle('active', parseInt(b.dataset.floor, 10) === st.targetFloor);
           });

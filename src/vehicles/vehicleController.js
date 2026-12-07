@@ -6,12 +6,17 @@ import {
   CLUB_GEMINI,
   DAIMARU,
   W_HOTEL,
+  SHANGHAI_TOWER,
   QUSHUI,
   getQuShuiLevelY,
   isInsideClubGemini,
   isInsideDaimaru,
   isInsideQuShui,
   isInsideWHotelLobby,
+  isInsideWHotel48F,
+  isInsideWElevator,
+  isInsideShanghaiTowerLobby,
+  isInsideShanghaiTower118F,
   isInsideWalkableBuilding,
   getRiverBanks,
   isOverWater,
@@ -786,10 +791,26 @@ export class VehicleController {
           : isInsideClubGemini(this.position.x, this.position.z, 2) ||
               isInsideDaimaru(this.position.x, this.position.z, 2) ||
               isInsideQuShui(this.position.x, this.position.z, 2) ||
-              isInsideWHotelLobby(this.position.x, this.position.z, 2)
+              isInsideWHotelLobby(this.position.x, this.position.z, 2) ||
+              isInsideWHotel48F(this.position.x, this.position.y, this.position.z, 2) ||
+              isInsideWElevator(this.position.x, this.position.z, 2) ||
+              isInsideShanghaiTowerLobby(this.position.x, this.position.z, 2) ||
+              isInsideShanghaiTower118F(this.position.x, this.position.y, this.position.z, 2)
             ? 0.48
             : 1.0;
       this._resolveBuildingCollisions(colRadius);
+
+      // Keep player safely inside the 118F Top of Shanghai glass railing ring (r <= 18.4m)!
+      if (this.mode === 'walk' && isInsideShanghaiTower118F(this.position.x, this.position.y, this.position.z, 1.5)) {
+        const dx = this.position.x - SHANGHAI_TOWER.cx;
+        const dz = this.position.z - SHANGHAI_TOWER.cz;
+        const r = Math.hypot(dx, dz);
+        const maxR = SHANGHAI_TOWER.obs118.outerR - 0.85;
+        if (r > maxR && r > 0.01) {
+          this.position.x = SHANGHAI_TOWER.cx + (dx / r) * maxR;
+          this.position.z = SHANGHAI_TOWER.cz + (dz / r) * maxR;
+        }
+      }
     }
 
     // Keep inside world bounds
@@ -892,10 +913,18 @@ export class VehicleController {
     const inClub = this.mode === 'walk' && isInsideClubGemini(this.position.x, this.position.z, 0.5);
     const inMall = this.mode === 'walk' && isInsideDaimaru(this.position.x, this.position.z, 0.5);
     const inQuShui = this.mode === 'walk' && isInsideQuShui(this.position.x, this.position.z, 0.5);
-    const inWHotel = this.mode === 'walk' && isInsideWHotelLobby(this.position.x, this.position.z, 0.5);
-    const indoors = inClub || inMall || inQuShui || inWHotel;
-    const dist = (inClub || inQuShui ? 4.0 : inMall || inWHotel ? 4.8 : meta.camDist) * this.camDistScale;
-    const height = (inClub || inQuShui ? 2.05 : inMall || inWHotel ? 2.35 : meta.camHeight) * this.camDistScale;
+    const inWHotel =
+      this.mode === 'walk' &&
+      (isInsideWHotelLobby(this.position.x, this.position.z, 0.5) ||
+        isInsideWHotel48F(this.position.x, this.position.y, this.position.z, 0.5) ||
+        isInsideWElevator(this.position.x, this.position.z, 0.5));
+    const inST =
+      this.mode === 'walk' &&
+      (isInsideShanghaiTowerLobby(this.position.x, this.position.z, 0.5) ||
+        isInsideShanghaiTower118F(this.position.x, this.position.y, this.position.z, 0.5));
+    const indoors = inClub || inMall || inQuShui || inWHotel || inST;
+    const dist = (inClub || inQuShui ? 4.0 : inMall || inWHotel || inST ? 4.4 : meta.camDist) * this.camDistScale;
+    const height = (inClub || inQuShui ? 2.05 : inMall || inWHotel || inST ? 2.25 : meta.camHeight) * this.camDistScale;
     const minCamY = inClub || inQuShui ? this.position.y + 0.75 : WATER_Y + 1.4;
     let camY = Math.max(minCamY, this.position.y + height + Math.sin(this.camPitch) * dist * (indoors ? 0.36 : 0.85));
     if (inClub) {
@@ -930,6 +959,10 @@ export class VehicleController {
       if (!inAtrium) {
         camY = Math.min(camY, GROUND_Y + DAIMARU.floor1H - 0.7);
       }
+    } else if (isInsideWHotel48F(this.position.x, this.position.y, this.position.z, 0.5)) {
+      camY = Math.min(camY, GROUND_Y + W_HOTEL.rooms48.y + W_HOTEL.rooms48.height - 0.65);
+    } else if (isInsideShanghaiTower118F(this.position.x, this.position.y, this.position.z, 0.5)) {
+      camY = Math.min(camY, GROUND_Y + SHANGHAI_TOWER.obs118.y + SHANGHAI_TOWER.obs118.height - 0.65);
     }
     const desiredPos = new THREE.Vector3(
       this.position.x - Math.sin(orbitYaw) * Math.cos(this.camPitch) * dist,

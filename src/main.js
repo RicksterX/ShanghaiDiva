@@ -13,6 +13,7 @@ import { buildHongqiaoAirport } from './world/hongqiaoAirport.js';
 import { buildLegendCruiseShip } from './world/legendCruise.js';
 import { buildDaimaruMall } from './world/daimaruMall.js';
 import { buildWHotel } from './world/wHotel.js';
+import { buildShanghaiTowerExperience } from './world/shanghaiTower.js';
 import { buildQuShuiLanTing } from './world/qushuiLanting.js';
 import { buildCoachellaFestival } from './world/coachella.js';
 import { buildSightseeingBusSystem } from './world/sightseeingBus.js';
@@ -29,6 +30,9 @@ import {
   getClubGeminiZone,
   DAIMARU,
   isInsideDaimaru,
+  W_HOTEL,
+  W_ELEVATOR,
+  isInsideWElevator,
   QUSHUI,
   QUSHUI_ELEVATOR,
   isInsideQuShuiElevator,
@@ -94,6 +98,7 @@ const clubGemini = buildClubGemini(scene);
 const legendCruise = buildLegendCruiseShip(scene);
 const daimaruMall = buildDaimaruMall(scene);
 const wHotel = buildWHotel(scene);
+const shanghaiTower = buildShanghaiTowerExperience(scene);
 const coachella = buildCoachellaFestival(scene);
 const sightseeingBus = buildSightseeingBusSystem(scene);
 const buildings = buildCityBuildings(scene);
@@ -111,7 +116,7 @@ const coachellaAudio = new CoachellaAudioEngine(soundEngine);
 const divaSong = new DivaSongEngine();
 const pedestrians = buildPedestrians(scene, soundEngine);
 const controller = new VehicleController(scene, camera, renderer.domElement, soundEngine);
-const hud = setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaSong, pedestrians, qushuiLanting, clubGemini, sightseeingBus });
+const hud = setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaSong, pedestrians, qushuiLanting, clubGemini, wHotel, shanghaiTower, sightseeingBus });
 
 // Handle window resize smoothly
 window.addEventListener('resize', () => {
@@ -225,8 +230,11 @@ function animate() {
   );
   daimaruAudio.update(dt, inDaimaru, distToDaimaruEntrance, giantDiva.isActive() || Boolean(qsZone) || Boolean(clubZone));
 
-  // Update W Shanghai - The Bund (North Bund landmark, rooftop helipad lights, windsock & 3F Walkable Living Room Lobby!)
+  // Update W Shanghai - The Bund (North Bund landmark, 3F Lobby, Indoor 48F Suites, 148m Helipad & Indoor Elevator!)
   wHotel.update(dt, elapsed, nightFactor, controller.position);
+
+  // Update Shanghai Tower Podium, 1F Welcome Lobby & 118F Top of Shanghai 360° Observatory (546m)!
+  shanghaiTower.update(dt, elapsed, nightFactor, controller.position);
 
   // Update Coachella Shanghai Waterfront Music & Arts Festival (Southern Lujiazui Polo Grounds + Live Festival Music!)
   coachella.update(dt, elapsed, nightFactor, controller.position);

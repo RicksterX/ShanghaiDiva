@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GROUND_Y, W_HOTEL, registerCollider } from './config.js';
+import { GROUND_Y, W_HOTEL, W_ELEVATOR, getWLevelY, registerCollider } from './config.js';
 import { createRealisticHuman } from './humanFactory.js';
 
 function createWHotelFacadeTexture() {
@@ -224,7 +224,7 @@ export function buildWHotel(scene) {
     roughness: 0.16
   });
 
-  // Elliptical cylinder scaled along X/Z for W Shanghai's signature sleek curved silhouette
+  // Restore 100% Original Unbroken Sleek Curved Elliptical Glass Tower (zero exterior cutouts or ugly protrusions!)
   const coreGeo = new THREE.CylinderGeometry(20.5, 21.8, towerH - 2.0, 48, 1, false);
   const coreMesh = new THREE.Mesh(coreGeo, towerGlassMat);
   coreMesh.scale.set(1.0, 1.0, 0.72);
@@ -531,8 +531,17 @@ export function buildWHotel(scene) {
   roofTrim.position.set(0, lH + 0.56, 0);
   lobbyGroup.add(roofTrim);
 
-  // Solid North & West Walls + Full 3-Story Glass Curtain Walls on South & East!
-  addLobbyWall(0, 0, -lHD, lHW * 2, lH, 0.45, wDarkWallMat, true);
+  // Solid North Wall (with open 4.4m Panoramic Elevator Portal at lx = +12.0!) & West Wall + Full 3-Story Glass Curtain Walls!
+  addLobbyWall(-5.1, 0, -lHD, 29.8, lH, 0.45, wDarkWallMat, true);
+  addLobbyWall(17.1, 0, -lHD, 5.8, lH, 0.45, wDarkWallMat, true);
+  addLobbyWall(12.0, 3.4, -lHD, 4.6, lH - 3.4, 0.45, wDarkWallMat, false);
+  const lobbyElevSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.2, 1.35),
+    new THREE.MeshBasicMaterial({ map: createSignTexture('🛗 W 云端观光电梯', 'LOBBY · 48F 客房 · ROOF 停机坪', '#140822', '#ffffff', '#38e8ff') })
+  );
+  lobbyElevSign.position.set(12.0, 4.35, -lHD + 0.28);
+  lobbyGroup.add(lobbyElevSign);
+
   addLobbyWall(-lHW, 0, 0, 0.45, lH, lHD * 2, wDarkWallMat, true);
   addLobbyWall(lHW, 0, 0, 0.22, lH, lHD * 2, wClearGlassMat, true);
   // South Glass Curtain Wall with Wide 6m Central Walk-In Entrance (lx in [-3..+3])!
@@ -1009,15 +1018,324 @@ export function buildWHotel(scene) {
     windsockPivot.add(seg);
   }
 
-  // Register tower & podium colliders (clear of the Walkable 3-Story W Living Room Lobby at x in [-167..-127], z in [-452..-424]!)
-  registerCollider(cx, cz, 18.5, 13.5, towerH - 1.5, GROUND_Y);
+  // ── 5. INDOOR HIDDEN-IN-TOWER LUXURY ELEVATOR ALCOVES (Lobby 1F <-> 48F Rooms <-> 148m Roof Helipad!) ──
+  //    Zero exterior shaft rails or protrusions — W Shanghai's iconic curved exterior stays 100% pure!
+  function buildIndoorElevatorAlcove(parent, lx, ly, lz, openDirZ, titleText) {
+    const ag = new THREE.Group();
+    ag.position.set(lx, ly, lz);
+    const hw = W_ELEVATOR.halfW; // 2.1
+    const hd = W_ELEVATOR.halfD; // 2.1
+    const h = 3.2;
+    // Sleek dark-marble & brushed-gold indoor luxury cab enclosure with glowing W neon atrium strips!
+    const fl = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, 0.14, hd * 2), wFloorMat);
+    fl.position.y = 0.05;
+    const cl = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, 0.14, hd * 2), wBlackChromeMat);
+    cl.position.y = h;
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.06, 8, 24), wMagentaGlowMat);
+    halo.rotation.x = Math.PI * 0.5;
+    halo.position.y = h - 0.12;
+    const wallW = new THREE.Mesh(new THREE.BoxGeometry(0.14, h, hd * 2), wDarkWallMat);
+    wallW.position.set(-hw, h * 0.5, 0);
+    const wallE = wallW.clone();
+    wallE.position.x = hw;
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, h, 0.14), wBlackChromeMat);
+    backWall.position.set(0, h * 0.5, -openDirZ * hd);
+    // Glowing W indoor mirror-neon accent strips inside the cab
+    for (const sx of [-1.2, 1.2]) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.07, h - 0.4, 0.07), wCyanGlowMat);
+      strip.position.set(sx, h * 0.5, -openDirZ * (hd - 0.12));
+      ag.add(strip);
+    }
+    const headerSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.8, 0.9),
+      new THREE.MeshBasicMaterial({ map: createSignTexture(titleText, '步入选择 Lobby · 48F · Roof', '#140822', '#ffffff', '#ff44cc'), side: THREE.DoubleSide })
+    );
+    headerSign.position.set(0, h + 0.55, openDirZ * hd);
+    if (openDirZ < 0) headerSign.rotation.y = Math.PI;
+    ag.add(fl, cl, halo, wallW, wallE, backWall, headerSign);
+    parent.add(ag);
+  }
+
+  // 1) 1F Lobby Indoor Elevator Alcove (recessed cleanly behind Lobby North portal at x=-135, z=-444.0, facing South +Z!)
+  buildIndoorElevatorAlcove(group, W_ELEVATOR.portals[0].x - cx, GROUND_Y, W_ELEVATOR.portals[0].z - cz, 1, '🛗 W 室内观光电梯 · 1F');
+
+  // 2) 148m Roof Helipad Compact Low-Profile Elevator Vestibule tucked neatly on South rim (x=-135, z=-454.5, facing North -Z!)
+  buildIndoorElevatorAlcove(group, W_ELEVATOR.portals[2].x - cx, helipadY, W_ELEVATOR.portals[2].z - cz, -1, '🛗 ROOF · 148m');
+
+  // ── 6. 48F AUTHENTIC W SHANGHAI GUESTROOM FLOORPLATE (HIDDEN COMPLETELY INSIDE TOWER: 27m × 19m × 4.0m!) ──
+  const r48 = W_HOTEL.rooms48; // { cx: -135, cz: -468, halfW: 13.5, halfD: 9.5, y: 128.0, height: 4.0 }
+  const floor48Group = new THREE.Group();
+  floor48Group.position.set(r48.cx - cx, GROUND_Y + r48.y, r48.cz - cz);
+  floor48Group.visible = false; // Only visible when player is inside 48F — zero exterior visual interference!
+  group.add(floor48Group);
+
+  const rHW = r48.halfW; // 13.5m (27m wide — 100% inside tower!)
+  const rHD = r48.halfD; // 9.5m  (19m deep — 100% inside tower!)
+  const rH = r48.height; // 4.0m realistic luxury hotel ceiling!
+  const w48Doors = [];
+
+  // 48F Indoor Elevator Alcove embedded cleanly inside South Foyer!
+  buildIndoorElevatorAlcove(floor48Group, 0, 0, W_ELEVATOR.portals[1].z - r48.cz, -1, '🛗 W 室内观光电梯 · 48F');
+
+  const walnut48Mat = new THREE.MeshStandardMaterial({ color: 0x3b261d, roughness: 0.58, metalness: 0.1 });
+  const corridorCarpetMat = new THREE.MeshStandardMaterial({ color: 0x2a1830, roughness: 0.94 });
+  const roomWoodFloorMat = new THREE.MeshStandardMaterial({ color: 0x6b4c38, roughness: 0.55, metalness: 0.08 });
+  const bathMarbleMat = new THREE.MeshStandardMaterial({ color: 0xeae5e0, roughness: 0.25, metalness: 0.12 });
+  const screenTvMat = new THREE.MeshStandardMaterial({ color: 0x101420, emissive: 0x1a2848, emissiveIntensity: 0.5, roughness: 0.12 });
+  const mirrorMat48 = new THREE.MeshStandardMaterial({ color: 0xdff2ff, roughness: 0.08, metalness: 0.92 });
+
+  // Floor Slab, Ceiling Slab & Solid Perimeter Walls with Frosted Luxury Window Bays (clean indoor atmosphere!)
+  const slab48 = new THREE.Mesh(new THREE.BoxGeometry(rHW * 2, 0.3, rHD * 2), roomWoodFloorMat);
+  slab48.position.y = -0.15;
+  const ceil48 = new THREE.Mesh(new THREE.BoxGeometry(rHW * 2, 0.28, rHD * 2), wBlackChromeMat);
+  ceil48.position.y = rH + 0.14;
+  floor48Group.add(slab48, ceil48);
+
+  function add48Wall(lx, ly, lz, w, h, d, mat, collide = true) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(lx, ly + h * 0.5, lz);
+    floor48Group.add(m);
+    if (collide) {
+      registerCollider(r48.cx + lx, r48.cz + lz, w * 0.5, d * 0.5, h, GROUND_Y + r48.y + ly);
+    }
+  }
+
+  // Enclosed Perimeter Walls (solid sills + clear glass panoramic windows inside the tower!)
+  add48Wall(0, 0, -rHD, rHW * 2, 0.45, 0.28, wBlackChromeMat, true);
+  add48Wall(0, 0.45, -rHD, rHW * 2, rH - 0.45, 0.16, wClearGlassMat, false);
+  add48Wall(0, 0, rHD, rHW * 2, 0.45, 0.28, wBlackChromeMat, true);
+  add48Wall(0, 0.45, rHD, rHW * 2, rH - 0.45, 0.16, wClearGlassMat, false);
+  add48Wall(-rHW, 0, 0, 0.28, 0.45, rHD * 2, wBlackChromeMat, true);
+  add48Wall(-rHW, 0.45, 0, 0.16, rH - 0.45, rHD * 2, wClearGlassMat, false);
+  add48Wall(rHW, 0, 0, 0.28, 0.45, rHD * 2, wBlackChromeMat, true);
+  add48Wall(rHW, 0.45, 0, 0.16, rH - 0.45, rHD * 2, wClearGlassMat, false);
+
+  // Double-Loaded Hotel Corridor Carpet & Neon Ceiling Strips
+  const foyerCarpet = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.04, 7.6), corridorCarpetMat);
+  foyerCarpet.position.set(0, 0.02, 5.5);
+  const hallCarpet = new THREE.Mesh(new THREE.BoxGeometry(rHW * 1.94, 0.04, 3.4), corridorCarpetMat);
+  hallCarpet.position.set(0, 0.02, 0);
+  const hallLedL = new THREE.Mesh(new THREE.BoxGeometry(rHW * 1.9, 0.06, 0.08), wMagentaGlowMat);
+  hallLedL.position.set(0, rH - 0.08, -1.65);
+  const hallLedR = new THREE.Mesh(new THREE.BoxGeometry(rHW * 1.9, 0.06, 0.08), wCyanGlowMat);
+  hallLedR.position.set(0, rH - 0.08, 1.65);
+  floor48Group.add(foyerCarpet, hallCarpet, hallLedL, hallLedR);
+
+  const dir48Sign = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.8, 1.15),
+    new THREE.MeshBasicMaterial({
+      map: createSignTexture('48F · W SKY SUITES', '← 4801 · 4803   |   4802 · 4804 →', '#140822', '#ffffff', '#ff44cc')
+    })
+  );
+  dir48Sign.position.set(0, 2.5, -1.62);
+  floor48Group.add(dir48Sign);
+
+  function addHotelDoorWall(xStart, xEnd, wallZ, doorX, openDirZ, roomNo, subTitle) {
+    const doorW = 1.6;
+    const doorH = 2.45;
+    const dLeft = doorX - doorW * 0.5;
+    const dRight = doorX + doorW * 0.5;
+    if (dLeft - xStart > 0.1) add48Wall((xStart + dLeft) * 0.5, 0, wallZ, dLeft - xStart, rH, 0.24, wDarkWallMat, true);
+    if (xEnd - dRight > 0.1) add48Wall((dRight + xEnd) * 0.5, 0, wallZ, xEnd - dRight, rH, 0.24, wDarkWallMat, true);
+    add48Wall(doorX, doorH, wallZ, doorW + 0.16, rH - doorH, 0.24, wDarkWallMat, false);
+
+    const frameTop = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.22, 0.1, 0.32), wGoldMat);
+    frameTop.position.set(doorX, doorH + 0.04, wallZ);
+    floor48Group.add(frameTop);
+    const plaque = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.35, 0.44),
+      new THREE.MeshBasicMaterial({ map: createSignTexture(roomNo, subTitle, '#150824', '#ffffff', '#38e8ff') })
+    );
+    plaque.position.set(doorX + 1.35, 1.75, wallZ - openDirZ * 0.15);
+    if (openDirZ > 0) plaque.rotation.y = Math.PI;
+    floor48Group.add(plaque);
+
+    const pivot = new THREE.Group();
+    pivot.position.set(dLeft, 0, wallZ);
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(doorW - 0.06, doorH - 0.04, 0.08), walnut48Mat);
+    leaf.position.set(doorW * 0.5 - 0.02, doorH * 0.5, 0);
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 0.16), wGoldMat);
+    handle.position.set(doorW - 0.2, 1.08, 0);
+    pivot.add(leaf, handle);
+    floor48Group.add(pivot);
+    w48Doors.push({ pivot, doorX, doorZ: wallZ, openDir: openDirZ < 0 ? 1 : -1, angle: 0 });
+  }
+
+  // North Corridor Wall (z = -1.75) -> 4801 (NW) & 4802 (NE) + center dividing wall at x = 0!
+  addHotelDoorWall(-rHW, 0, -1.75, -5.8, -1, '4801', 'EXTREME WOW');
+  addHotelDoorWall(0, rHW, -1.75, 5.8, -1, '4802', 'FANTASTIC');
+  add48Wall(0, 0, -5.6, 0.24, rH, 7.7, wDarkWallMat, true);
+
+  // South Corridor Wall (z = +1.75) -> 4803 (SW) & 4804 (SE), leaving Elevator Foyer open at x in [-3.2..+3.2]!
+  addHotelDoorWall(-rHW, -3.2, 1.75, -7.8, 1, '4803', 'SPECTACULAR');
+  addHotelDoorWall(3.2, rHW, 1.75, 7.8, 1, '4804', 'WONDERFUL');
+  add48Wall(-3.2, 0, 5.6, 0.24, rH, 7.7, wDarkWallMat, true);
+  add48Wall(3.2, 0, 5.6, 0.24, rH, 7.7, wDarkWallMat, true);
+
+  function addWEnSuiteBath(bx, bz, tubSideX, mirrorZ) {
+    const bFloor = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.04, 4.2), bathMarbleMat);
+    bFloor.position.set(bx, 0.02, bz);
+    const tub = new THREE.Mesh(new THREE.CapsuleGeometry(0.58, 0.85, 8, 14), wWhiteMarbleMat);
+    tub.rotation.z = Math.PI * 0.5;
+    tub.scale.set(1, 1, 0.65);
+    tub.position.set(bx + tubSideX * 0.45, 0.4, bz);
+    const tubWater = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.06, 0.72), poolMat);
+    tubWater.position.set(bx + tubSideX * 0.45, 0.64, bz);
+    const vanity = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.82, 0.58), walnut48Mat);
+    vanity.position.set(bx, 0.41, mirrorZ);
+    const vanTop = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.07, 0.62), wWhiteMarbleMat);
+    vanTop.position.set(bx, 0.84, mirrorZ);
+    const mirror = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 20), mirrorMat48);
+    mirror.rotation.x = Math.PI * 0.5;
+    mirror.position.set(bx, 1.68, mirrorZ);
+    const mirrorRim = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.03, 6, 20), wWarmGlowMat);
+    mirrorRim.position.set(bx, 1.68, mirrorZ);
+    floor48Group.add(bFloor, tub, tubWater, vanity, vanTop, mirror, mirrorRim);
+  }
+
+  function addWMixBarAndTV(mx, mz, tvX, tvZ, tvRotY) {
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.1, 0.55), wBlackChromeMat);
+    cab.position.set(mx, 0.55, mz);
+    const cabGlow = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.07, 0.07), wMagentaGlowMat);
+    cabGlow.position.set(mx, 1.12, mz);
+    const tv = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.15, 0.08), screenTvMat);
+    tv.position.set(tvX, 1.72, tvZ);
+    tv.rotation.y = tvRotY;
+    floor48Group.add(cab, cabGlow, tv);
+  }
+
+  // --- ROOM 4801 (NW): EXTREME WOW SUITE ---
+  {
+    const rug = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.03, 4.4), new THREE.MeshStandardMaterial({ color: 0x351a44, roughness: 0.9 }));
+    rug.position.set(-4.2, 0.02, -5.8);
+    const rBase = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.35, 0.38, 24), wBlackChromeMat);
+    rBase.position.set(-4.2, 0.19, -6.2);
+    const rGlow = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.055, 8, 24), wMagentaGlowMat);
+    rGlow.rotation.x = Math.PI * 0.5;
+    rGlow.position.set(-4.2, 0.05, -6.2);
+    const rMat = new THREE.Mesh(new THREE.CylinderGeometry(1.38, 1.38, 0.28, 24), wWhiteMarbleMat);
+    rMat.position.set(-4.2, 0.48, -6.2);
+    const rThrow = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.1, 0.8), new THREE.MeshStandardMaterial({ color: 0xe62e8a, roughness: 0.72 }));
+    rThrow.position.set(-4.2, 0.65, -5.4);
+    const sofa = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.65, 0.9), new THREE.MeshStandardMaterial({ color: 0x2b6cff, roughness: 0.78 }));
+    sofa.position.set(-8.6, 0.33, -4.6);
+    floor48Group.add(rug, rBase, rGlow, rMat, rThrow, sofa);
+    addWMixBarAndTV(-1.2, -3.8, -0.22, -6.2, -Math.PI * 0.5);
+    addWEnSuiteBath(-11.2, -7.0, -1, -5.0);
+    const l1 = new THREE.PointLight(0xffb8e6, 14, 18, 1.3);
+    l1.position.set(-6.5, 3.3, -5.6);
+    floor48Group.add(l1);
+  }
+
+  // --- ROOM 4802 (NE): FANTASTIC BUND SUITE ---
+  {
+    const rug = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.03, 4.4), new THREE.MeshStandardMaterial({ color: 0x1a2c44, roughness: 0.9 }));
+    rug.position.set(4.2, 0.02, -5.8);
+    const kBase = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.4, 2.1), walnut48Mat);
+    kBase.position.set(4.2, 0.2, -6.2);
+    const kMat = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.28, 1.95), wWhiteMarbleMat);
+    kMat.position.set(4.2, 0.52, -6.2);
+    const kHalo = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.055, 8, 24), wCyanGlowMat);
+    kHalo.position.set(4.2, 1.85, -7.4);
+    const sofa = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.65, 0.9), new THREE.MeshStandardMaterial({ color: 0x1cb88a, roughness: 0.78 }));
+    sofa.position.set(8.6, 0.33, -4.6);
+    floor48Group.add(rug, kBase, kMat, kHalo, sofa);
+    addWMixBarAndTV(1.2, -3.8, 0.22, -6.2, Math.PI * 0.5);
+    addWEnSuiteBath(11.2, -7.0, 1, -5.0);
+    const l2 = new THREE.PointLight(0xa8f0ff, 14, 18, 1.3);
+    l2.position.set(6.5, 3.3, -5.6);
+    floor48Group.add(l2);
+  }
+
+  // --- ROOM 4803 (SW): SPECTACULAR ROOM ---
+  {
+    const rug = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.03, 4.2), new THREE.MeshStandardMaterial({ color: 0x2c2038, roughness: 0.9 }));
+    rug.position.set(-6.5, 0.02, 5.8);
+    const kBase = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.4, 2.0), walnut48Mat);
+    kBase.position.set(-6.5, 0.2, 6.2);
+    const kMat = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.26, 1.85), wWhiteMarbleMat);
+    kMat.position.set(-6.5, 0.52, 6.2);
+    const kHead = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.4, 0.16), new THREE.MeshStandardMaterial({ color: 0x6b2048, roughness: 0.7 }));
+    kHead.position.set(-6.5, 0.9, 7.3);
+    const chaise = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.52, 0.85), new THREE.MeshStandardMaterial({ color: 0xff6b35, roughness: 0.78 }));
+    chaise.position.set(-10.8, 0.26, 8.2);
+    floor48Group.add(rug, kBase, kMat, kHead, chaise);
+    addWMixBarAndTV(-4.4, 3.6, -3.45, 6.2, -Math.PI * 0.5);
+    addWEnSuiteBath(-11.2, 4.8, -1, 2.8);
+    const l3 = new THREE.PointLight(0xffd2a8, 13, 16, 1.3);
+    l3.position.set(-8.2, 3.3, 5.6);
+    floor48Group.add(l3);
+  }
+
+  // --- ROOM 4804 (SE): WONDERFUL ROOM ---
+  {
+    const rug = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.03, 4.2), new THREE.MeshStandardMaterial({ color: 0x222a3a, roughness: 0.9 }));
+    rug.position.set(6.5, 0.02, 5.8);
+    const kBase = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.4, 2.0), walnut48Mat);
+    kBase.position.set(6.5, 0.2, 6.2);
+    const kMat = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.26, 1.85), wWhiteMarbleMat);
+    kMat.position.set(6.5, 0.52, 6.2);
+    const kHead = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.4, 0.16), new THREE.MeshStandardMaterial({ color: 0x1e4d40, roughness: 0.7 }));
+    kHead.position.set(6.5, 0.9, 7.3);
+    const chair = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.62, 1.0), new THREE.MeshStandardMaterial({ color: 0xe62e8a, roughness: 0.78 }));
+    chair.position.set(10.8, 0.31, 8.0);
+    floor48Group.add(rug, kBase, kMat, kHead, chair);
+    addWMixBarAndTV(4.4, 3.6, 3.45, 6.2, Math.PI * 0.5);
+    addWEnSuiteBath(11.2, 4.8, 1, 2.8);
+    const l4 = new THREE.PointLight(0xffe0b8, 13, 16, 1.3);
+    l4.position.set(8.2, 3.3, 5.6);
+    floor48Group.add(l4);
+  }
+
+  for (const cxL of [-7, 0, 7]) {
+    const hl = new THREE.PointLight(0xffcf9e, 10, 14, 1.4);
+    hl.position.set(cxL, 3.4, 0);
+    floor48Group.add(hl);
+  }
+
+  // Register tower & podium colliders (split around 48F Sky Suites y in [126..135] so 48F is 100% walkable inside the tower!)
+  registerCollider(cx, cz, 18.5, 13.5, 125.5, GROUND_Y);
+  registerCollider(cx, cz, 18.5, 13.5, 11.5, GROUND_Y + 135.0);
   registerCollider(cx + 18, cz + 4, 18, 14, 17.5, GROUND_Y);
 
   scene.add(group);
 
   return {
     group,
+    goToFloor(floorIdx) {
+      const clamped = Math.max(0, Math.min(2, floorIdx));
+      W_ELEVATOR.targetFloor = clamped;
+      W_ELEVATOR.currentFloor = clamped;
+      return W_ELEVATOR.portals[clamped];
+    },
+    getElevatorState() {
+      return {
+        currentFloor: W_ELEVATOR.currentFloor,
+        targetFloor: W_ELEVATOR.targetFloor,
+        moving: false
+      };
+    },
     update(dt, elapsed, nightFactor, playerPos = null) {
+      // Show 48F interior ONLY when player is up inside the 48F floorplate (keeps exterior tower 100% clean & fast!)
+      const in48Range =
+        Boolean(playerPos) &&
+        playerPos.y > GROUND_Y + 115 &&
+        playerPos.y < GROUND_Y + 140 &&
+        Math.hypot(playerPos.x - cx, playerPos.z - cz) < 35;
+      floor48Group.visible = in48Range;
+
+      // Animate 48F Hotel Room Hinged Doors (swing smoothly inward when player approaches!)
+      if (in48Range) {
+        const pLx48 = playerPos.x - r48.cx;
+        const pLz48 = playerPos.z - r48.cz;
+        for (const d48 of w48Doors) {
+          const distD = Math.hypot(pLx48 - d48.doorX, pLz48 - d48.doorZ);
+          const targetA = distD < 3.0 ? d48.openDir * Math.PI * 0.52 : 0;
+          d48.angle = THREE.MathUtils.lerp(d48.angle, targetA, Math.min(1, dt * 6.0));
+          d48.pivot.rotation.y = d48.angle;
+        }
+      }
+
       // Animate 3-Story W Living Room kinetic chandelier & automatic sliding entrance doors!
       kineticChandelier.rotation.y = elapsed * 0.22;
       balloonDog.rotation.y = Math.sin(elapsed * 0.6) * 0.25;

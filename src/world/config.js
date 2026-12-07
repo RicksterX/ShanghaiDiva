@@ -234,7 +234,7 @@ export function getDaimaruZone(x, y, z) {
   return { id: 'beauty', label: '大丸百货 · 1F 美妆护肤区' };
 }
 
-// W Shanghai - The Bund (上海外滩W酒店 — North Bund Landmark w/ Landable Rooftop Helipad & Walkable 3-Story Living Room Lobby!)
+// W Shanghai - The Bund (上海外滩W酒店 — 3F Lobby, 48F Sky Suites, 148m Rooftop Helipad & Panoramic Express Elevator!)
 export const W_HOTEL = {
   cx: -135,
   cz: -468,
@@ -247,8 +247,56 @@ export const W_HOTEL = {
     halfW: 20, // 40m wide (x in [-167, -127])
     halfD: 14, // 28m deep (z in [-442, -414])
     height: 14.4 // Soaring 3-story triple-height W Living Room!
+  },
+  rooms48: {
+    cx: -135,
+    cz: -468, // Centered COMPLETELY INSIDE the W Hotel elliptical tower footprint (zero exterior protrusion!)
+    halfW: 13.5, // 27m wide (fits cleanly inside 41m tower!)
+    halfD: 9.5,  // 19m deep (fits cleanly inside 29.5m tower!)
+    y: 128.0,
+    height: 4.0
   }
 };
+
+// Indoor W Hotel Express Elevator Portals (hidden cleanly inside the building on Lobby 1F, 48F Rooms & Roof Helipad!)
+export const W_ELEVATOR = {
+  // 3 indoor landing portals: 0 = 1F Lobby, 1 = 48F Rooms Foyer, 2 = 148m Roof Helipad Vestibule
+  portals: [
+    { floor: 0, x: -135, y: 0, z: -444.0, exitZ: -440.5, yaw: 0 },
+    { floor: 1, x: -135, y: 128.0, z: -460.2, exitZ: -463.5, yaw: Math.PI },
+    { floor: 2, x: -135, y: 148.0, z: -454.5, exitZ: -458.5, yaw: Math.PI }
+  ],
+  halfW: 2.1,
+  halfD: 2.1,
+  currentFloor: 0,
+  targetFloor: 0
+};
+
+export function getWLevelY(floorIdx) {
+  if (floorIdx <= 0) return 0;
+  if (floorIdx === 1) return W_HOTEL.rooms48.y;
+  return W_HOTEL.towerH;
+}
+
+export function isInsideWElevator(x, z, margin = 0, y = null) {
+  for (const p of W_ELEVATOR.portals) {
+    if (y !== null && Math.abs(y - (GROUND_Y + p.y)) > 5.0) continue;
+    if (Math.abs(x - p.x) <= W_ELEVATOR.halfW + margin && Math.abs(z - p.z) <= W_ELEVATOR.halfD + margin) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function isInsideWHotel48F(x, y, z, margin = 0) {
+  const r = W_HOTEL.rooms48;
+  return (
+    Math.abs(x - r.cx) <= r.halfW + margin &&
+    Math.abs(z - r.cz) <= r.halfD + margin &&
+    y >= GROUND_Y + r.y - 2.5 &&
+    y <= GROUND_Y + r.y + r.height + 2.0
+  );
+}
 
 export function isInsideWHotelLobby(x, z, margin = 0) {
   const lb = W_HOTEL.lobby;
@@ -259,6 +307,25 @@ export function isInsideWHotelLobby(x, z, margin = 0) {
 }
 
 export function getWHotelZone(x, y, z) {
+  if (isInsideWElevator(x, z, 0.25, y)) {
+    const fl = y > GROUND_Y + 138 ? 'Roof' : y > GROUND_Y + 60 ? '48F' : 'Lobby';
+    return { id: 'w_elevator', label: `上海W酒店 · 室内观光直达电梯 (${fl})` };
+  }
+  if (isInsideWHotel48F(x, y, z, 0.8)) {
+    const lx = x - W_HOTEL.rooms48.cx;
+    const lz = z - W_HOTEL.rooms48.cz;
+    if (lz < -1.8) {
+      return lx < 0
+        ? { id: 'w_4801', label: '上海W酒店 · 4801 EXTREME WOW 惊喜套房' }
+        : { id: 'w_4802', label: '上海W酒店 · 4802 FANTASTIC 外滩套房' };
+    }
+    if (lz > 1.8) {
+      if (lx < -3.2) return { id: 'w_4803', label: '上海W酒店 · 4803 SPECTACULAR 壮美客房' };
+      if (lx > 3.2) return { id: 'w_4804', label: '上海W酒店 · 4804 WONDERFUL 奇妙客房' };
+      return { id: 'w_48_foyer', label: '上海W酒店 · 48F 室内电梯厅 (128m)' };
+    }
+    return { id: 'w_48_hall', label: '上海W酒店 · 48F 云端客房长廊' };
+  }
   const lb = W_HOTEL.lobby;
   if (!isInsideWHotelLobby(x, z, 0.8) || y < GROUND_Y - 1.0 || y > GROUND_Y + lb.height + 1.5) return null;
   const lx = x - lb.cx;
@@ -266,6 +333,78 @@ export function getWHotelZone(x, y, z) {
   if (lx < -6.5) return { id: 'woobar', label: '上海W酒店 · 3F挑高 WOOBAR® 潮奢酒廊' };
   if (lz < -5.5) return { id: 'welcome', label: '上海W酒店 · WELCOME 潮玩迎宾前台' };
   return { id: 'livingroom', label: '上海W酒店 · 3层挑高 W LIVING ROOM 潮堂' };
+}
+
+// Shanghai Tower (上海中心大厦 — Sculptural Podium, 14m High-Ceiling Lobby & 118F 546m Top of Shanghai 360° Observatory!)
+export const SHANGHAI_TOWER = {
+  cx: 470,
+  cz: 212,
+  lobby: {
+    cx: 470,
+    cz: 258,
+    halfW: 23, // 46m wide (x in [447, 493])
+    halfD: 15, // 30m deep (z in [243, 273])
+    height: 14.0
+  },
+  obs118: {
+    y: 333.0,   // World height corresponding to 118F (546m real elevation!)
+    outerR: 19.2,
+    innerR: 8.2,
+    height: 5.4
+  }
+};
+
+export const SHANGHAI_TOWER_ELEVATOR = {
+  portals: [
+    { floor: 0, x: 470, y: 0, z: 243.5, yaw: 0 },
+    { floor: 1, x: 470, y: 333.0, z: 222.5, yaw: 0 }
+  ],
+  halfW: 2.6,
+  halfD: 2.6,
+  currentFloor: 0,
+  targetFloor: 0
+};
+
+export function isInsideShanghaiTowerLobby(x, z, margin = 0) {
+  const lb = SHANGHAI_TOWER.lobby;
+  return Math.abs(x - lb.cx) <= lb.halfW + margin && Math.abs(z - lb.cz) <= lb.halfD + margin;
+}
+
+export function isInsideShanghaiTower118F(x, y, z, margin = 0) {
+  const o = SHANGHAI_TOWER.obs118;
+  const r = Math.hypot(x - SHANGHAI_TOWER.cx, z - SHANGHAI_TOWER.cz);
+  return (
+    r <= o.outerR + margin &&
+    y >= GROUND_Y + o.y - 2.5 &&
+    y <= GROUND_Y + o.y + o.height + 2.0
+  );
+}
+
+export function isInsideShanghaiTowerElevator(x, z, margin = 0, y = null) {
+  for (const p of SHANGHAI_TOWER_ELEVATOR.portals) {
+    if (y !== null && Math.abs(y - (GROUND_Y + p.y)) > 5.0) continue;
+    if (
+      Math.abs(x - p.x) <= SHANGHAI_TOWER_ELEVATOR.halfW + margin &&
+      Math.abs(z - p.z) <= SHANGHAI_TOWER_ELEVATOR.halfD + margin
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function getShanghaiTowerZone(x, y, z) {
+  if (isInsideShanghaiTowerElevator(x, z, 0.3, y)) {
+    const fl = y > GROUND_Y + 200 ? '118F · 546m' : '1F 登塔大堂';
+    return { id: 'st_elev', label: `上海中心大厦 · 超高速观光电梯 (${fl})` };
+  }
+  if (isInsideShanghaiTower118F(x, y, z, 0.8)) {
+    return { id: 'st_118f', label: '上海中心大厦 · 118F 上海之巅观光厅 (546m) ☁️' };
+  }
+  if (isInsideShanghaiTowerLobby(x, z, 0.8) && y >= GROUND_Y - 1.0 && y <= GROUND_Y + SHANGHAI_TOWER.lobby.height + 1.0) {
+    return { id: 'st_lobby', label: '上海中心大厦 · 1F 挑高迎宾大堂 & 登塔厅' };
+  }
+  return null;
 }
 
 // Coachella Shanghai Waterfront Music & Arts Festival (浦东陆家嘴南部沿江户外音乐节 — 210m x 164m Empire Polo Club Layout!)
@@ -355,9 +494,15 @@ export function isInsideWalkableBuilding(x, y, z, margin = 0) {
     return true;
   }
   if (
-    isInsideWHotelLobby(x, z, margin) &&
-    y >= GROUND_Y - 1.0 &&
-    y <= GROUND_Y + W_HOTEL.lobby.height + 1.0
+    (isInsideWHotelLobby(x, z, margin) && y >= GROUND_Y - 1.0 && y <= GROUND_Y + W_HOTEL.lobby.height + 1.0) ||
+    isInsideWHotel48F(x, y, z, margin) ||
+    (isInsideWElevator(x, z, margin) && y >= GROUND_Y - 1.0 && y <= W_HOTEL.helipadY - 2.0)
+  ) {
+    return true;
+  }
+  if (
+    (isInsideShanghaiTowerLobby(x, z, margin) && y >= GROUND_Y - 1.0 && y <= GROUND_Y + SHANGHAI_TOWER.lobby.height + 1.0) ||
+    isInsideShanghaiTower118F(x, y, z, margin)
   ) {
     return true;
   }
@@ -552,7 +697,17 @@ export function getClubGeminiFloorHeight(x, z, currentY = GROUND_Y) {
 
 // Unified ground/bridge/road height query for ground vehicles & walking
 export function getSupportHeight(x, z, currentY = GROUND_Y) {
-  // W Shanghai - The Bund Rooftop Helipad (landable by helicopter & walkable!)
+  // Shanghai Tower 118F Top of Shanghai 360° Observatory (546m!)
+  if (isInsideShanghaiTower118F(x, currentY, z, 0.4)) {
+    return { y: GROUND_Y + SHANGHAI_TOWER.obs118.y, surface: 'indoor' };
+  }
+
+  // W Shanghai 48F Panoramic Sky Suites (128m high walkable floor inside tower!)
+  if (isInsideWHotel48F(x, currentY, z, 0.4)) {
+    return { y: GROUND_Y + W_HOTEL.rooms48.y, surface: 'indoor' };
+  }
+
+  // W Shanghai - The Bund Rooftop Helipad (148m high, landable by helicopter & walkable!)
   if (
     Math.hypot(x - W_HOTEL.cx, z - W_HOTEL.cz) <= W_HOTEL.helipadRadius &&
     currentY >= W_HOTEL.helipadY - 4.5
@@ -797,6 +952,17 @@ export const LANDMARKS = [
     district: '浦西 · 新世界大丸百货'
   },
   {
+    id: 'shanghai_tower_lobby',
+    name: '上海中心大堂',
+    en: 'Shanghai Tower Lobby',
+    x: 470,
+    z: 282,
+    y: GROUND_Y,
+    yaw: Math.PI,
+    preferredVehicle: 'walk',
+    district: '陆家嘴 · 上海中心大厦 VIP 上下车点 & 118F 观光入口'
+  },
+  {
     id: 'w_hotel_lobby',
     name: '上海W酒店大堂',
     en: 'W Shanghai Lobby',
@@ -895,6 +1061,15 @@ export function getDistrictAndNearestPOI(x, y, z) {
     return {
       district: qushuiZone.label,
       nearestName: '曲水兰亭 · 南外滩奢华汤泉',
+      nearestDist: 0
+    };
+  }
+
+  const stZone = getShanghaiTowerZone(x, y, z);
+  if (stZone) {
+    return {
+      district: stZone.label,
+      nearestName: '上海中心大厦 (632m · 118F 上海之巅)',
       nearestDist: 0
     };
   }
