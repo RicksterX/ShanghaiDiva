@@ -923,6 +923,31 @@ kbd {
   background: rgba(240, 194, 123, 0.22);
 }
 
+@media (pointer: coarse), (max-width: 960px) {
+  /* P0 Mobile Performance: remove per-frame GPU backdrop-filter blur over live WebGL canvas */
+  #welcome-overlay,
+  .welcome-card,
+  .glass-panel,
+  .restore-hud-btn,
+  .joystick-ring,
+  .touch-act-btn {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .glass-panel {
+    background: rgba(9, 14, 26, 0.86);
+  }
+  .welcome-card {
+    background: rgba(10, 15, 28, 0.92);
+  }
+  .joystick-ring {
+    background: rgba(9, 14, 26, 0.72);
+  }
+  .touch-act-btn {
+    background: rgba(9, 14, 26, 0.78);
+  }
+}
+
 @media (pointer: coarse), (max-width: 860px) {
   .mobile-touch-controls {
     display: block;

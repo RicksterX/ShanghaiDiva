@@ -138,7 +138,8 @@ function animate() {
     atmosphere.horizonCol,
     atmosphere.zenithCol,
     raveState.active ? Math.max(nightFactor, 0.92) : nightFactor,
-    rainFactor
+    rainFactor,
+    controller.position
   );
   roads.update(nightFactor, rainFactor, elapsed);
   streetProps.update(nightFactor);

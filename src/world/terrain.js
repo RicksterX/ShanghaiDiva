@@ -6,7 +6,8 @@ import {
   getRiverBanks,
   isInSuzhouCreek,
   SUZHOU_CREEK_Z,
-  SUZHOU_CREEK_HALF_W
+  SUZHOU_CREEK_HALF_W,
+  CLUB_GEMINI
 } from './config.js';
 import { createUrbanGroundTexture } from './textures.js';
 
@@ -57,21 +58,6 @@ export function buildTerrainAndRiver(scene, { isMobile = false } = {}) {
     roughness: 0.88,
     metalness: 0.08
   });
-  // Surgical stairwell opening cutout for Club Gemini B1 Basement stairs (so descending from 1F is completely unobstructed!)
-  landMat.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLandWorldPos;')
-      .replace(
-        '#include <worldpos_vertex>',
-        '#include <worldpos_vertex>\nvLandWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;'
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLandWorldPos;')
-      .replace(
-        '#include <dithering_fragment>',
-        `if (vLandWorldPos.x > -256.6 && vLandWorldPos.x < -237.1 && vLandWorldPos.z > -283.3 && vLandWorldPos.z < -280.1) discard;\n#include <dithering_fragment>`
-      );
-  };
   const landMesh = new THREE.Mesh(landGeo, landMat);
   landMesh.receiveShadow = true;
   group.add(landMesh);
@@ -395,26 +381,56 @@ export function buildTerrainAndRiver(scene, { isMobile = false } = {}) {
     uRainFactor: { value: 0.0 }
   };
 
-  const waterMat = new THREE.ShaderMaterial({
-    uniforms: waterUniforms,
-    transparent: false,
-    vertexShader: /* glsl */ `
+  const mobileWaterFrag = /* glsl */ `
       uniform float uTime;
+      uniform vec3 uSunDir;
+      uniform vec3 uSunColor;
+      uniform vec3 uSkyHorizon;
+      uniform vec3 uSkyZenith;
+      uniform vec3 uDeepColor;
+      uniform float uNightFactor;
+      uniform float uRainFactor;
+
       varying vec3 vWorldPos;
       varying float vWave;
 
       void main() {
-        vec4 worldPos = modelMatrix * vec4(position, 1.0);
-        float w1 = sin(worldPos.x * 0.055 + uTime * 1.15) * cos(worldPos.z * 0.045 + uTime * 0.85);
-        float w2 = sin((worldPos.x * 0.12 - worldPos.z * 0.09) + uTime * 1.9);
-        float disp = (w1 * 0.16 + w2 * 0.07);
-        worldPos.y += disp;
-        vWave = disp;
-        vWorldPos = worldPos.xyz;
-        gl_Position = projectionMatrix * viewMatrix * worldPos;
+        vec2 p = vWorldPos.xz;
+        float t = uTime;
+
+        // Fast 2-octave analytical wave normal for 60 FPS mobile Early-Z rendering
+        float w1 = sin(p.x * 0.14 + t * 1.15) * cos(p.y * 0.12 - t * 0.85);
+        float w2 = sin((p.x + p.y) * 0.32 - t * 1.65);
+        float chop = 0.16 + uRainFactor * 0.14;
+        vec3 N = normalize(vec3((w1 + w2 * 0.5) * chop, 1.0, (w1 - w2 * 0.5) * chop));
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        vec3 R = reflect(-V, N);
+
+        float fresnel = clamp(0.14 + pow(1.0 - max(dot(N, V), 0.0), 3.0) * 0.82, 0.0, 0.94);
+        vec3 skyRefl = mix(uSkyHorizon, uSkyZenith, clamp(R.y * 1.5, 0.0, 1.0));
+        vec3 waterCol = mix(uDeepColor, skyRefl, fresnel);
+
+        vec3 H = normalize(uSunDir + V);
+        float spec = pow(max(dot(N, H), 0.0), 48.0);
+        waterCol += uSunColor * spec * 1.15;
+
+        if (uNightFactor > 0.05) {
+          float riverSpan = clamp((vWorldPos.x + 150.0) / 300.0, 0.0, 1.0);
+          float shimmer = 0.5 + 0.5 * sin(vWorldPos.z * 0.05 + w1 * 3.0);
+          vec3 bundGold = vec3(1.0, 0.68, 0.28) * (1.0 - riverSpan);
+          vec3 lujiazuiCyan = vec3(0.22, 0.85, 1.0) * riverSpan;
+          waterCol += (bundGold + lujiazuiCyan) * shimmer * shimmer * uNightFactor * (0.28 + fresnel * 0.55);
+        }
+
+        float dist = length(cameraPosition - vWorldPos);
+        float fogAmt = clamp(dist * 0.00048, 0.0, 0.88);
+        waterCol = mix(waterCol, uSkyHorizon, fogAmt);
+
+        gl_FragColor = vec4(waterCol, 1.0);
       }
-    `,
-    fragmentShader: /* glsl */ `
+  `;
+
+  const desktopWaterFrag = /* glsl */ `
       uniform float uTime;
       uniform vec3 uSunDir;
       uniform vec3 uSunColor;
@@ -505,12 +521,30 @@ export function buildTerrainAndRiver(scene, { isMobile = false } = {}) {
         float fogAmt = 1.0 - exp(-pow(dist * 0.00055, 2.0));
         waterCol = mix(waterCol, uSkyHorizon, clamp(fogAmt * 0.88, 0.0, 0.92));
 
-        // Keep water plane cleanly out of Club Gemini's underground B1 basement!
-        if (abs(vWorldPos.x + 246.0) < 16.5 && abs(vWorldPos.z + 274.0) < 14.0) discard;
-
         gl_FragColor = vec4(waterCol, 1.0);
       }
-    `
+  `;
+
+  const waterMat = new THREE.ShaderMaterial({
+    uniforms: waterUniforms,
+    transparent: false,
+    vertexShader: /* glsl */ `
+      uniform float uTime;
+      varying vec3 vWorldPos;
+      varying float vWave;
+
+      void main() {
+        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        float w1 = sin(worldPos.x * 0.055 + uTime * 1.15) * cos(worldPos.z * 0.045 + uTime * 0.85);
+        float w2 = sin((worldPos.x * 0.12 - worldPos.z * 0.09) + uTime * 1.9);
+        float disp = (w1 * 0.16 + w2 * 0.07);
+        worldPos.y += disp;
+        vWave = disp;
+        vWorldPos = worldPos.xyz;
+        gl_Position = projectionMatrix * viewMatrix * worldPos;
+      }
+    `,
+    fragmentShader: isMobile ? mobileWaterFrag : desktopWaterFrag
   });
 
   const waterSegs = isMobile ? 76 : 160;
@@ -527,7 +561,18 @@ export function buildTerrainAndRiver(scene, { isMobile = false } = {}) {
     waterUniforms,
     edgeGlowMat,
     cyanGlowMat,
-    update(time, sunDir, sunColor, skyHorizon, skyZenith, nightFactor, rainFactor) {
+    update(time, sunDir, sunColor, skyHorizon, skyZenith, nightFactor, rainFactor, playerPos = null) {
+      // Hide terrain/water only while inside Club Gemini's enclosed concrete B1 stairwell (preserves 100% Early-Z everywhere else!)
+      const inB1Stair = Boolean(
+        playerPos &&
+          Math.abs(playerPos.x - CLUB_GEMINI.cx) < 16.2 &&
+          playerPos.z >= CLUB_GEMINI.cz - 13.5 &&
+          playerPos.z <= CLUB_GEMINI.cz - 5.4 &&
+          playerPos.y <= GROUND_Y + 0.9
+      );
+      landMesh.visible = !inB1Stair;
+      waterMesh.visible = !inB1Stair;
+
       waterUniforms.uTime.value = time;
       waterUniforms.uSunDir.value.copy(sunDir);
       waterUniforms.uSunColor.value.copy(sunColor);
