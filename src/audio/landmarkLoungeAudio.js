@@ -16,6 +16,7 @@ export class LandmarkLoungeAudioEngine {
     this.pianoStep = 0;
     this.wStep = 0;
     this.beachStep = 0;
+    this.weddingStep = 0;
   }
 
   _initGraph() {
@@ -363,15 +364,96 @@ export class LandmarkLoungeAudioEngine {
     this.beachStep++;
   }
 
+  // Romantic & Joyful Grand Wedding March (《婚礼进行曲》: Wagner Bridal Chorus + Mendelssohn Fanfare!)
+  _stepWeddingMarch() {
+    const ctx = this.soundEngine?.ctx;
+    if (!ctx || !this.masterGain) return;
+    const now = ctx.currentTime;
+    // Iconic Wagner "Here Comes the Bride" (Bb Major) + Mendelssohn Wedding March melody in eighth-note steps!
+    // MIDI: F4=65, Bb4=70, C5=72, D5=74, Eb5=75, F5=77, G5=79, A5=81
+    const melody = [
+      // Phrase 1: "Here comes the bride" (F - Bb - Bb - Bb)
+      [65, 2], [70, 3], [70, 1], [70, 4], [0, 2],
+      // Phrase 2: "All dressed in white" (F - C - A - Bb)
+      [65, 2], [72, 3], [69, 1], [70, 4], [0, 2],
+      // Phrase 3: Rising romantic arch (F - Bb - Eb - Eb - D - C - Bb - A - Bb - C)
+      [65, 2], [70, 2], [75, 2], [75, 2], [74, 2], [72, 2], [70, 2], [69, 2], [70, 2], [72, 4], [0, 2],
+      // Phrase 4: Joyful Mendelssohn Wedding March Fanfare (C - F - A - G - F - D - C)
+      [65, 1], [65, 1], [65, 1], [70, 3], [74, 2], [74, 2], [74, 2], [77, 4], [74, 2], [72, 2], [70, 4], [0, 2]
+    ];
+    const chords = [
+      [58, 62, 65], // Bb major
+      [53, 57, 60], // F major
+      [51, 55, 58], // Eb major
+      [58, 62, 65]  // Bb major
+    ];
+    const [note, units] = melody[this.weddingStep % melody.length];
+    const dur = units * 0.24;
+
+    if (note > 0) {
+      // Warm grand cathedral organ + romantic bell-piano blend
+      this._playPianoNote(note, Math.max(0.55, dur * 1.15), 0.26);
+      const oOsc = ctx.createOscillator();
+      oOsc.type = 'triangle';
+      oOsc.frequency.setValueAtTime(this._midiToHz(note), now);
+      const oGain = ctx.createGain();
+      oGain.gain.setValueAtTime(0.0001, now);
+      oGain.gain.linearRampToValueAtTime(0.11, now + 0.04);
+      oGain.gain.exponentialRampToValueAtTime(0.0008, now + dur * 1.05);
+      oOsc.connect(oGain);
+      oGain.connect(this.masterGain);
+      oGain.connect(this.reverbSend);
+      oOsc.start(now);
+      oOsc.stop(now + dur * 1.1);
+    }
+
+    // Lush warm orchestral string/organ accompaniment chord on phrase boundaries
+    if (this.weddingStep % 4 === 0) {
+      const ch = chords[Math.floor(this.weddingStep / 4) % chords.length];
+      for (const cn of ch) {
+        const cOsc = ctx.createOscillator();
+        cOsc.type = 'sine';
+        cOsc.frequency.setValueAtTime(this._midiToHz(cn), now);
+        const cGain = ctx.createGain();
+        cGain.gain.setValueAtTime(0.0001, now);
+        cGain.gain.linearRampToValueAtTime(0.065, now + 0.12);
+        cGain.gain.exponentialRampToValueAtTime(0.0008, now + 1.6);
+        cOsc.connect(cGain);
+        cGain.connect(this.masterGain);
+        cGain.connect(this.reverbSend);
+        cOsc.start(now);
+        cOsc.stop(now + 1.65);
+      }
+    }
+
+    this.weddingStep++;
+    return dur;
+  }
+
   update(dt, stZone, wZone, mutedByDiva = false, beachZone = null) {
-    const venue = stZone ? 'shanghai_tower' : wZone ? 'w_hotel' : beachZone ? 'miami_beach' : null;
+    const venue = stZone
+      ? 'shanghai_tower'
+      : wZone?.id === 'w_10_wedding'
+        ? 'w_wedding_march'
+        : wZone
+          ? 'w_hotel'
+          : beachZone
+            ? 'miami_beach'
+            : null;
     const ctx = this.soundEngine?.ctx;
     if (venue && ctx && this.soundEngine.enabled) {
       this._initGraph();
     }
 
     if (this.masterGain && ctx) {
-      const baseVol = venue === 'miami_beach' ? (beachZone?.id === 'beach_club' ? 0.62 : 0.36) : 0.58;
+      const baseVol =
+        venue === 'miami_beach'
+          ? beachZone?.id === 'beach_club'
+            ? 0.62
+            : 0.36
+          : venue === 'w_wedding_march'
+            ? 0.64
+            : 0.58;
       const target = venue && this.soundEngine.enabled && !mutedByDiva ? baseVol : 0.0001;
       this.masterGain.gain.setTargetAtTime(target, ctx.currentTime, 0.35);
     }
@@ -379,6 +461,7 @@ export class LandmarkLoungeAudioEngine {
     if (venue !== this.activeVenue) {
       this.activeVenue = venue;
       this.stepTimer = 0.05;
+      if (venue === 'w_wedding_march') this.weddingStep = 0;
     }
 
     if (!venue || !this.soundEngine?.enabled || mutedByDiva || !this.initialized) return;
@@ -388,6 +471,8 @@ export class LandmarkLoungeAudioEngine {
       if (venue === 'shanghai_tower') {
         this.stepTimer = 0.41; // ~73 BPM graceful concert piano eighth notes
         this._stepShanghaiTowerPiano();
+      } else if (venue === 'w_wedding_march') {
+        this.stepTimer = this._stepWeddingMarch() || 0.48;
       } else if (venue === 'miami_beach') {
         this.stepTimer = 0.132; // 114 BPM sunny Tropical House / Miami Beach Club groove!
         this._stepMiamiBeachTropical();

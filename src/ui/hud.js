@@ -162,9 +162,10 @@ export function setupHUD({
     w_hotel: {
       title: 'W Shanghai · 云端观光直达电梯',
       floors: [
-        { idx: 2, tag: 'Roof', desc: '顶楼停机坪 · 148m 全景' },
-        { idx: 1, tag: '48F', desc: '云端客房 · W Sky Suites' },
-        { idx: 0, tag: 'Lobby', desc: '3层挑高潮堂 · WOOBAR' }
+        { idx: 3, tag: 'Roof', desc: '顶楼停机坪 · 148m 全景' },
+        { idx: 2, tag: '48F', desc: '云端客房 · W Sky Suites' },
+        { idx: 1, tag: '10F', desc: 'Bonnie & Josh 时尚婚礼殿堂 💒' },
+        { idx: 0, tag: 'Lobby', desc: '3层挑高潮堂 · 婚礼海报展示区' }
       ]
     },
     shanghai_tower: {
@@ -196,11 +197,33 @@ export function setupHUD({
           clubGemini.goToFloor(fl.idx);
           showToast(`🛗 Club Gemini 电梯：前往 ${fl.tag}`);
         } else if (venueKey === 'w_hotel' && wHotel) {
-          const destPortal = wHotel.goToFloor(fl.idx);
-          if (destPortal) {
-            controller.teleport(destPortal.x, GROUND_Y + destPortal.y, destPortal.z, destPortal.yaw, 'walk');
+          const started = wHotel.rideToFloor(
+            fl.idx,
+            (destPortal) => {
+              if (destPortal) {
+                controller.teleport(destPortal.x, GROUND_Y + destPortal.y, destPortal.z, destPortal.yaw, 'walk');
+              }
+              const arriveMsgs = {
+                0: '🛗 叮~ 已返回 W 酒店 3层挑高潮堂 & 婚礼海报展示区！',
+                1: '💒 叮~ 已抵达 10F Bonnie & Josh 时尚婚礼殿堂！祝两位新人新婚快乐！',
+                2: '✨ 叮~ 已抵达 48F W Sky Suites 云端江景套房！',
+                3: '🚁 叮~ 已抵达 148m 顶楼停机坪！'
+              };
+              showToast(arriveMsgs[fl.idx] || `🛗 W 酒店室内观光电梯：已抵达 ${fl.tag}`);
+            },
+            (curFloor, targetFloor, goingUp) => {
+              showToast(
+                goingUp
+                  ? `🛗 W 酒店高速电梯上升中… 当前 ${curFloor}F（前往 ${fl.tag}）`
+                  : `🛗 W 酒店高速电梯下降中… 当前 ${curFloor}F（前往 ${fl.tag}）`
+              );
+            }
+          );
+          if (started) {
+            showToast(`🛗 电梯门正在关闭… 前往 ${fl.tag}`);
+          } else {
+            showToast(`🛗 您当前已在 ${fl.tag}，或电梯正在运行中！`);
           }
-          showToast(`🛗 W 酒店室内观光电梯：已抵达 ${fl.tag}`);
         } else if (venueKey === 'shanghai_tower' && shanghaiTower) {
           const started = shanghaiTower.rideToFloor(
             fl.idx,
@@ -528,7 +551,12 @@ export function setupHUD({
     if (e.code === 'KeyU' && controller.active) togglePhotoMode();
     if (!controller.active || !lujiazuiBeach || e.target.tagName === 'INPUT') return;
     if (e.code === 'KeyE' && controller.mode === 'walk') {
-      const res = lujiazuiBeach.toggleInteract(controller.position, controller);
+      if (wHotel && wHotel.isWeddingPromptActive?.(controller.position)) {
+        const resW = wHotel.acceptWeddingGuide(controller);
+        if (resW) showToast(resW.message);
+        return;
+      }
+      const res = lujiazuiBeach?.toggleInteract(controller.position, controller);
       if (res) showToast(res.message);
     } else if (
       lujiazuiBeach.isRelaxing() &&
@@ -946,6 +974,11 @@ export function setupHUD({
         }
       }
 
+      if (wHotel && vehicleHintEl && controller.active && controller.mode === 'walk') {
+        if (wHotel.isWeddingPromptActive?.(controller.position)) {
+          vehicleHintEl.textContent = '💒 婚礼专员询问：是否来参加 Bonnie & Josh 的婚礼盛宴？按 E 确认并随她前往 10F 婚礼殿堂！';
+        }
+      }
       if (lujiazuiBeach && vehicleHintEl && controller.active && controller.mode === 'walk') {
         if (lujiazuiBeach.isRelaxing()) {
           vehicleHintEl.textContent = '🌴 正在享受迈阿密海滨时光 · 按 E 或 WASD 起身';

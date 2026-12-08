@@ -202,7 +202,7 @@ function createSignTexture(text, subtext = '', bg = '#150e24', fg = '#ffffff', a
   return tex;
 }
 
-export function buildWHotel(scene) {
+export function buildWHotel(scene, soundEngine = null) {
   const group = new THREE.Group();
   const { cx, cz, towerH, helipadY } = W_HOTEL;
   group.position.set(cx, 0, cz);
@@ -918,6 +918,141 @@ export function buildWHotel(scene) {
   addChicFigure(4.2, 2.5, -Math.PI * 0.65, 0xf2ece4, 0xff6b35);   // Guest admiring Balloon Dog!
   addChicFigure(9.2, -4.5, Math.PI * 0.4, 0x1a1a24, 0x1cb88a);    // Living Room Chic Guest
 
+  // ── 3B. BONNIE & JOSH WEDDING POSTER DISPLAY AREA & DEDICATED WEDDING CONCIERGE ──
+  const weddingPosterTex = new THREE.TextureLoader().load('/images/bonnie_josh_wedding.jpg');
+  weddingPosterTex.colorSpace = THREE.SRGBColorSpace;
+  const goldFrameMat = new THREE.MeshStandardMaterial({ color: 0xe8c474, roughness: 0.25, metalness: 0.88 });
+  const blushVelvetMat = new THREE.MeshStandardMaterial({ color: 0xf6b2c6, roughness: 0.86 });
+  const rosePinkMat = new THREE.MeshStandardMaterial({ color: 0xff5e94, roughness: 0.62 });
+  const ivoryRoseMat = new THREE.MeshStandardMaterial({ color: 0xfff3eb, roughness: 0.65 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x2a6f44, roughness: 0.78 });
+  const posterMat = new THREE.MeshStandardMaterial({
+    map: weddingPosterTex,
+    emissiveMap: weddingPosterTex,
+    emissive: 0xffffff,
+    emissiveIntensity: 0.34,
+    roughness: 0.38
+  });
+
+  // Prominent Wedding Poster Display Zone right inside the W Living Room Entrance (local x=7.4, z=6.2)
+  const posterZone = new THREE.Group();
+  posterZone.position.set(7.4, 0.14, 6.2);
+  posterZone.rotation.y = -0.52; // Faces arriving guests walking in from the main entrance!
+
+  // Blush-pink velvet display carpet + scattered rose petals
+  const posterRug = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.04, 3.8), blushVelvetMat);
+  posterRug.position.y = 0.02;
+  posterZone.add(posterRug);
+  for (let p = 0; p < 18; p++) {
+    const petal = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.012, 6), p % 2 === 0 ? rosePinkMat : ivoryRoseMat);
+    petal.position.set(((p * 1.37) % 4.6) - 2.3, 0.048, ((p * 0.89) % 2.8) - 1.4);
+    posterZone.add(petal);
+  }
+
+  // Champagne-gold illuminated standing display frame holding the exact Bonnie & Josh poster (2.5m x 3.75m!)
+  const frameBacking = new THREE.Mesh(new THREE.BoxGeometry(2.74, 4.0, 0.18), goldFrameMat);
+  frameBacking.position.set(0, 2.22, -0.55);
+  posterZone.add(frameBacking);
+  const frameBase = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.24, 0.85), goldFrameMat);
+  frameBase.position.set(0, 0.12, -0.55);
+  posterZone.add(frameBase);
+  const posterPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.52, 3.78), posterMat);
+  posterPlane.position.set(0, 2.22, -0.45);
+  posterZone.add(posterPlane);
+
+  // Twin lush pink & ivory rose floral pedestal columns flanking the wedding poster
+  for (const fx of [-1.85, 1.85]) {
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 1.15, 12), ivoryRoseMat);
+    ped.position.set(fx, 0.58, -0.32);
+    posterZone.add(ped);
+    const pedRim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.035, 6, 16), goldFrameMat);
+    pedRim.rotation.x = Math.PI * 0.5;
+    pedRim.position.set(fx, 1.14, -0.32);
+    posterZone.add(pedRim);
+    const bush = new THREE.Mesh(new THREE.SphereGeometry(0.56, 10, 8), leafMat);
+    bush.position.set(fx, 1.52, -0.32);
+    posterZone.add(bush);
+    for (let r = 0; r < 7; r++) {
+      const ra = (r / 7) * Math.PI * 2;
+      const rose = new THREE.Mesh(new THREE.SphereGeometry(0.16, 7, 6), r % 2 === 0 ? rosePinkMat : ivoryRoseMat);
+      rose.position.set(fx + Math.cos(ra) * 0.42, 1.58 + (r % 3) * 0.14, -0.32 + Math.sin(ra) * 0.42);
+      posterZone.add(rose);
+    }
+  }
+
+  // Chic gold directional welcome easel beside the poster ("Bonnie & Josh · 10F 时尚婚礼殿堂")
+  const easelTex = createSignTexture('Bonnie & Josh', '10F 时尚婚礼殿堂 · 电梯直达 💒', '#2a1026', '#fff5f8', '#ff7eb6');
+  const easelMat = new THREE.MeshStandardMaterial({
+    map: easelTex,
+    emissiveMap: easelTex,
+    emissive: 0xffffff,
+    emissiveIntensity: 0.45,
+    roughness: 0.4
+  });
+  const easelStand = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.45, 8), goldFrameMat);
+  easelStand.position.set(-2.35, 0.72, 0.55);
+  const easelBoard = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.58, 0.08), easelMat);
+  easelBoard.position.set(-2.35, 1.45, 0.55);
+  easelBoard.rotation.x = -0.22;
+  easelBoard.rotation.y = 0.25;
+  posterZone.add(easelStand, easelBoard);
+  lobbyGroup.add(posterZone);
+
+  // Dedicated W Hotel Wedding Concierge Greeter (walks up to player, asks about Bonnie & Josh's wedding & guides to 10F elevator!)
+  const weddingConcierge = createRealisticHuman({
+    isFemale: true,
+    skinColor: 0xf5d2b8,
+    hairColor: 0x241816,
+    topColor: 0xff8fab,
+    bottomColor: 0xfff5f8,
+    accentColor: 0xe8c474,
+    outfit: 'uniform',
+    variant: 11
+  });
+  const wcHome = { x: 4.9, z: 7.4 };
+  const wcElevTarget = { x: 11.4, z: -12.6 }; // Right beside W Lobby Elevator entrance (world x=-135.6, z=-440.6)!
+  weddingConcierge.group.position.set(wcHome.x, 0.14, wcHome.z);
+  weddingConcierge.group.rotation.y = -0.5;
+  lobbyGroup.add(weddingConcierge.group);
+
+  let wcState = 'idle'; // 'idle' | 'greeting' | 'guiding' | 'at_elevator'
+  let wcPos = { x: wcHome.x, z: wcHome.z };
+  let wcYaw = -0.5;
+  let wcAudio = null;
+  let wcGreetCooldown = 0;
+
+  function playWeddingVoice(url) {
+    if (soundEngine && !soundEngine.enabled) return;
+    try {
+      if (wcAudio) {
+        wcAudio.pause();
+        wcAudio = null;
+      }
+      const a = new Audio(url);
+      a.volume = 0.85;
+      a.play().catch(() => {});
+      wcAudio = a;
+    } catch {
+      // ignore autoplay
+    }
+  }
+
+  function isWeddingPromptActive(playerPos) {
+    if (!playerPos || playerPos.y > GROUND_Y + 6.0) return false;
+    const lx = playerPos.x - lb.cx;
+    const lz = playerPos.z - lb.cz;
+    return wcState === 'greeting' && Math.hypot(lx - wcPos.x, lz - wcPos.z) < 9.5;
+  }
+
+  function acceptWeddingGuide(controller) {
+    if (wcState !== 'greeting' && wcState !== 'idle') return null;
+    wcState = 'guiding';
+    playWeddingVoice('/voices/w_wedding_1.mp3');
+    return {
+      message: '💒 婚礼专员：「太好了！请随我前往专属电梯厅，直达 10F Bonnie & Josh 时尚婚礼殿堂！」'
+    };
+  }
+
   // Interior Warm/Playful Point Lights for the 3-Story W Living Room
   const wLobbyLight1 = new THREE.PointLight(0xff88dd, 16, 36, 1.35);
   wLobbyLight1.position.set(0, 9.5, 0);
@@ -1019,8 +1154,15 @@ export function buildWHotel(scene) {
     windsockPivot.add(seg);
   }
 
-  // ── 5. INDOOR HIDDEN-IN-TOWER LUXURY ELEVATOR ALCOVES (Lobby 1F <-> 48F Rooms <-> 148m Roof Helipad!) ──
-  //    Zero exterior shaft rails or protrusions — W Shanghai's iconic curved exterior stays 100% pure!
+  // ── 5. INDOOR HIDDEN-IN-TOWER LUXURY ELEVATOR ALCOVES (Lobby 1F <-> 10F Wedding <-> 48F Rooms <-> 148m Roof!) ──
+  //    Each alcove features animated sliding champagne-gold & mirror doors that close before moving!
+  const elevDoorSets = [];
+  const elevDoorMat = new THREE.MeshStandardMaterial({
+    color: 0x3b2c44,
+    metalness: 0.78,
+    roughness: 0.22
+  });
+
   function buildIndoorElevatorAlcove(parent, lx, ly, lz, openDirZ, titleText) {
     const ag = new THREE.Group();
     ag.position.set(lx, ly, lz);
@@ -1047,9 +1189,25 @@ export function buildWHotel(scene) {
       strip.position.set(sx, h * 0.5, -openDirZ * (hd - 0.12));
       ag.add(strip);
     }
+
+    // Animated Dual Sliding Elevator Doors (slide closed during ride, glide open upon arrival!)
+    const doorZ = openDirZ * (hd - 0.05);
+    const doorL = new THREE.Mesh(new THREE.BoxGeometry(hw * 0.96, h - 0.16, 0.09), elevDoorMat);
+    const doorR = new THREE.Mesh(new THREE.BoxGeometry(hw * 0.96, h - 0.16, 0.09), elevDoorMat);
+    const trimL = new THREE.Mesh(new THREE.BoxGeometry(0.06, h - 0.2, 0.11), wGoldMat);
+    trimL.position.x = hw * 0.46;
+    doorL.add(trimL);
+    const trimR = new THREE.Mesh(new THREE.BoxGeometry(0.06, h - 0.2, 0.11), wGoldMat);
+    trimR.position.x = -hw * 0.46;
+    doorR.add(trimR);
+    doorL.position.set(-hw * 1.45, h * 0.5, doorZ); // Start open
+    doorR.position.set(hw * 1.45, h * 0.5, doorZ);
+    ag.add(doorL, doorR);
+    elevDoorSets.push({ doorL, doorR, hw });
+
     const headerSign = new THREE.Mesh(
       new THREE.PlaneGeometry(3.8, 0.9),
-      new THREE.MeshBasicMaterial({ map: createSignTexture(titleText, '步入选择 Lobby · 48F · Roof', '#140822', '#ffffff', '#ff44cc'), side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ map: createSignTexture(titleText, '步入选择 Lobby · 10F · 48F · Roof', '#140822', '#ffffff', '#ff44cc'), side: THREE.DoubleSide })
     );
     headerSign.position.set(0, h + 0.55, openDirZ * hd);
     if (openDirZ < 0) headerSign.rotation.y = Math.PI;
@@ -1060,8 +1218,8 @@ export function buildWHotel(scene) {
   // 1) 1F Lobby Indoor Elevator Alcove (recessed cleanly behind Lobby North portal at x=-135, z=-444.0, facing South +Z!)
   buildIndoorElevatorAlcove(group, W_ELEVATOR.portals[0].x - cx, GROUND_Y, W_ELEVATOR.portals[0].z - cz, 1, '🛗 W 室内观光电梯 · 1F');
 
-  // 2) 148m Roof Helipad Compact Low-Profile Elevator Vestibule tucked neatly on South rim (x=-135, z=-454.5, facing North -Z!)
-  buildIndoorElevatorAlcove(group, W_ELEVATOR.portals[2].x - cx, helipadY, W_ELEVATOR.portals[2].z - cz, -1, '🛗 ROOF · 148m');
+  // 2) 148m Roof Helipad Compact Low-Profile Elevator Vestibule tucked neatly on South rim (portals[3], facing North -Z!)
+  buildIndoorElevatorAlcove(group, W_ELEVATOR.portals[3].x - cx, helipadY, W_ELEVATOR.portals[3].z - cz, -1, '🛗 ROOF · 148m');
 
   // ── 6. 48F AUTHENTIC W SHANGHAI GUESTROOM FLOORPLATE (HIDDEN COMPLETELY INSIDE TOWER: 27m × 19m × 4.0m!) ──
   const r48 = W_HOTEL.rooms48; // { cx: -135, cz: -468, halfW: 13.5, halfD: 9.5, y: 128.0, height: 4.0 }
@@ -1075,8 +1233,8 @@ export function buildWHotel(scene) {
   const rH = r48.height; // 4.0m realistic luxury hotel ceiling!
   const w48Doors = [];
 
-  // 48F Indoor Elevator Alcove embedded cleanly inside South Foyer!
-  buildIndoorElevatorAlcove(floor48Group, 0, 0, W_ELEVATOR.portals[1].z - r48.cz, -1, '🛗 W 室内观光电梯 · 48F');
+  // 48F Indoor Elevator Alcove embedded cleanly inside South Foyer (portals[2])!
+  buildIndoorElevatorAlcove(floor48Group, 0, 0, W_ELEVATOR.portals[2].z - r48.cz, -1, '🛗 W 室内观光电梯 · 48F');
 
   const walnut48Mat = new THREE.MeshStandardMaterial({ color: 0x3b261d, roughness: 0.58, metalness: 0.1 });
   const corridorCarpetMat = new THREE.MeshStandardMaterial({ color: 0x2a1830, roughness: 0.94 });
@@ -1294,17 +1452,560 @@ export function buildWHotel(scene) {
     floor48Group.add(hl);
   }
 
-  // Register tower & podium colliders (split around 48F Sky Suites y in [126..135] so 48F is 100% walkable inside the tower!)
-  registerCollider(cx, cz, 18.5, 13.5, 125.5, GROUND_Y);
+  // ── 6. WALKABLE 10F FASHION WEDDING HALL ("BONNIE & JOSH · 2026.12.25") ─────────
+  const w10 = W_HOTEL.wedding10;
+  const floor10Group = new THREE.Group();
+  floor10Group.position.set(0, GROUND_Y + w10.y, 0);
+  floor10Group.visible = false;
+  group.add(floor10Group);
+
+  const w10FloorMat = new THREE.MeshStandardMaterial({ color: 0xf7efe8, roughness: 0.24, metalness: 0.14 });
+  const w10WallMat = new THREE.MeshStandardMaterial({ color: 0x26152b, roughness: 0.52, metalness: 0.12 });
+  const w10GlassMat = new THREE.MeshStandardMaterial({
+    color: 0xb6e3ff,
+    roughness: 0.08,
+    metalness: 0.25,
+    transparent: true,
+    opacity: 0.22,
+    side: THREE.DoubleSide
+  });
+  const w10AisleMat = new THREE.MeshStandardMaterial({
+    color: 0xffb3cc,
+    emissive: 0xff5e94,
+    emissiveIntensity: 0.28,
+    roughness: 0.12,
+    metalness: 0.45
+  });
+  const w10CeilMat = new THREE.MeshStandardMaterial({ color: 0x1d1126, roughness: 0.65 });
+  const fairyGlowMat = new THREE.MeshStandardMaterial({
+    color: 0xfff0c8,
+    emissive: 0xffd27a,
+    emissiveIntensity: 2.0
+  });
+  const pinkNeonMat = new THREE.MeshStandardMaterial({
+    color: 0xff66aa,
+    emissive: 0xff4fa3,
+    emissiveIntensity: 1.9
+  });
+
+  // Main marble ballroom floor & ceiling slab (27m x 19m x 6.2m)
+  const f10Floor = new THREE.Mesh(new THREE.BoxGeometry(w10.halfW * 2, 0.3, w10.halfD * 2), w10FloorMat);
+  f10Floor.position.y = -0.15;
+  const f10Ceil = new THREE.Mesh(new THREE.BoxGeometry(w10.halfW * 2, 0.3, w10.halfD * 2), w10CeilMat);
+  f10Ceil.position.y = w10.height + 0.15;
+  floor10Group.add(f10Floor, f10Ceil);
+
+  // Panoramic Bund & Lujiazui glass curtain walls on South (+Z) & East (+X) w/ architectural gold mullions & safety rail!
+  const f10GlassS = new THREE.Mesh(new THREE.PlaneGeometry(w10.halfW * 2, w10.height), w10GlassMat);
+  f10GlassS.position.set(0, w10.height * 0.5, w10.halfD);
+  const f10GlassE = new THREE.Mesh(new THREE.PlaneGeometry(w10.halfD * 2, w10.height), w10GlassMat);
+  f10GlassE.rotation.y = -Math.PI * 0.5;
+  f10GlassE.position.set(w10.halfW, w10.height * 0.5, 0);
+  const f10WallN = new THREE.Mesh(new THREE.BoxGeometry(w10.halfW * 2, w10.height, 0.3), w10WallMat);
+  f10WallN.position.set(0, w10.height * 0.5, -w10.halfD);
+  // West Wall split cleanly around the flush walk-in elevator doorway (lz in [6.4 .. 10.6], height 3.3m -> ZERO ballroom space taken!)
+  const f10WallWNorth = new THREE.Mesh(new THREE.BoxGeometry(0.3, w10.height, 19.4), w10WallMat);
+  f10WallWNorth.position.set(-w10.halfW, w10.height * 0.5, -3.3);
+  const f10WallWSouth = new THREE.Mesh(new THREE.BoxGeometry(0.3, w10.height, 2.4), w10WallMat);
+  f10WallWSouth.position.set(-w10.halfW, w10.height * 0.5, 11.8);
+  const f10WallWHeader = new THREE.Mesh(new THREE.BoxGeometry(0.3, w10.height - 3.3, 4.2), w10WallMat);
+  f10WallWHeader.position.set(-w10.halfW, 3.3 + (w10.height - 3.3) * 0.5, 8.5);
+  floor10Group.add(f10GlassS, f10GlassE, f10WallN, f10WallWNorth, f10WallWSouth, f10WallWHeader);
+
+  // Architectural Champagne-Gold Curtain Wall Mullions & Safety Glass Guardrails along South & East 3-Story Windows!
+  for (let mx = -w10.halfW; mx <= w10.halfW; mx += 3.0) {
+    const mS = new THREE.Mesh(new THREE.BoxGeometry(0.14, w10.height, 0.18), goldFrameMat);
+    mS.position.set(mx, w10.height * 0.5, w10.halfD - 0.08);
+    floor10Group.add(mS);
+  }
+  // Horizontal structural transoms at 1F/2F/3F gallery heights across the soaring 11.4m glass curtain wall!
+  for (const ty of [3.8, 7.6]) {
+    const trS = new THREE.Mesh(new THREE.BoxGeometry(w10.halfW * 2, 0.16, 0.18), goldFrameMat);
+    trS.position.set(0, ty, w10.halfD - 0.08);
+    const trE = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, w10.halfD * 2), goldFrameMat);
+    trE.position.set(w10.halfW - 0.08, ty, 0);
+    floor10Group.add(trS, trE);
+  }
+  for (let mz = -w10.halfD; mz <= w10.halfD; mz += 3.1) {
+    const mE = new THREE.Mesh(new THREE.BoxGeometry(0.18, w10.height, 0.14), goldFrameMat);
+    mE.position.set(w10.halfW - 0.08, w10.height * 0.5, mz);
+    floor10Group.add(mE);
+  }
+  const railS = new THREE.Mesh(new THREE.BoxGeometry(w10.halfW * 2 - 0.6, 0.08, 0.12), goldFrameMat);
+  railS.position.set(0, 1.12, w10.halfD - 0.24);
+  const railE = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, w10.halfD * 2 - 0.4), goldFrameMat);
+  railE.position.set(w10.halfW - 0.24, 1.12, 0);
+  floor10Group.add(railS, railE);
+
+  // Solid 10F Perimeter Window & Wall Safety Colliders (West wall split around flush walk-in elevator doorway lz in [6.4..10.6]!)
+  const w10MinY = GROUND_Y + w10.y - 1.0;
+  const w10ColH = w10.height + 1.5;
+  registerCollider(cx, cz + w10.halfD + 0.3, w10.halfW + 0.5, 0.45, w10ColH, w10MinY); // South panoramic glass wall
+  registerCollider(cx, cz - w10.halfD - 0.3, w10.halfW + 0.5, 0.45, w10ColH, w10MinY); // North stage wall
+  registerCollider(cx + w10.halfW + 0.3, cz, 0.45, w10.halfD + 0.5, w10ColH, w10MinY); // East panoramic glass wall
+  registerCollider(cx - w10.halfW - 0.3, cz - 3.3, 0.45, 9.7, w10ColH, w10MinY);       // West wall North of elevator
+  registerCollider(cx - w10.halfW - 0.3, cz + 11.8, 0.45, 1.2, w10ColH, w10MinY);      // West wall South of elevator
+  // Back & side safety colliders enclosing the recessed West-Wall elevator cab!
+  registerCollider(cx - w10.halfW - 4.5, cz + 8.5, 0.35, 2.4, 4.5, w10MinY);
+  registerCollider(cx - w10.halfW - 2.2, cz + 6.2, 2.3, 0.25, 4.5, w10MinY);
+  registerCollider(cx - w10.halfW - 2.2, cz + 10.8, 2.3, 0.25, 4.5, w10MinY);
+
+  // Recessed Walk-In Elevator Hidden Flush Inside Left (West) Wall (ZERO ballroom floor space occupied!)
+  const f10ElevWrap = new THREE.Group();
+  f10ElevWrap.position.set(-w10.halfW - W_ELEVATOR.halfD, 0, 8.5);
+  f10ElevWrap.rotation.y = Math.PI * 0.5; // Opens East (+X) flush with the West wall!
+  buildIndoorElevatorAlcove(f10ElevWrap, 0, 0, 0, 1, '🛗 10F 电梯厅');
+  floor10Group.add(f10ElevWrap);
+
+  // Sleek champagne-gold recessed doorway portal trim flush on the West Wall
+  for (const dz of [-2.12, 2.12]) {
+    const jamb = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.35, 0.14), goldFrameMat);
+    jamb.position.set(-w10.halfW + 0.12, 1.68, 8.5 + dz);
+    floor10Group.add(jamb);
+  }
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 4.38), goldFrameMat);
+  lintel.position.set(-w10.halfW + 0.12, 3.35, 8.5);
+  floor10Group.add(lintel);
+
+  // Grand Bridal Entrance Floral Arch at the South end of the Extended 19.4m Wedding Red Carpet (z = +11.0)!
+  const southArch = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.22, 10, 28, Math.PI), rosePinkMat);
+  southArch.position.set(0, 2.2, 11.0);
+  const southArchGold = new THREE.Mesh(new THREE.TorusGeometry(2.82, 0.06, 8, 28, Math.PI), goldFrameMat);
+  southArchGold.position.set(0, 2.2, 11.0);
+  for (const sx of [-2.6, 2.6]) {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 2.2, 10), ivoryRoseMat);
+    p.position.set(sx, 1.1, 11.0);
+    floor10Group.add(p);
+  }
+  // Lush romantic rose & hydrangea clusters draping the South Bridal Entrance Arch!
+  const blushFlowerMat = new THREE.MeshStandardMaterial({ color: 0xffb3cc, roughness: 0.65 });
+  const wisteriaMat = new THREE.MeshStandardMaterial({ color: 0xe8b4ff, roughness: 0.68 });
+  for (let a = 0; a <= 10; a++) {
+    const ang = (a / 10) * Math.PI;
+    const fx = Math.cos(ang) * 2.62;
+    const fy = 2.2 + Math.sin(ang) * 2.62;
+    const fl = new THREE.Mesh(
+      new THREE.SphereGeometry(0.32 + (a % 2) * 0.08, 8, 6),
+      a % 3 === 0 ? rosePinkMat : a % 3 === 1 ? ivoryRoseMat : blushFlowerMat
+    );
+    fl.position.set(fx, fy, 11.0 + ((a % 2) - 0.5) * 0.2);
+    floor10Group.add(fl);
+  }
+  floor10Group.add(southArch, southArchGold);
+
+  // --- ROMANTIC FLORAL INSTALLATIONS (8 FLOATING FLORAL CLOUDS, EXTENDED RUNWAY MEADOWS & STAGE GARLANDS!) ---
+  // 1) 8 Floating Overhead Hanging Floral Clouds w/ Trailing Wisteria & Rose Vines along the 26m 3-story aisle!
+  for (const fx of [-4.2, 4.2]) {
+    for (const fz of [-6.4, -1.6, 3.2, 8.0]) {
+      const cloud = new THREE.Group();
+      cloud.position.set(fx, 6.8 + ((Math.abs(fz) % 2) * 0.55), fz);
+      for (let k = 0; k < 7; k++) {
+        const ka = (k / 7) * Math.PI * 2;
+        const kr = k === 0 ? 0 : 0.72;
+        const puff = new THREE.Mesh(
+          new THREE.SphereGeometry(0.55 + (k % 2) * 0.16, 8, 6),
+          k % 3 === 0 ? blushFlowerMat : k % 3 === 1 ? ivoryRoseMat : rosePinkMat
+        );
+        puff.scale.set(1.25, 0.72, 1.15);
+        puff.position.set(Math.cos(ka) * kr, (k % 2) * 0.14, Math.sin(ka) * kr);
+        cloud.add(puff);
+      }
+      // Trailing cascading wisteria & rose blossom strands hanging down from each floral cloud!
+      for (let v = 0; v < 5; v++) {
+        const va = (v / 5) * Math.PI * 2;
+        const vineLen = 1.25 + (v % 3) * 0.45;
+        const vine = new THREE.Mesh(
+          new THREE.ConeGeometry(0.11, vineLen, 5),
+          v % 2 === 0 ? wisteriaMat : blushFlowerMat
+        );
+        vine.rotation.x = Math.PI;
+        vine.position.set(Math.cos(va) * 0.65, -vineLen * 0.5 - 0.1, Math.sin(va) * 0.65);
+        cloud.add(vine);
+      }
+      floor10Group.add(cloud);
+    }
+  }
+
+  // 2) Billowing Low Floral Runway Meadows lining both sides of the extended 19.4m mirrored wedding catwalk!
+  for (const sx of [-2.05, 2.05]) {
+    for (let mz = -7.6; mz <= 10.2; mz += 1.45) {
+      const bush = new THREE.Mesh(new THREE.SphereGeometry(0.38, 7, 6), leafMat);
+      bush.scale.set(1.1, 0.62, 1.35);
+      bush.position.set(sx, 0.22, mz);
+      const bloom = new THREE.Mesh(
+        new THREE.SphereGeometry(0.24, 7, 6),
+        Math.round(mz * 2) % 3 === 0 ? rosePinkMat : Math.round(mz * 2) % 3 === 1 ? blushFlowerMat : ivoryRoseMat
+      );
+      bloom.position.set(sx + (sx > 0 ? -0.1 : 0.1), 0.36, mz + 0.15);
+      floor10Group.add(bush, bloom);
+    }
+  }
+
+  // 3) Overflowing Romantic Rose Garlands wrapping the 4.6m Stage Arch & Stage Front Corners!
+  for (let a = 0; a <= 14; a++) {
+    const ang = (a / 14) * Math.PI;
+    const fx = Math.cos(ang) * 4.65;
+    const fy = 3.6 + Math.sin(ang) * 4.65;
+    const fl = new THREE.Mesh(
+      new THREE.SphereGeometry(0.42 + (a % 2) * 0.1, 8, 6),
+      a % 3 === 0 ? rosePinkMat : a % 3 === 1 ? blushFlowerMat : ivoryRoseMat
+    );
+    fl.position.set(fx, fy, -11.85);
+    floor10Group.add(fl);
+  }
+  for (const sx of [-4.6, 4.6]) {
+    for (let k = 0; k < 5; k++) {
+      const cluster = new THREE.Mesh(
+        new THREE.SphereGeometry(0.46 - k * 0.04, 8, 6),
+        k % 2 === 0 ? blushFlowerMat : rosePinkMat
+      );
+      cluster.position.set(sx + (sx > 0 ? 0.2 : -0.2) * k * 0.4, 0.45 + (k % 2) * 0.25, -8.8 - k * 0.32);
+      floor10Group.add(cluster);
+    }
+  }
+
+  // Extended 19.4m Mirrored Rose-Gold Fashion Catwalk Wedding Aisle (from South Bridal Arch z=+11.0 to Grand Stage z=-8.4!)
+  const aisle = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.08, 19.4), w10AisleMat);
+  aisle.position.set(0, 0.04, 1.3);
+  floor10Group.add(aisle);
+  for (let p = 0; p < 46; p++) {
+    const pt = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.015, 6), p % 2 === 0 ? rosePinkMat : ivoryRoseMat);
+    pt.position.set(((p * 0.93) % 3.0) - 1.5, 0.09, -8.0 + (p / 46) * 18.6);
+    floor10Group.add(pt);
+  }
+  // Champagne-marble front stage steps so guests can walk up onto the stage!
+  const stageStep = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.22, 0.65), w10FloorMat);
+  stageStep.position.set(0, 0.11, -8.45);
+  floor10Group.add(stageStep);
+
+  // 10 Illuminated Crystal & Pink-Rose Floral Pillars lining the Extended Catwalk + 4 Soaring 3-Tier Chandeliers!
+  for (const sx of [-2.4, 2.4]) {
+    for (const sz of [-6.4, -2.6, 1.2, 5.0, 8.8]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 2.3, 10), ivoryRoseMat);
+      col.position.set(sx, 1.15, sz);
+      const glow = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.04, 6, 14), fairyGlowMat);
+      glow.rotation.x = Math.PI * 0.5;
+      glow.position.set(sx, 2.3, sz);
+      const bouquet = new THREE.Mesh(new THREE.SphereGeometry(0.54, 10, 8), rosePinkMat);
+      bouquet.position.set(sx, 2.62, sz);
+      const accent = new THREE.Mesh(new THREE.SphereGeometry(0.36, 8, 6), ivoryRoseMat);
+      accent.position.set(sx + (sx > 0 ? -0.18 : 0.18), 2.82, sz);
+      floor10Group.add(col, glow, bouquet, accent);
+    }
+  }
+  // 4 Grand Cascading 3-Tier Crystal & Rose-Gold Chandeliers suspended across the 26m 3-story ceiling!
+  for (const cz10 of [-7.6, -2.2, 3.2, 8.6]) {
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3.6, 6), goldFrameMat);
+    stem.position.set(0, 9.6, cz10);
+    const ringTop = new THREE.Mesh(new THREE.TorusGeometry(2.8, 0.1, 8, 32), fairyGlowMat);
+    ringTop.rotation.x = Math.PI * 0.5;
+    ringTop.position.set(0, 9.6, cz10);
+    const ringMid = new THREE.Mesh(new THREE.TorusGeometry(2.0, 0.09, 8, 28), pinkNeonMat);
+    ringMid.rotation.x = Math.PI * 0.5;
+    ringMid.position.set(0, 8.45, cz10);
+    const ringBot = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.08, 8, 24), fairyGlowMat);
+    ringBot.rotation.x = Math.PI * 0.5;
+    ringBot.position.set(0, 7.4, cz10);
+    floor10Group.add(stem, ringTop, ringMid, ringBot);
+  }
+  // Soaring 3-Story Vertical Fairy-Light Curtain Strands along North & West Walls!
+  for (let fx = -11.5; fx <= 11.5; fx += 2.3) {
+    if (Math.abs(fx) < 3.6) continue;
+    const strand = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 9.8, 4), fairyGlowMat);
+    strand.position.set(fx, 5.6, -w10.halfD + 0.3);
+    floor10Group.add(strand);
+  }
+  for (let fz = -10.5; fz <= 5.5; fz += 2.4) {
+    const strandW = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 9.8, 4), fairyGlowMat);
+    strandW.position.set(-w10.halfW + 0.3, 5.6, fz);
+    floor10Group.add(strandW);
+  }
+
+  // Grand Fashion Wedding Stage (North wall z = -10.6) w/ Soaring Bonnie & Josh Poster, Neon Arch, Cake & 5-Tier Champagne Tower!
+  const stage = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.45, 3.8), w10FloorMat);
+  stage.position.set(0, 0.225, -10.6);
+  floor10Group.add(stage);
+  const stageTrim = new THREE.Mesh(new THREE.BoxGeometry(10.9, 0.1, 3.9), pinkNeonMat);
+  stageTrim.position.set(0, 0.44, -10.6);
+  floor10Group.add(stageTrim);
+
+  // Monumental 3-Story Scale Illuminated Bonnie & Josh Poster Backdrop & Floral Arch on Stage
+  const stagePoster = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 6.8), posterMat);
+  stagePoster.position.set(0, 4.4, -12.35);
+  floor10Group.add(stagePoster);
+  const stageArch = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.26, 10, 36, Math.PI), pinkNeonMat);
+  stageArch.position.set(0, 3.6, -12.05);
+  floor10Group.add(stageArch);
+
+  // Cute 3D Bride & Groom Piggy Couple (Bonnie in white veil & bouquet + Josh in black tuxedo!) on Stage!
+  const piggyPinkMat = new THREE.MeshStandardMaterial({ color: 0xff2e88, roughness: 0.42 });
+  const snoutMat = new THREE.MeshStandardMaterial({ color: 0xff8fab, roughness: 0.48 });
+  const tuxMat = new THREE.MeshStandardMaterial({ color: 0x16161d, roughness: 0.45 });
+  const veilMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, transparent: true, opacity: 0.82, side: THREE.DoubleSide });
+
+  function makeWeddingPiggy(isBride) {
+    const pg = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 14), piggyPinkMat);
+    body.scale.set(0.95, 1.25, 0.85);
+    body.position.y = 0.85;
+    pg.add(body);
+    // Snout & eyes
+    const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.14, 12), snoutMat);
+    snout.rotation.x = Math.PI * 0.5;
+    snout.scale.set(1.2, 1.0, 0.85);
+    snout.position.set(0, 0.96, 0.46);
+    pg.add(snout);
+    for (const ex of [-0.14, 0.14]) {
+      const eyeW = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), ivoryRoseMat);
+      eyeW.position.set(ex, 1.14, 0.4);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), tuxMat);
+      pupil.position.set(ex, 1.14, 0.48);
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.34, 6), piggyPinkMat);
+      ear.position.set(ex * 1.4, 1.54, 0.05);
+      ear.rotation.z = -ex * 1.2;
+      pg.add(eyeW, pupil, ear);
+    }
+    if (isBride) {
+      // Flowing white lace bridal veil + floral crown + rose bouquet
+      const veil = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.45, 12, 1, true), veilMat);
+      veil.position.set(0, 1.05, -0.32);
+      veil.rotation.x = 0.25;
+      const bouquet = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), ivoryRoseMat);
+      bouquet.position.set(0, 0.72, 0.48);
+      pg.add(veil, bouquet);
+    } else {
+      // Sharp black tuxedo jacket + bowtie
+      const tux = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 0.65, 14), tuxMat);
+      tux.position.set(0, 0.62, 0);
+      const bow = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.12), tuxMat);
+      bow.position.set(0, 0.88, 0.45);
+      pg.add(tux, bow);
+    }
+    return pg;
+  }
+  const bonniePig = makeWeddingPiggy(true);
+  bonniePig.position.set(-0.68, 0.45, -10.3);
+  bonniePig.rotation.y = 0.16;
+  const joshPig = makeWeddingPiggy(false);
+  joshPig.position.set(0.68, 0.45, -10.3);
+  joshPig.rotation.y = -0.16;
+  floor10Group.add(bonniePig, joshPig);
+
+  // 5 Glowing 3D Floating Pink Hearts bursting above Bonnie & Josh every 5 seconds when they kiss!
+  const kissHeartMat = new THREE.MeshStandardMaterial({
+    color: 0xff3b8d,
+    emissive: 0xff2a80,
+    emissiveIntensity: 2.2,
+    roughness: 0.2,
+    transparent: true,
+    opacity: 0.0
+  });
+  const kissHearts = [];
+  for (let hi = 0; hi < 5; hi++) {
+    const hg = new THREE.Group();
+    const lobeL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), kissHeartMat);
+    lobeL.position.set(-0.075, 0.06, 0);
+    const lobeR = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), kissHeartMat);
+    lobeR.position.set(0.075, 0.06, 0);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.22, 8), kissHeartMat);
+    tip.rotation.x = Math.PI;
+    tip.position.set(0, -0.06, 0);
+    hg.add(lobeL, lobeR, tip);
+    hg.visible = false;
+    floor10Group.add(hg);
+    kissHearts.push({ mesh: hg, offX: (hi - 2) * 0.26, delay: hi * 0.08 });
+  }
+
+  // 4-Tier Sculpted Wedding Cake & Intricate 5-Tier Crystal Champagne Coupe Pyramid Tower flanking the Stage!
+  const cakeGroup = new THREE.Group();
+  cakeGroup.position.set(-3.6, 0.45, -10.2);
+  const cakeTbl = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.85, 16), ivoryRoseMat);
+  cakeTbl.position.y = 0.42;
+  cakeGroup.add(cakeTbl);
+  for (let t = 0; t < 4; t++) {
+    const r = 0.56 - t * 0.11;
+    const tier = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.26, 16), t % 2 === 0 ? ivoryRoseMat : blushVelvetMat);
+    tier.position.y = 0.98 + t * 0.26;
+    cakeGroup.add(tier);
+  }
+  floor10Group.add(cakeGroup);
+
+  // Intricate 5-Tier Crystal Champagne Coupe Pyramid Tower (55 glowing crystal coupe glasses!)
+  const champGroup = new THREE.Group();
+  champGroup.position.set(3.6, 0.45, -10.2);
+  const champTbl = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.92, 0.88, 18), ivoryRoseMat);
+  champTbl.position.y = 0.44;
+  const champTray = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.82, 0.05, 18), goldFrameMat);
+  champTray.position.y = 0.9;
+  const champTrayGlow = new THREE.Mesh(new THREE.TorusGeometry(0.83, 0.03, 6, 24), fairyGlowMat);
+  champTrayGlow.rotation.x = Math.PI * 0.5;
+  champTrayGlow.position.y = 0.92;
+  champGroup.add(champTbl, champTray, champTrayGlow);
+
+  const coupeCrystalMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.08,
+    metalness: 0.25,
+    transparent: true,
+    opacity: 0.65
+  });
+  const champagneLiquidMat = new THREE.MeshStandardMaterial({
+    color: 0xffe28a,
+    emissive: 0xffc83d,
+    emissiveIntensity: 1.45,
+    roughness: 0.15
+  });
+  const cupBowlGeo = new THREE.CylinderGeometry(0.082, 0.03, 0.08, 8);
+  const cupLiqGeo = new THREE.CylinderGeometry(0.072, 0.025, 0.055, 8);
+  const cupStemGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.1, 6);
+  const cupFootGeo = new THREE.CylinderGeometry(0.045, 0.05, 0.014, 8);
+
+  const tiers = [5, 4, 3, 2, 1];
+  const glassStepXZ = 0.185;
+  const glassStepY = 0.205;
+  tiers.forEach((n, ti) => {
+    const baseY = 0.93 + ti * glassStepY;
+    const offset = ((n - 1) * glassStepXZ) * 0.5;
+    for (let gx = 0; gx < n; gx++) {
+      for (let gz = 0; gz < n; gz++) {
+        const px = gx * glassStepXZ - offset;
+        const pz = gz * glassStepXZ - offset;
+        const foot = new THREE.Mesh(cupFootGeo, coupeCrystalMat);
+        foot.position.set(px, baseY + 0.008, pz);
+        const stem = new THREE.Mesh(cupStemGeo, coupeCrystalMat);
+        stem.position.set(px, baseY + 0.06, pz);
+        const bowl = new THREE.Mesh(cupBowlGeo, coupeCrystalMat);
+        bowl.position.set(px, baseY + 0.15, pz);
+        const liq = new THREE.Mesh(cupLiqGeo, champagneLiquidMat);
+        liq.position.set(px, baseY + 0.152, pz);
+        champGroup.add(foot, stem, bowl, liq);
+      }
+    }
+  });
+  // Sparkling golden champagne crown aura hovering above the apex coupe!
+  const champSparkle = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), fairyGlowMat);
+  champSparkle.position.set(0, 0.93 + 5 * glassStepY + 0.14, 0);
+  champGroup.add(champSparkle);
+  floor10Group.add(champGroup);
+
+  // 12 Compact Upscale Round Banquet Tables (6 West + 6 East in spacious 2x3 grids across the 26m ballroom!) — 100% FULL!
+  const banquetSpots = [
+    // West Wing (6 tables — outer col x=-10.2, inner col x=-5.6, keeping West-Wall elevator doorway @ z=+8.5 completely clear!)
+    [-10.2, -5.4], [-10.2, 0.2], [-10.2, 5.4],
+    [-5.6, -5.4], [-5.6, 0.2], [-5.6, 5.8],
+    // East Wing (6 tables — inner col x=+5.6, outer col x=+10.2)
+    [5.6, -5.4], [5.6, 0.2], [5.6, 5.8],
+    [10.2, -5.4], [10.2, 0.2], [10.2, 5.8]
+  ];
+  const guestTopPalette = [0xff7eb6, 0x1e293b, 0xf4e8d8, 0xc084fc, 0x20c9b8, 0xe8c474, 0xff5e7e, 0x334155];
+  const guestSkins = [0xf4cfb4, 0xe8bc98, 0xdca57c, 0xf7d8be];
+
+  banquetSpots.forEach(([bx, bz], bi) => {
+    // Compact elegant 2.1m diameter round banquet table (radius 1.05m) w/ floral centerpiece
+    const tbl = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.1, 0.8, 16), ivoryRoseMat);
+    tbl.position.set(bx, 0.4, bz);
+    const centerFlower = new THREE.Mesh(new THREE.SphereGeometry(0.32, 9, 7), bi % 2 === 0 ? rosePinkMat : blushVelvetMat);
+    centerFlower.position.set(bx, 0.98, bz);
+    floor10Group.add(tbl, centerFlower);
+
+    // 4 Golden Chiavari Chairs + 4 Seated Wedding Guests filling EVERY single seat at this table!
+    for (let c = 0; c < 4; c++) {
+      const ca = (c / 4) * Math.PI * 2 + Math.PI * 0.25;
+      const cosA = Math.cos(ca);
+      const sinA = Math.sin(ca);
+      const cxC = bx + cosA * 1.42;
+      const czC = bz + sinA * 1.42;
+
+      const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.06, 8), blushVelvetMat);
+      seat.position.set(cxC, 0.46, czC);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.54, 0.05), goldFrameMat);
+      back.position.set(bx + cosA * 1.62, 0.72, bz + sinA * 1.62);
+      back.rotation.y = -ca + Math.PI * 0.5;
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.14, 0.025, 8), goldFrameMat);
+      plate.position.set(bx + cosA * 0.76, 0.82, bz + sinA * 0.76);
+      floor10Group.add(seat, back, plate);
+
+      // Seated dressed-up guest facing inward toward table & celebrating!
+      const isFem = (bi + c) % 2 === 0;
+      const guest = createRealisticHuman({
+        isFemale: isFem,
+        outfit: 'casual',
+        topColor: guestTopPalette[(bi * 3 + c) % guestTopPalette.length],
+        bottomColor: (bi + c) % 3 === 0 ? 0x18181f : 0x262432,
+        skinColor: guestSkins[(bi + c) % guestSkins.length],
+        pose: 'seated',
+        scale: isFem ? 0.94 : 1.0,
+        shadow: false
+      });
+      guest.group.position.set(cxC, 0.48, czC);
+      guest.group.rotation.y = Math.atan2(-cosA, -sinA); // Seated facing table center!
+      floor10Group.add(guest.group);
+    }
+  });
+
+  // 10F Wedding Hall AI Voice System (Bonnie & Josh stage thank-you speeches + 6 lively wedding guest chatter clips!)
+  const coupleVoiceUrls = ['/voices/w_bonnie_thanks.mp3', '/voices/w_josh_thanks.mp3'];
+  const guestVoiceUrls = Array.from({ length: 6 }, (_, i) => `/voices/w_guest_${i}.mp3`);
+  let coupleSpeechIdx = 0;
+  let coupleVoiceCooldown = 0;
+  let guestVoiceTimer = 4.5;
+  let lastGuestVoiceIdx = -1;
+  let active10FAudio = null;
+
+  function play10FVoice(url, vol = 0.84) {
+    if (soundEngine && !soundEngine.enabled) return false;
+    if (active10FAudio && !active10FAudio.paused && !active10FAudio.ended) return false;
+    try {
+      const a = new Audio(url);
+      a.volume = vol;
+      a.play().catch(() => {});
+      active10FAudio = a;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // Register tower & podium colliders (split cleanly around BOTH 3-story 10F Wedding Hall y in [30.5..44.5] AND 48F Sky Suites y in [126..135]!)
+  registerCollider(cx, cz, 18.5, 13.5, 30.0, GROUND_Y);
+  registerCollider(cx, cz, 18.5, 13.5, 81.0, GROUND_Y + 44.5);
   registerCollider(cx, cz, 18.5, 13.5, 11.5, GROUND_Y + 135.0);
   registerCollider(cx + 18, cz + 4, 18, 14, 17.5, GROUND_Y);
 
   scene.add(group);
 
+  // Realistic W Hotel Elevator Ride State Machine (Door Close -> Multi-Second Ride w/ Live Floor Counter -> Door Open!)
+  const W_FLOOR_NUMS = [1, 10, 48, 52];
+  let wElevDoorOpen = 1.0; // 1 = open, 0 = closed
+  let wRideState = null;   // { fromIdx, toIdx, phase: 'closing'|'moving'|'opening', t, moveDur, lastFloorNotif, onArrive, onProgress }
+
+  function rideToFloor(floorIdx, onArrive, onProgress) {
+    const target = Math.max(0, Math.min(3, floorIdx));
+    if (wRideState || target === W_ELEVATOR.currentFloor) return false;
+    const fromIdx = W_ELEVATOR.currentFloor;
+    const floorSpan = Math.abs(W_FLOOR_NUMS[target] - W_FLOOR_NUMS[fromIdx]);
+    const moveDur = Math.max(2.0, Math.min(3.8, 1.5 + floorSpan * 0.045));
+    W_ELEVATOR.targetFloor = target;
+    wRideState = {
+      fromIdx,
+      toIdx: target,
+      phase: 'closing',
+      t: 0,
+      moveDur,
+      lastFloorNotif: -1,
+      onArrive,
+      onProgress
+    };
+    return true;
+  }
+
   return {
     group,
+    isWeddingPromptActive,
+    acceptWeddingGuide,
+    rideToFloor,
     goToFloor(floorIdx) {
-      const clamped = Math.max(0, Math.min(2, floorIdx));
+      const clamped = Math.max(0, Math.min(3, floorIdx));
       W_ELEVATOR.targetFloor = clamped;
       W_ELEVATOR.currentFloor = clamped;
       return W_ELEVATOR.portals[clamped];
@@ -1313,17 +2014,219 @@ export function buildWHotel(scene) {
       return {
         currentFloor: W_ELEVATOR.currentFloor,
         targetFloor: W_ELEVATOR.targetFloor,
-        moving: false
+        moving: Boolean(wRideState)
       };
     },
     update(dt, elapsed, nightFactor, playerPos = null) {
-      // Show 48F interior ONLY when player is up inside the 48F floorplate (keeps exterior tower 100% clean & fast!)
+      // Show 10F Wedding Hall & 48F Sky Suites ONLY when player is on those floors (keeps exterior & mobile fast!)
+      const in10Range =
+        Boolean(playerPos) &&
+        playerPos.y > GROUND_Y + 20 &&
+        playerPos.y < GROUND_Y + 46 &&
+        Math.hypot(playerPos.x - cx, playerPos.z - cz) < 35;
+      floor10Group.visible = in10Range;
+      if (in10Range) {
+        // Sweet Wedding Kiss Animation every 5.0 seconds (Bonnie & Josh lean in to kiss + glowing pink hearts burst!)
+        const kissCycle = elapsed % 5.0;
+        const kissPhase = kissCycle >= 3.5 ? (kissCycle - 3.5) / 1.5 : 0; // 1.5s kiss window every 5s!
+        const kissT = kissPhase > 0 ? Math.sin(kissPhase * Math.PI) : 0;
+
+        bonniePig.position.set(-0.68 + kissT * 0.26, 0.45 + Math.abs(Math.sin(elapsed * 2.4)) * 0.05, -10.3);
+        joshPig.position.set(0.68 - kissT * 0.26, 0.45 + Math.abs(Math.sin(elapsed * 2.4 + 0.6)) * 0.05, -10.3);
+        bonniePig.rotation.y = 0.16 + kissT * 0.95;
+        joshPig.rotation.y = -0.16 - kissT * 0.95;
+        bonniePig.rotation.z = -kissT * 0.16;
+        joshPig.rotation.z = kissT * 0.16;
+        champSparkle.rotation.y = elapsed * 2.2;
+
+        // Floating pink hearts bursting upward during each sweet kiss!
+        kissHeartMat.opacity = kissT * 0.95;
+        for (let hi = 0; hi < kissHearts.length; hi++) {
+          const kh = kissHearts[hi];
+          const ht = Math.max(0, kissPhase - kh.delay);
+          kh.mesh.visible = kissT > 0.05 && ht > 0;
+          if (kh.mesh.visible) {
+            kh.mesh.position.set(
+              kh.offX + Math.sin(elapsed * 4 + hi) * 0.08,
+              2.15 + ht * 1.65,
+              -10.15
+            );
+            const sc = 0.65 + Math.sin(Math.min(1, ht * 1.4) * Math.PI) * 0.55;
+            kh.mesh.scale.setScalar(sc);
+          }
+        }
+
+        // Proximity AI Voices inside 10F Wedding Hall:
+        //   1) Walk near Bonnie & Josh on stage -> hear their heartfelt alternating thank-you speeches!
+        //   2) Stroll among the 12 banquet tables -> hear cheering wedding guests!
+        if (coupleVoiceCooldown > 0) coupleVoiceCooldown -= dt;
+        const pLx10 = playerPos.x - w10.cx;
+        const pLz10 = playerPos.z - w10.cz;
+        const distToCouple = Math.hypot(pLx10, pLz10 + 10.3);
+
+        if (distToCouple < 5.6 && coupleVoiceCooldown <= 0) {
+          const played = play10FVoice(coupleVoiceUrls[coupleSpeechIdx % coupleVoiceUrls.length], 0.9);
+          if (played) {
+            coupleSpeechIdx++;
+            coupleVoiceCooldown = 14.0;
+            guestVoiceTimer = 8.0;
+          }
+        } else {
+          guestVoiceTimer -= dt;
+          if (guestVoiceTimer <= 0) {
+            let gIdx = Math.floor(Math.random() * guestVoiceUrls.length);
+            if (gIdx === lastGuestVoiceIdx) gIdx = (gIdx + 1) % guestVoiceUrls.length;
+            const played = play10FVoice(guestVoiceUrls[gIdx], 0.72);
+            if (played) lastGuestVoiceIdx = gIdx;
+            guestVoiceTimer = 8.0 + Math.random() * 5.0;
+          }
+        }
+      }
+
       const in48Range =
         Boolean(playerPos) &&
         playerPos.y > GROUND_Y + 115 &&
         playerPos.y < GROUND_Y + 140 &&
         Math.hypot(playerPos.x - cx, playerPos.z - cz) < 35;
       floor48Group.visible = in48Range;
+
+      // Animate W Hotel Elevator Sliding Doors & Realistic Multi-Second Floor-to-Floor Ride!
+      if (wRideState) {
+        wRideState.t += dt;
+        if (wRideState.phase === 'closing') {
+          const p = Math.min(1, wRideState.t / 0.72);
+          wElevDoorOpen = 1.0 - p;
+          if (p >= 1) {
+            wRideState.phase = 'moving';
+            wRideState.t = 0;
+          }
+        } else if (wRideState.phase === 'moving') {
+          wElevDoorOpen = 0.0;
+          const p = Math.min(1, wRideState.t / wRideState.moveDur);
+          const smooth = p * p * (3 - 2 * p);
+          const fStart = W_FLOOR_NUMS[wRideState.fromIdx];
+          const fEnd = W_FLOOR_NUMS[wRideState.toIdx];
+          const curF = Math.round(fStart + (fEnd - fStart) * smooth);
+          const goingUp = fEnd > fStart;
+          if (curF !== wRideState.lastFloorNotif && (Math.abs(curF - wRideState.lastFloorNotif) >= 2 || p >= 0.95)) {
+            wRideState.lastFloorNotif = curF;
+            wRideState.onProgress?.(curF, fEnd, goingUp);
+          }
+          if (p >= 1) {
+            W_ELEVATOR.currentFloor = wRideState.toIdx;
+            const dest = W_ELEVATOR.portals[wRideState.toIdx];
+            wRideState.onArrive?.(dest);
+            wRideState.phase = 'opening';
+            wRideState.t = 0;
+          }
+        } else if (wRideState.phase === 'opening') {
+          const p = Math.min(1, wRideState.t / 0.75);
+          wElevDoorOpen = p;
+          if (p >= 1) {
+            wElevDoorOpen = 1.0;
+            wRideState = null;
+          }
+        }
+      } else {
+        // Auto-open elevator doors when player approaches/stands inside, & auto-CLOSE smoothly after player exits!
+        let nearAnyPortal = false;
+        if (playerPos) {
+          for (let pi = 0; pi < W_ELEVATOR.portals.length; pi++) {
+            const p = W_ELEVATOR.portals[pi];
+            if (
+              Math.abs(playerPos.y - (GROUND_Y + p.y)) < 4.5 &&
+              Math.hypot(playerPos.x - p.x, playerPos.z - p.z) < 3.6
+            ) {
+              nearAnyPortal = true;
+              break;
+            }
+          }
+        }
+        const targetOpen = nearAnyPortal ? 1.0 : 0.0;
+        wElevDoorOpen = THREE.MathUtils.lerp(wElevDoorOpen, targetOpen, Math.min(1, dt * 3.8));
+      }
+
+      for (let i = 0; i < elevDoorSets.length; i++) {
+        const ds = elevDoorSets[i];
+        const closedX = ds.hw * 0.49;
+        const openX = ds.hw * 1.45;
+        const curX = closedX + wElevDoorOpen * (openX - closedX);
+        ds.doorL.position.x = -curX;
+        ds.doorR.position.x = curX;
+      }
+
+      // Dedicated Lobby Wedding Concierge AI (approaches player near poster, greets with voice, & guides to 10F elevator!)
+      if (wcGreetCooldown > 0) wcGreetCooldown -= dt;
+      const inLobbyFloor =
+        Boolean(playerPos) &&
+        playerPos.y < GROUND_Y + 6.5 &&
+        Math.abs(playerPos.x - lb.cx) < lb.halfW + 3 &&
+        Math.abs(playerPos.z - lb.cz) < lb.halfD + 3;
+
+      if (inLobbyFloor) {
+        const pLx = playerPos.x - lb.cx;
+        const pLz = playerPos.z - lb.cz;
+        const distPoster = Math.hypot(pLx - 7.4, pLz - 6.2);
+
+        if (wcState === 'idle' && distPoster < 8.5 && wcGreetCooldown <= 0) {
+          wcState = 'greeting';
+          playWeddingVoice('/voices/w_wedding_0.mp3');
+        }
+
+        if (wcState === 'greeting') {
+          const dx = pLx - wcPos.x;
+          const dz = pLz - wcPos.z;
+          const d = Math.hypot(dx, dz);
+          wcYaw = Math.atan2(dx, dz);
+          if (d > 2.4) {
+            const spd = 1.65;
+            wcPos.x += (dx / d) * spd * dt;
+            wcPos.z += (dz / d) * spd * dt;
+            const stride = elapsed * 6.0;
+            weddingConcierge.leftLeg.rotation.x = Math.sin(stride) * 0.42;
+            weddingConcierge.rightLeg.rotation.x = -Math.sin(stride) * 0.42;
+          } else {
+            weddingConcierge.leftLeg.rotation.x = 0;
+            weddingConcierge.rightLeg.rotation.x = 0;
+            weddingConcierge.rightArm.rotation.x = -0.55 + Math.sin(elapsed * 2.5) * 0.15;
+          }
+          if (distPoster > 15.0) {
+            wcState = 'idle';
+            wcGreetCooldown = 8.0;
+          }
+        } else if (wcState === 'guiding') {
+          const dx = wcElevTarget.x - wcPos.x;
+          const dz = wcElevTarget.z - wcPos.z;
+          const d = Math.hypot(dx, dz);
+          if (d > 0.6) {
+            const spd = 2.15;
+            wcPos.x += (dx / d) * spd * dt;
+            wcPos.z += (dz / d) * spd * dt;
+            wcYaw = Math.atan2(dx, dz);
+            const stride = elapsed * 7.2;
+            weddingConcierge.leftLeg.rotation.x = Math.sin(stride) * 0.48;
+            weddingConcierge.rightLeg.rotation.x = -Math.sin(stride) * 0.48;
+            weddingConcierge.rightArm.rotation.x = -0.3;
+          } else {
+            wcState = 'at_elevator';
+          }
+        } else if (wcState === 'at_elevator') {
+          // Turn warmly toward player & gesture toward the W Elevator entrance!
+          wcYaw = Math.atan2(pLx - wcPos.x, pLz - wcPos.z);
+          weddingConcierge.leftLeg.rotation.x = 0;
+          weddingConcierge.rightLeg.rotation.x = 0;
+          weddingConcierge.rightArm.rotation.x = -0.75 + Math.sin(elapsed * 3.0) * 0.18;
+        }
+      } else if (wcState !== 'idle') {
+        // Reset concierge gracefully back beside the Bonnie & Josh poster once player goes up to 10F or leaves lobby
+        wcState = 'idle';
+        wcPos.x = wcHome.x;
+        wcPos.z = wcHome.z;
+        wcYaw = -0.5;
+        wcGreetCooldown = 5.0;
+      }
+      weddingConcierge.group.position.set(wcPos.x, 0.14, wcPos.z);
+      weddingConcierge.group.rotation.y = wcYaw;
 
       // Animate 48F Hotel Room Hinged Doors (swing smoothly inward when player approaches!)
       if (in48Range) {

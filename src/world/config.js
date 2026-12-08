@@ -398,6 +398,14 @@ export const W_HOTEL = {
     halfD: 14, // 28m deep (z in [-442, -414])
     height: 14.4 // Soaring 3-story triple-height W Living Room!
   },
+  wedding10: {
+    cx: -135,
+    cz: -468, // Centered COMPLETELY INSIDE the W Hotel elliptical tower footprint!
+    halfW: 13.5, // 27m wide luxury ballroom
+    halfD: 13.0, // 26m deep grand ceremonial ballroom (+37% longer wedding catwalk!)
+    y: 32.0,     // 10F Fashion Wedding Hall elevation
+    height: 11.4 // Soaring 3-story triple-height grand ballroom ceiling!
+  },
   rooms48: {
     cx: -135,
     cz: -468, // Centered COMPLETELY INSIDE the W Hotel elliptical tower footprint (zero exterior protrusion!)
@@ -408,13 +416,14 @@ export const W_HOTEL = {
   }
 };
 
-// Indoor W Hotel Express Elevator Portals (hidden cleanly inside the building on Lobby 1F, 48F Rooms & Roof Helipad!)
+// Indoor W Hotel Express Elevator Portals (Lobby 1F, 10F Fashion Wedding Hall, 48F Rooms & Roof Helipad!)
 export const W_ELEVATOR = {
-  // 3 indoor landing portals: 0 = 1F Lobby, 1 = 48F Rooms Foyer, 2 = 148m Roof Helipad Vestibule
+  // 4 indoor landing portals: 0 = 1F Lobby, 1 = 10F Recessed West-Wall Elevator (zero ballroom space used!), 2 = 48F Rooms Foyer, 3 = 148m Roof Helipad
   portals: [
     { floor: 0, x: -135, y: 0, z: -444.0, exitZ: -440.5, yaw: 0 },
-    { floor: 1, x: -135, y: 128.0, z: -460.2, exitZ: -463.5, yaw: Math.PI },
-    { floor: 2, x: -135, y: 148.0, z: -454.5, exitZ: -458.5, yaw: Math.PI }
+    { floor: 1, x: -150.2, y: 32.0, z: -459.5, exitZ: -459.5, yaw: Math.PI * 0.5 },
+    { floor: 2, x: -135, y: 128.0, z: -460.2, exitZ: -463.5, yaw: Math.PI },
+    { floor: 3, x: -135, y: 148.0, z: -454.5, exitZ: -458.5, yaw: Math.PI }
   ],
   halfW: 2.1,
   halfD: 2.1,
@@ -424,7 +433,8 @@ export const W_ELEVATOR = {
 
 export function getWLevelY(floorIdx) {
   if (floorIdx <= 0) return 0;
-  if (floorIdx === 1) return W_HOTEL.rooms48.y;
+  if (floorIdx === 1) return W_HOTEL.wedding10.y;
+  if (floorIdx === 2) return W_HOTEL.rooms48.y;
   return W_HOTEL.towerH;
 }
 
@@ -436,6 +446,18 @@ export function isInsideWElevator(x, z, margin = 0, y = null) {
     }
   }
   return false;
+}
+
+export function isInsideWHotel10F(x, y, z, margin = 0) {
+  const w10 = W_HOTEL.wedding10;
+  if (y < GROUND_Y + w10.y - 2.5 || y > GROUND_Y + w10.y + w10.height + 2.0) return false;
+  // Main 27m x 19m ballroom OR the walk-in recessed West-Wall elevator alcove!
+  const inMain = Math.abs(x - w10.cx) <= w10.halfW + margin && Math.abs(z - w10.cz) <= w10.halfD + margin;
+  const inWestElev =
+    x >= w10.cx - w10.halfW - 4.6 - margin &&
+    x <= w10.cx - w10.halfW + 0.5 &&
+    Math.abs(z - (w10.cz + 8.5)) <= 2.4 + margin;
+  return inMain || inWestElev;
 }
 
 export function isInsideWHotel48F(x, y, z, margin = 0) {
@@ -458,8 +480,11 @@ export function isInsideWHotelLobby(x, z, margin = 0) {
 
 export function getWHotelZone(x, y, z) {
   if (isInsideWElevator(x, z, 0.25, y)) {
-    const fl = y > GROUND_Y + 138 ? 'Roof' : y > GROUND_Y + 60 ? '48F' : 'Lobby';
+    const fl = y > GROUND_Y + 138 ? 'Roof' : y > GROUND_Y + 60 ? '48F' : y > GROUND_Y + 20 ? '10F' : 'Lobby';
     return { id: 'w_elevator', label: `上海W酒店 · 室内观光直达电梯 (${fl})` };
+  }
+  if (isInsideWHotel10F(x, y, z, 0.8)) {
+    return { id: 'w_10_wedding', label: '上海外滩W酒店 · 10F Bonnie & Josh 时尚婚礼殿堂 💒' };
   }
   if (isInsideWHotel48F(x, y, z, 0.8)) {
     const lx = x - W_HOTEL.rooms48.cx;
@@ -646,6 +671,7 @@ export function isInsideWalkableBuilding(x, y, z, margin = 0) {
   }
   if (
     (isInsideWHotelLobby(x, z, margin) && y >= GROUND_Y - 1.0 && y <= GROUND_Y + W_HOTEL.lobby.height + 1.0) ||
+    isInsideWHotel10F(x, y, z, margin) ||
     isInsideWHotel48F(x, y, z, margin) ||
     (isInsideWElevator(x, z, margin) && y >= GROUND_Y - 1.0 && y <= W_HOTEL.helipadY - 2.0)
   ) {
@@ -864,6 +890,11 @@ export function getSupportHeight(x, z, currentY = GROUND_Y) {
   // Shanghai Tower 118F Top of Shanghai 360° Observatory (546m!)
   if (isInsideShanghaiTower118F(x, currentY, z, 0.4)) {
     return { y: GROUND_Y + SHANGHAI_TOWER.obs118.y, surface: 'indoor' };
+  }
+
+  // W Shanghai 10F Bonnie & Josh Fashion Wedding Hall (32m high walkable floor inside tower!)
+  if (isInsideWHotel10F(x, currentY, z, 0.4)) {
+    return { y: GROUND_Y + W_HOTEL.wedding10.y, surface: 'indoor' };
   }
 
   // W Shanghai 48F Panoramic Sky Suites (128m high walkable floor inside tower!)
