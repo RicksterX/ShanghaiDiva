@@ -1791,6 +1791,70 @@ export function buildWHotel(scene, soundEngine = null) {
   joshPig.rotation.y = -0.16;
   floor10Group.add(bonniePig, joshPig);
 
+  // Adorable Baby Piggy Flower Child (小小猪花童) slowly strolling back & forth along the 19.4m catwalk tossing rose petals!
+  const babyPiggy = new THREE.Group();
+  const bpBody = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), piggyPinkMat);
+  bpBody.scale.set(0.96, 1.18, 0.88);
+  bpBody.position.y = 0.52;
+  const bpSnout = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.08, 10), snoutMat);
+  bpSnout.rotation.x = Math.PI * 0.5;
+  bpSnout.scale.set(1.2, 1.0, 0.85);
+  bpSnout.position.set(0, 0.58, 0.28);
+  babyPiggy.add(bpBody, bpSnout);
+  for (const ex of [-0.085, 0.085]) {
+    const ew = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), ivoryRoseMat);
+    ew.position.set(ex, 0.68, 0.24);
+    const ep = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 5), tuxMat);
+    ep.position.set(ex, 0.68, 0.29);
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.2, 6), piggyPinkMat);
+    ear.position.set(ex * 1.45, 0.92, 0.02);
+    ear.rotation.z = -ex * 1.5;
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.2, 6), piggyPinkMat);
+    leg.position.set(ex * 1.2, 0.1, 0);
+    babyPiggy.add(ew, ep, ear, leg);
+  }
+  // Cute white tulle tutu skirt + mini floral crown + wicker flower basket!
+  const tutu = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.24, 14), ivoryRoseMat);
+  tutu.position.set(0, 0.34, 0);
+  const crownRing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.035, 6, 14), rosePinkMat);
+  crownRing.rotation.x = Math.PI * 0.5;
+  crownRing.position.set(0, 0.88, 0);
+  const basket = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.14, 0.1, 0.14, 10),
+    new THREE.MeshStandardMaterial({ color: 0xc28e54, roughness: 0.85 })
+  );
+  basket.position.set(0.24, 0.44, 0.22);
+  const basketFlowers = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), rosePinkMat);
+  basketFlowers.scale.set(1.0, 0.55, 1.0);
+  basketFlowers.position.set(0.24, 0.51, 0.22);
+  babyPiggy.add(tutu, crownRing, basket, basketFlowers);
+  babyPiggy.position.set(0, 0.08, 9.2);
+  floor10Group.add(babyPiggy);
+
+  // 30 Animated Fluttering Rose Petals tossed joyfully from the Baby Piggy's basket onto the red carpet!
+  const tossedPetals = [];
+  const petalGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.012, 6);
+  for (let pi = 0; pi < 30; pi++) {
+    const pm = new THREE.Mesh(petalGeo, pi % 2 === 0 ? rosePinkMat : ivoryRoseMat);
+    pm.visible = false;
+    floor10Group.add(pm);
+    tossedPetals.push({
+      mesh: pm,
+      x: 0,
+      y: -1,
+      z: 9.2,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      life: 0,
+      maxLife: 2.2
+    });
+  }
+  let babyPigZ = 9.2;
+  let babyPigDir = -1; // Walks North (-Z) toward stage, then turns back South (+Z)!
+  let petalSpawnTimer = 0;
+  let petalCursor = 0;
+
   // 5 Glowing 3D Floating Pink Hearts bursting above Bonnie & Josh every 5 seconds when they kiss!
   const kissHeartMat = new THREE.MeshStandardMaterial({
     color: 0xff3b8d,
@@ -1888,14 +1952,14 @@ export function buildWHotel(scene, soundEngine = null) {
   champGroup.add(champSparkle);
   floor10Group.add(champGroup);
 
-  // 12 Compact Upscale Round Banquet Tables (6 West + 6 East in spacious 2x3 grids across the 26m ballroom!) — 100% FULL!
+  // 16 Compact Upscale Round Banquet Tables (8 West + 8 East in spacious 2x4 grids across the 26m ballroom!) — ALL 16 Tables 100% FULL (64 Seated Guests)!
   const banquetSpots = [
-    // West Wing (6 tables — outer col x=-10.2, inner col x=-5.6, keeping West-Wall elevator doorway @ z=+8.5 completely clear!)
-    [-10.2, -5.4], [-10.2, 0.2], [-10.2, 5.4],
-    [-5.6, -5.4], [-5.6, 0.2], [-5.6, 5.8],
-    // East Wing (6 tables — inner col x=+5.6, outer col x=+10.2)
-    [5.6, -5.4], [5.6, 0.2], [5.6, 5.8],
-    [10.2, -5.4], [10.2, 0.2], [10.2, 5.8]
+    // West Wing (8 tables — outer col x=-10.2, inner col x=-5.6, keeping West-Wall elevator doorway @ z=+8.5 completely clear!)
+    [-10.2, -6.2], [-10.2, -2.0], [-10.2, 2.2], [-10.2, 6.2],
+    [-5.6, -6.2], [-5.6, -2.0], [-5.6, 2.2], [-5.6, 6.4],
+    // East Wing (8 tables — inner col x=+5.6, outer col x=+10.2)
+    [5.6, -6.2], [5.6, -2.0], [5.6, 2.2], [5.6, 6.4],
+    [10.2, -6.2], [10.2, -2.0], [10.2, 2.2], [10.2, 6.4]
   ];
   const guestTopPalette = [0xff7eb6, 0x1e293b, 0xf4e8d8, 0xc084fc, 0x20c9b8, 0xe8c474, 0xff5e7e, 0x334155];
   const guestSkins = [0xf4cfb4, 0xe8bc98, 0xdca57c, 0xf7d8be];
@@ -2038,6 +2102,61 @@ export function buildWHotel(scene, soundEngine = null) {
         bonniePig.rotation.z = -kissT * 0.16;
         joshPig.rotation.z = kissT * 0.16;
         champSparkle.rotation.y = elapsed * 2.2;
+
+        // Baby Piggy Flower Child slowly waddling back & forth along the 19.4m red carpet tossing rose petals!
+        babyPigZ += babyPigDir * 0.95 * dt;
+        if (babyPigZ < -6.8) {
+          babyPigZ = -6.8;
+          babyPigDir = 1;
+        } else if (babyPigZ > 9.4) {
+          babyPigZ = 9.4;
+          babyPigDir = -1;
+        }
+        babyPiggy.position.set(
+          Math.sin(elapsed * 1.4) * 0.35,
+          0.08 + Math.abs(Math.sin(elapsed * 5.2)) * 0.06,
+          babyPigZ
+        );
+        babyPiggy.rotation.y = babyPigDir > 0 ? 0 : Math.PI;
+        babyPiggy.rotation.z = Math.sin(elapsed * 5.2) * 0.09; // Cute little waddle sway!
+
+        // Spawn fluttering tossed rose petals from the flower basket every 0.18s
+        petalSpawnTimer -= dt;
+        if (petalSpawnTimer <= 0) {
+          petalSpawnTimer = 0.18;
+          const pt = tossedPetals[petalCursor % tossedPetals.length];
+          petalCursor++;
+          const sideSign = petalCursor % 2 === 0 ? 1 : -1;
+          pt.x = babyPiggy.position.x + sideSign * 0.28;
+          pt.y = 0.62;
+          pt.z = babyPigZ + (Math.random() - 0.5) * 0.25;
+          pt.vx = sideSign * (0.45 + Math.random() * 0.55);
+          pt.vy = 0.95 + Math.random() * 0.45;
+          pt.vz = (Math.random() - 0.5) * 0.45;
+          pt.life = 0.01;
+          pt.maxLife = 2.4;
+          pt.mesh.visible = true;
+        }
+        for (let pi = 0; pi < tossedPetals.length; pi++) {
+          const pt = tossedPetals[pi];
+          if (pt.life <= 0) continue;
+          pt.life += dt;
+          if (pt.life >= pt.maxLife) {
+            pt.life = 0;
+            pt.mesh.visible = false;
+            continue;
+          }
+          pt.vy -= 1.35 * dt;
+          pt.x += pt.vx * dt;
+          pt.y = Math.max(0.095, pt.y + pt.vy * dt);
+          pt.z += pt.vz * dt;
+          if (pt.y <= 0.1) {
+            pt.vx *= 0.82;
+            pt.vz *= 0.82;
+          }
+          pt.mesh.position.set(pt.x, pt.y, pt.z);
+          pt.mesh.rotation.set(pt.life * 3.2, pt.life * 2.4, pt.life * 1.9);
+        }
 
         // Floating pink hearts bursting upward during each sweet kiss!
         kissHeartMat.opacity = kissT * 0.95;

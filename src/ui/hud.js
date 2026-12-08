@@ -24,7 +24,8 @@ export function setupHUD({
   wHotel,
   shanghaiTower,
   sightseeingBus,
-  lujiazuiBeach
+  lujiazuiBeach,
+  xlbCoaster
 }) {
   const welcomeOverlay = document.getElementById('welcome-overlay');
   const startBtn = document.getElementById('start-btn');
@@ -551,6 +552,11 @@ export function setupHUD({
     if (e.code === 'KeyU' && controller.active) togglePhotoMode();
     if (!controller.active || !lujiazuiBeach || e.target.tagName === 'INPUT') return;
     if (e.code === 'KeyE' && controller.mode === 'walk') {
+      if (xlbCoaster && (xlbCoaster.isRiding?.() || xlbCoaster.isNearBoarding?.(controller.position))) {
+        const resC = xlbCoaster.toggleRide(controller.position, controller);
+        if (resC) showToast(resC.message);
+        return;
+      }
       if (wHotel && wHotel.isWeddingPromptActive?.(controller.position)) {
         const resW = wHotel.acceptWeddingGuide(controller);
         if (resW) showToast(resW.message);
@@ -574,7 +580,8 @@ export function setupHUD({
     legend_cruise: { cat: 'limited', icon: '🚢', name: '海洋传奇号', tag: '北外滩邮轮港' },
     lujiazui_beach: { cat: 'landmark', icon: '🏖️', name: '陆家嘴天体沙滩', tag: '迈阿密风·Beach Club' },
     mobius_bridge: { cat: 'landmark', icon: '🌌', name: '莫比乌斯星环大桥', tag: '浦东↔浦西·星环拱桥' },
-    starlight_park: { cat: 'landmark', icon: '🎡', name: '星光摩天轮街区', tag: '85m摩天轮·涂鸦·喷泉' },
+    starlight_park: { cat: 'landmark', icon: '🎡', name: '星光摩天轮街区', tag: '102m摩天轮·涂鸦·喷泉' },
+    xlb_coaster: { cat: 'landmark', icon: '🥟', name: '小笼包102m过山车', tag: '竹蒸笼·垂直过山车' },
     qushui: { cat: 'indoor', icon: '🛁', name: '曲水兰亭', tag: '4F 汤泉·自助·电梯' },
     shanghai_tower_lobby: { cat: 'indoor', icon: '🏙️', name: '上海中心大堂', tag: '118F 上海之巅 546m' },
     hongqiao_t2: { cat: 'indoor', icon: '🛫', name: '虹桥T2航站楼', tag: '2F 出发 · 1F 到达' },
@@ -974,6 +981,13 @@ export function setupHUD({
         }
       }
 
+      if (xlbCoaster && vehicleHintEl && controller.active && controller.mode === 'walk') {
+        if (xlbCoaster.isRiding?.()) {
+          vehicleHintEl.textContent = '🎢 正在乘坐 102m 爆汁小笼包极速过山车！按 E 随时下车';
+        } else if (xlbCoaster.isNearBoarding?.(controller.position)) {
+          vehicleHintEl.textContent = '🥟 抵达竹蒸笼发车站 · 按 E 登上 102m 爆汁小笼包极速过山车！';
+        }
+      }
       if (wHotel && vehicleHintEl && controller.active && controller.mode === 'walk') {
         if (wHotel.isWeddingPromptActive?.(controller.position)) {
           vehicleHintEl.textContent = '💒 婚礼专员询问：是否来参加 Bonnie & Josh 的婚礼盛宴？按 E 确认并随她前往 10F 婚礼殿堂！';

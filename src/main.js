@@ -19,6 +19,7 @@ import { buildCoachellaFestival } from './world/coachella.js';
 import { buildLujiazuiBeach } from './world/lujiazuiBeach.js';
 import { buildMobiusBridge } from './world/mobiusBridge.js';
 import { buildStarlightDistrict } from './world/starlightDistrict.js';
+import { buildXiaolongbaoCoaster } from './world/xiaolongbaoCoaster.js';
 import { buildSightseeingBusSystem } from './world/sightseeingBus.js';
 import { buildCityBuildings } from './world/cityBuildings.js';
 import { buildCityGreenery } from './world/cityGreenery.js';
@@ -127,6 +128,7 @@ const giantDiva = buildGiantDiva(scene);
 const lujiazuiBeach = buildLujiazuiBeach(scene, soundEngine);
 const mobiusBridge = buildMobiusBridge(scene);
 const starlightDistrict = buildStarlightDistrict(scene);
+const xlbCoaster = buildXiaolongbaoCoaster(scene, soundEngine);
 const qushuiLanting = buildQuShuiLanTing(scene, soundEngine);
 const hongqiaoAirport = buildHongqiaoAirport(scene, soundEngine);
 const clubAudio = new ClubAudioEngine(soundEngine);
@@ -138,7 +140,7 @@ const landmarkLoungeAudio = new LandmarkLoungeAudioEngine(soundEngine);
 const divaSong = new DivaSongEngine();
 const pedestrians = buildPedestrians(scene, soundEngine);
 const controller = new VehicleController(scene, camera, renderer.domElement, soundEngine);
-const hud = setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaSong, pedestrians, qushuiLanting, clubGemini, wHotel, shanghaiTower, sightseeingBus, lujiazuiBeach });
+const hud = setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaSong, pedestrians, qushuiLanting, clubGemini, wHotel, shanghaiTower, sightseeingBus, lujiazuiBeach, xlbCoaster });
 
 // =========================================================================
 // 5B. MOBILE ANTI-CRASH GPU & VRAM OPTIMIZER (iOS Safari / Android WebGL!)
@@ -208,6 +210,7 @@ if (isMobile) {
     { grp: coachella.group, x: 300, z: 328, r: 340 },
     { grp: lujiazuiBeach.group, x: 162, z: -328, r: 360 },
     { grp: starlightDistrict.group, x: 306, z: -336, r: 420 },
+    { grp: xlbCoaster.group, x: 214, z: -274, r: 420 },
     { grp: legendCruise.group, x: -82, z: 275, r: 360 }
   );
 }
@@ -338,6 +341,7 @@ function animate() {
   lujiazuiBeach.update(dt, elapsed, nightFactor, controller.position, controller);
   mobiusBridge.update(elapsed, nightFactor);
   starlightDistrict.update(dt, elapsed, nightFactor);
+  xlbCoaster.update(dt, elapsed, nightFactor, controller.position, controller, camera);
   landmarkLoungeAudio.update(dt, stZone, wZone, giantDiva.isActive(), beachZone);
 
   // Update Coachella Shanghai Waterfront Music & Arts Festival (Southern Lujiazui Polo Grounds + Live Festival Music!)

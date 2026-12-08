@@ -172,8 +172,11 @@ export function getStarlightDistrictZone(x, y, z) {
   ) {
     return null;
   }
+  if (Math.hypot(x - 214, z + 274) < 34) {
+    return { id: 'starlight_coaster', label: '迈阿密潮流街区 · 102m 爆汁小笼包极速过山车 🥟' };
+  }
   if (Math.hypot(x - 312, z + 392) < 38) {
-    return { id: 'starlight_wheel', label: '陆家嘴北滨江 · 85m 滨江星光摩天轮 🎡' };
+    return { id: 'starlight_wheel', label: '陆家嘴北滨江 · 102m 滨江星光摩天轮 🎡' };
   }
   if (Math.hypot(x - 296, z + 324) < 22) {
     return { id: 'starlight_fountain', label: '迈阿密潮流街区 · 露天音乐喷泉广场 ⛲' };
@@ -1262,7 +1265,18 @@ export const LANDMARKS = [
     y: GROUND_Y + 0.14,
     yaw: Math.PI * 0.35,
     preferredVehicle: 'walk',
-    district: '陆家嘴北滨江 · 85m 星光摩天轮 & 潮流艺术街区 🎡'
+    district: '陆家嘴北滨江 · 102m 星光摩天轮 & 潮流艺术街区 🎡'
+  },
+  {
+    id: 'xlb_coaster',
+    name: '小笼包102m过山车',
+    en: 'Xiaolongbao Coaster',
+    x: 211,
+    z: -247,
+    y: GROUND_Y + 0.16,
+    yaw: Math.PI,
+    preferredVehicle: 'walk',
+    district: '陆家嘴北滨江 · 102m 爆汁小笼包极速过山车 🥟'
   }
 ];
 

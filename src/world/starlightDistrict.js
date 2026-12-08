@@ -406,19 +406,19 @@ export function buildStarlightDistrict(scene) {
   });
 
   // =========================================================================
-  // 2. 85m DYNAMIC ROTATING NEON WATERFRONT FERRIS WHEEL (STARLIGHT EYE!)
+  // 2. 102m DYNAMIC ROTATING NEON WATERFRONT FERRIS WHEEL (STARLIGHT EYE!)
   // =========================================================================
   const wheelX = 312;
   const wheelZ = -392;
-  const hubY = 46.0;
-  const wheelR = 39.0; // 46 + 39 = 85m total iconic height!
+  const hubY = 55.2;
+  const wheelR = 46.8; // +20% larger radius (39m -> 46.8m), total iconic height = 102m!
 
   const wheelBaseGroup = new THREE.Group();
   wheelBaseGroup.position.set(wheelX, GROUND_Y + 0.14, wheelZ);
-  wheelBaseGroup.rotation.y = -0.32; // Angled gracefully toward Lujiazui Beach & Bund skyline!
+  wheelBaseGroup.rotation.y = -0.32 + Math.PI * 0.5; // Rotated 90° so the giant neon wheel faces straight out over the Huangpu River & Beach!
 
   // Raised circular boarding plaza & glowing neon perimeter ring
-  const boardingPad = new THREE.Mesh(new THREE.CylinderGeometry(24.0, 25.5, 1.1, 32), whiteMat);
+  const boardingPad = new THREE.Mesh(new THREE.CylinderGeometry(27.0, 28.5, 1.1, 32), whiteMat);
   boardingPad.position.y = 0.55;
   wheelBaseGroup.add(boardingPad);
 
@@ -441,16 +441,16 @@ export function buildStarlightDistrict(scene) {
     roughness: 0.2
   });
 
-  const padNeon = new THREE.Mesh(new THREE.TorusGeometry(24.3, 0.24, 8, 48), wheelNeonA);
+  const padNeon = new THREE.Mesh(new THREE.TorusGeometry(27.3, 0.26, 8, 48), wheelNeonA);
   padNeon.rotation.x = Math.PI * 0.5;
   padNeon.position.y = 1.05;
   wheelBaseGroup.add(padNeon);
 
   // Ticket & Boarding Pavilion at the base of the wheel
   const ticketBox = new THREE.Mesh(new THREE.BoxGeometry(14.0, 4.2, 6.2), whiteMat);
-  ticketBox.position.set(0, 3.1, 13.5);
+  ticketBox.position.set(0, 3.1, 14.5);
   wheelBaseGroup.add(ticketBox);
-  const wheelSignTex = makeShopSignTex('STARLIGHT EYE · 85m', '陆家嘴滨江星光摩天轮 · PANORAMIC WHEEL', '#12182b', '#22f5e6');
+  const wheelSignTex = makeShopSignTex('STARLIGHT EYE · 102m', '陆家嘴滨江星光摩天轮 · PANORAMIC WHEEL', '#12182b', '#22f5e6');
   const wheelSignMat = new THREE.MeshStandardMaterial({
     map: wheelSignTex,
     emissiveMap: wheelSignTex,
@@ -459,16 +459,16 @@ export function buildStarlightDistrict(scene) {
     roughness: 0.5
   });
   const wheelSign = new THREE.Mesh(new THREE.BoxGeometry(12.6, 2.2, 0.35), wheelSignMat);
-  wheelSign.position.set(0, 6.2, 16.6);
+  wheelSign.position.set(0, 6.2, 17.6);
   wheelBaseGroup.add(wheelSign);
 
-  // Monumental Twin White A-Frame Support Legs reaching up to hubY = 46m!
-  const legLen = Math.hypot(16.5, hubY);
-  for (const sideZ of [-5.2, 5.2]) {
+  // Monumental Twin White A-Frame Support Legs reaching up to hubY = 55.2m!
+  const legLen = Math.hypot(19.8, hubY);
+  for (const sideZ of [-5.6, 5.6]) {
     for (const sX of [-1, 1]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.55, legLen, 10), steelMat);
-      leg.position.set(sX * 8.2, hubY * 0.5, sideZ);
-      leg.rotation.z = sX * Math.atan2(16.5, hubY);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.75, legLen, 10), steelMat);
+      leg.position.set(sX * 9.9, hubY * 0.5, sideZ);
+      leg.rotation.z = sX * Math.atan2(19.8, hubY);
       wheelBaseGroup.add(leg);
     }
   }
