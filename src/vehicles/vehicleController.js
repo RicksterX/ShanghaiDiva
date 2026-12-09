@@ -8,6 +8,7 @@ import {
   W_HOTEL,
   SHANGHAI_TOWER,
   QUSHUI,
+  SPECTRA_TOWER,
   getQuShuiLevelY,
   isInsideClubGemini,
   isInsideDaimaru,
@@ -512,6 +513,38 @@ export class VehicleController {
         this.speed *= 0.45;
       }
     }
+
+    // Exact butter-smooth circular-annulus collision for Coachella Walk-In Spectra Rainbow Spiral Tower!
+    {
+      const sDx = this.position.x - SPECTRA_TOWER.cx;
+      const sDz = this.position.z - SPECTRA_TOWER.cz;
+      const sR = Math.hypot(sDx, sDz);
+      const topDeckY = GROUND_Y + 0.25 + SPECTRA_TOWER.turns * SPECTRA_TOWER.risePerTurn;
+      const inDoorAngle = Math.abs(Math.atan2(sDz, sDx)) < 0.36; // Wide open East doorway (+X)
+      const atGroundDoor = inDoorAngle && this.position.y < GROUND_Y + 3.4;
+
+      if (this.position.y < topDeckY + 2.5) {
+        if (sR < SPECTRA_TOWER.outerR + 0.15) {
+          // Inside Spectra: slide smoothly around the circular inner rainbow core while on the spiral ramp
+          if (this.position.y < topDeckY - 1.25 && sR < SPECTRA_TOWER.coreR + 0.42 && sR > 0.001) {
+            const pushR = SPECTRA_TOWER.coreR + 0.42;
+            this.position.x = SPECTRA_TOWER.cx + (sDx / sR) * pushR;
+            this.position.z = SPECTRA_TOWER.cz + (sDz / sR) * pushR;
+          }
+          // Slide smoothly along the curved outer rainbow glass wall (except at open East doorway!)
+          if (!atGroundDoor && sR > SPECTRA_TOWER.outerR - 0.52) {
+            const clampR = SPECTRA_TOWER.outerR - 0.52;
+            this.position.x = SPECTRA_TOWER.cx + (sDx / sR) * clampR;
+            this.position.z = SPECTRA_TOWER.cz + (sDz / sR) * clampR;
+          }
+        } else if (sR < SPECTRA_TOWER.outerR + radius + 0.32 && !atGroundDoor) {
+          // Outside Spectra: slide cleanly around outer glass except through East doorway
+          const outR = SPECTRA_TOWER.outerR + radius + 0.32;
+          this.position.x = SPECTRA_TOWER.cx + (sDx / sR) * outR;
+          this.position.z = SPECTRA_TOWER.cz + (sDz / sR) * outR;
+        }
+      }
+    }
   }
 
   update(dt, time, nightFactor) {
@@ -882,8 +915,13 @@ export class VehicleController {
       this.camera.updateProjectionMatrix();
     }
 
-    if (this.cameraMode === 'first') {
-      // Hide own avatar in 1st-person for clean unobstructed windshield/POV view
+    const inSpectraTower =
+      this.mode === 'walk' &&
+      Math.hypot(this.position.x - SPECTRA_TOWER.cx, this.position.z - SPECTRA_TOWER.cz) < SPECTRA_TOWER.outerR + 0.15 &&
+      this.position.y < GROUND_Y + 0.25 + SPECTRA_TOWER.turns * SPECTRA_TOWER.risePerTurn + 2.5;
+
+    if (this.cameraMode === 'first' || inSpectraTower) {
+      // Hide own avatar in 1st-person (and automatically inside Spectra Rainbow Spiral Tower!)
       currentModel.group.visible = false;
       const eyeY = this.position.y + currentModel.eyeHeight;
       const forwardOffset = this.mode === 'car' ? 0.6 : this.mode === 'heli' ? 1.8 : 0.25;

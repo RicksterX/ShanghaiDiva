@@ -280,6 +280,63 @@ export const LUJIAZUI_PIER = {
   deckY: 1.35
 };
 
+// Grand Elevated Bund Waterfront Viewing Terrace (外滩高架观景亲水平台!)
+export const BUND_PROMENADE = {
+  zMin: -252,
+  zMax: 376,
+  rampLen: 10,
+  westOffset: 18.2,
+  eastOverhang: 1.0,
+  elevation: 2.15,
+  deckY: GROUND_Y + 2.15,
+  stairZs: [-210, -135, -60, 40, 165, 245, 320],
+  balconyZs: [-180, -90, 0, 195, 305]
+};
+
+export function getBundPromenadeHeight(x, z) {
+  const { zMin, zMax, rampLen, westOffset, eastOverhang, elevation, deckY, stairZs, balconyZs } = BUND_PROMENADE;
+  if (z < zMin - rampLen || z > zMax + rampLen) return null;
+  const { west } = getRiverBanks(z);
+
+  // Descending granite stairway connecting elevated Bund terrace -> Bund Cruise Pier
+  if (Math.abs(z - BUND_PIER.z) <= 5.2 && x >= west + eastOverhang - 0.5 && x <= west + eastOverhang + 4.8) {
+    const u = Math.max(0, Math.min(1, (x - (west + eastOverhang)) / 4.4));
+    return deckY + u * (BUND_PIER.deckY - deckY);
+  }
+
+  // Cantilevered semicircular viewing belvederes over Huangpu River
+  for (let i = 0; i < balconyZs.length; i++) {
+    const bz = balconyZs[i];
+    if (Math.abs(z - bz) <= 4.7 && x >= west - 0.5) {
+      if (Math.hypot(x - (west + 0.55), z - bz) <= 4.6) return deckY;
+    }
+  }
+
+  // Grand ceremonial granite staircases climbing from Zhongshan East 1st Rd sidewalk
+  if (z >= zMin && z <= zMax && x >= west - westOffset - 3.8 && x < west - westOffset) {
+    for (let i = 0; i < stairZs.length; i++) {
+      if (Math.abs(z - stairZs[i]) <= 6.2) {
+        const u = Math.max(0, Math.min(1, (x - (west - westOffset - 3.6)) / 3.6));
+        return GROUND_Y + u * elevation;
+      }
+    }
+  }
+
+  // Main elevated granite terrace & north/south entry ramps
+  if (x >= west - westOffset && x <= west + eastOverhang) {
+    if (z < zMin) {
+      const u = (z - (zMin - rampLen)) / rampLen;
+      return GROUND_Y + u * elevation;
+    }
+    if (z > zMax) {
+      const u = (zMax + rampLen - z) / rampLen;
+      return GROUND_Y + u * elevation;
+    }
+    return deckY;
+  }
+  return null;
+}
+
 // Nanpu Bridge Puxi Iconic Double-Loop Spiral Approach (南浦大桥浦西盘旋引桥 — DRIVABLE!)
 export const NANPU_SPIRAL = {
   cx: -325,
@@ -586,13 +643,64 @@ export function getShanghaiTowerZone(x, y, z) {
   return null;
 }
 
-// Coachella Shanghai Waterfront Music & Arts Festival (浦东陆家嘴南部沿江户外音乐节 — 210m x 164m Empire Polo Club Layout!)
+// Coachella Shanghai Waterfront Music & Arts Festival (浦东陆家嘴南部沿江户外音乐节 — 172m x 164m Empire Polo Club Layout!)
 export const COACHELLA = {
-  cx: 300,
+  cx: 320,
   cz: 328,
-  halfW: 105, // x in [195, 405] (right along Pudong Huangpu River bank!)
-  halfD: 82   // z in [246, 410] (South of Lujiazui core, North of Nanpu Bridge!)
+  halfW: 86, // x in [234, 406] (cleanly between Pudong Binjiang Ave & x=420 avenue!)
+  halfD: 82  // z in [246, 410] (South of Lujiazui core, North of Nanpu Bridge!)
 };
+
+// Spectra Walk-In 7-Story Rainbow Spiral Observation Tower (NEWSUBSTANCE, 2018+)
+export const SPECTRA_TOWER = {
+  cx: COACHELLA.cx - 4,
+  cz: COACHELLA.cz - 2,
+  outerR: 7.2,
+  coreR: 3.55,
+  height: 20.4,
+  turns: 6,
+  risePerTurn: 3.2 // 6 turns × 3.2m = 19.2m climb to 360° Rooftop Observation Deck!
+};
+
+export function getSpectraHeight(x, z, currentY = GROUND_Y) {
+  const { cx, cz, outerR, coreR, turns, risePerTurn } = SPECTRA_TOWER;
+  const dx = x - cx;
+  const dz = z - cz;
+  const r = Math.hypot(dx, dz);
+  if (r > outerR + 0.35) return null;
+
+  const topDeckY = GROUND_Y + 0.25 + turns * risePerTurn; // ~21.05m world Y
+
+  // Rooftop 360° panoramic observation deck (covers full circular roof once player reaches top!)
+  if (currentY >= topDeckY - 1.65 && r <= outerR) {
+    return topDeckY;
+  }
+
+  // Interior spiral walkway annulus (coreR .. outerR)
+  if (r >= coreR - 0.25 && r <= outerR + 0.2) {
+    let ang = Math.atan2(dz, dx); // [-PI, PI], 0 = East entrance doorway (+X)
+    if (ang < 0) ang += Math.PI * 2; // [0, 2*PI)
+    const frac = ang / (Math.PI * 2);
+
+    // Find the spiral turn k whose deck elevation is closest to currentY!
+    let bestY = null;
+    let bestDiff = Infinity;
+    for (let k = 0; k <= turns; k++) {
+      const turnVal = k + frac;
+      if (turnVal > turns + 0.08) continue;
+      const y = GROUND_Y + 0.25 + Math.min(turns, turnVal) * risePerTurn;
+      const diff = Math.abs(y - currentY);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestY = y;
+      }
+    }
+    if (bestY !== null && bestDiff < 2.2) {
+      return bestY;
+    }
+  }
+  return null;
+}
 
 export function isInsideCoachella(x, z, margin = 0) {
   return (
@@ -602,13 +710,22 @@ export function isInsideCoachella(x, z, margin = 0) {
 }
 
 export function getCoachellaZone(x, y, z) {
-  if (!isInsideCoachella(x, z, 8) || y > GROUND_Y + 45) return null;
+  if (!isInsideCoachella(x, z, 8) || y > GROUND_Y + 48) return null;
   const lx = x - COACHELLA.cx;
   const lz = z - COACHELLA.cz;
-  if (lx < -15 && lz < -5) return { id: 'main', label: '科切拉音乐节 · COACHELLA STAGE 主舞台 🎤' };
-  if (lx > 18 && lz < -18) return { id: 'main', label: '科切拉音乐节 · OUTDOOR THEATRE 户外剧场' };
-  if (lx > 28 && lz >= -18 && lz < 42) return { id: 'sahara', label: '科切拉音乐节 · SAHARA 电音巨蛋 ⚡' };
-  if (lx < -32 && lz >= 14) return { id: 'chill', label: '科切拉音乐节 · LE GRANDE 标志摩天轮 🎡' };
+  if (lx < -10 && lz < -8) return { id: 'main', label: '科切拉音乐节 · COACHELLA STAGE 主舞台 (Pop Anthem 124 BPM) 🎤' };
+  if (lx >= -10 && lz < -18) return { id: 'outdoor', label: '科切拉音乐节 · OUTDOOR THEATRE 户外剧场 (Indie Funk 116 BPM) 🎸' };
+  if (lx > 22 && lz >= -18 && lz < 42) return { id: 'sahara', label: '科切拉音乐节 · SAHARA 电音巨蛋 (Rave EDM 134 BPM) ⚡' };
+  if (lx >= -18 && lx <= 24 && lz >= 36) return { id: 'yuma', label: '科切拉音乐节 · YUMA 地下电音帐篷 🦈 (Deep House 126 BPM)' };
+  if (Math.hypot(x - SPECTRA_TOWER.cx, z - SPECTRA_TOWER.cz) <= SPECTRA_TOWER.outerR + 1.0 && y > GROUND_Y + 1.5) {
+    return {
+      id: 'chill',
+      label: y >= GROUND_Y + 18.0
+        ? '科切拉音乐节 · SPECTRA 彩虹塔顶层 360° 观景台 🌈'
+        : '科切拉音乐节 · SPECTRA 彩虹螺旋通道 🌈'
+    };
+  }
+  if (lx < -30 && lz >= 14) return { id: 'chill', label: '科切拉音乐节 · LE GRANDE 标志摩天轮 🎡' };
   return { id: 'chill', label: '科切拉音乐节 · SPECTRA 彩虹塔草坪 🌴' };
 }
 
@@ -951,6 +1068,14 @@ export function getSupportHeight(x, z, currentY = GROUND_Y) {
     if (x >= west - 2 && x <= west + 13) return { y: GROUND_Y + 0.38, surface: 'pier' };
   }
 
+  // Spectra Walk-In Rainbow Spiral Observation Tower (walkable 6-turn spiral ramp + 360° rooftop deck!)
+  const spectraY = getSpectraHeight(x, z, currentY);
+  if (spectraY !== null) return { y: spectraY, surface: 'indoor' };
+
+  // Grand Elevated Bund Waterfront Viewing Terrace & Ceremonial Staircases (walkable!)
+  const bundPromY = getBundPromenadeHeight(x, z);
+  if (bundPromY !== null) return { y: bundPromY, surface: 'promenade' };
+
   // Bund Pier & Lujiazui Pier floating tourist wharves (walkable!)
   if (Math.abs(z - BUND_PIER.z) <= BUND_PIER.halfLength) {
     const west = getRiverBanks(z).west;
@@ -1216,8 +1341,8 @@ export const LANDMARKS = [
     id: 'coachella',
     name: '科切拉音乐节 (浦东滨江)',
     en: 'Coachella Shanghai',
-    x: 368,
-    z: 374,
+    x: 378,
+    z: 376,
     y: GROUND_Y + 0.14,
     yaw: Math.PI * 0.72,
     preferredVehicle: 'walk',
@@ -1284,7 +1409,7 @@ export const NAMED_POIS = [
   { name: '滨江星光摩天轮 & 迈阿密潮流艺术街区', x: 306, z: -336 },
   { name: '莫比乌斯星环大桥 (浦东↔浦西)', x: 130, z: -515 },
   { name: '陆家嘴北滨江 · 公共天体沙滩 & Beach Club', x: 158, z: -328 },
-  { name: '科切拉音乐节 (浦东滨江)', x: 300, z: 328 },
+  { name: '科切拉音乐节 (浦东滨江)', x: 320, z: 328 },
   { name: '曲水兰亭 (南外滩4F汤泉)', x: -222, z: 374 },
   { name: '上海外滩W酒店 (北外滩)', x: -135, z: -468 },
   { name: '新世界大丸百货 (南京东路)', x: -405, z: -104 },

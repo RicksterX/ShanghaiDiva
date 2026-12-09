@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GROUND_Y, getRiverBanks, BUND_PIER } from './config.js';
+import { GROUND_Y, getRiverBanks, BUND_PIER, getBundPromenadeHeight } from './config.js';
 import { playNeuralVoice } from '../audio/voicePlayer.js';
 
 const AMBIENT_LINES = [
@@ -805,7 +805,9 @@ export function buildPedestrians(scene, soundEngine) {
     if (route === 'bund') {
       const z = -260 + t * 580;
       const { west } = getRiverBanks(z);
-      return { x: west - lateralOffset, z, y: GROUND_Y };
+      const px = west - lateralOffset;
+      const promY = lateralOffset <= 18 ? getBundPromenadeHeight(px, z) : null;
+      return { x: px, z, y: promY !== null ? promY : GROUND_Y };
     }
     if (route === 'binjiang') {
       const z = -240 + t * 540;

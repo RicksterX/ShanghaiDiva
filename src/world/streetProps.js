@@ -30,32 +30,40 @@ export function buildStreetProps(scene) {
     );
   }
 
-  // Along Zhongshan East 1st Road (separating motor lanes from bike/curb lanes)
+  // Along Zhongshan East 1st Road (separating motor lanes from bike/curb lanes — aligned smoothly to river curve!)
   for (let z = -265; z <= 340; z += 6) {
-    if (isAtCrosswalkZ(z)) continue;
-    const west = getRiverBanks(z).west;
-    barrierPlacements.push({ x: west - 22.8, z, rotY: 0 });
-    barrierPlacements.push({ x: west - 41.2, z, rotY: 0 });
+    if (isAtCrosswalkZ(z + 3)) continue;
+    const w0 = getRiverBanks(z).west;
+    const w1 = getRiverBanks(z + 6).west;
+    const rotW = Math.atan2(w1 - w0, 6);
+    const lenScaleW = (Math.hypot(w1 - w0, 6) + 0.08) / 6.0;
+    const wMid = (w0 + w1) * 0.5;
+    barrierPlacements.push({ x: wMid - 22.8, z: z + 3, rotY: rotW, lenScale: lenScaleW });
+    barrierPlacements.push({ x: wMid - 41.2, z: z + 3, rotY: rotW, lenScale: lenScaleW });
   }
-  // Along Binjiang Avenue (Pudong waterfront — clear of Lujiazui North Beach Underpass Tunnel!)
+  // Along Binjiang Avenue (Pudong waterfront — aligned smoothly to river curve & clear of Beach Underpass Tunnel!)
   for (let z = -228; z <= 310; z += 6) {
-    if (isAtCrosswalkZ(z)) continue;
-    const east = getRiverBanks(z).east;
-    barrierPlacements.push({ x: east + 29.0, z, rotY: 0 });
-    barrierPlacements.push({ x: east + 47.0, z, rotY: 0 });
+    if (isAtCrosswalkZ(z + 3)) continue;
+    const e0 = getRiverBanks(z).east;
+    const e1 = getRiverBanks(z + 6).east;
+    const rotE = Math.atan2(e1 - e0, 6);
+    const lenScaleE = (Math.hypot(e1 - e0, 6) + 0.08) / 6.0;
+    const eMid = (e0 + e1) * 0.5;
+    barrierPlacements.push({ x: eMid + 29.0, z: z + 3, rotY: rotE, lenScale: lenScaleE });
+    barrierPlacements.push({ x: eMid + 47.0, z: z + 3, rotY: rotE, lenScale: lenScaleE });
   }
   // Along Nanjing East Road & Yan'an Surface Road (East-West)
   for (let x = -230; x >= -820; x -= 6) {
     if (Math.abs(x + 320) < 17 || Math.abs(x + 490) < 28 || Math.abs(x + 680) < 17) continue;
-    barrierPlacements.push({ x, z: -50.2, rotY: Math.PI / 2 });
-    barrierPlacements.push({ x, z: -69.8, rotY: Math.PI / 2 });
-    barrierPlacements.push({ x, z: 154.5, rotY: Math.PI / 2 });
-    barrierPlacements.push({ x, z: 175.5, rotY: Math.PI / 2 });
+    barrierPlacements.push({ x, z: -50.2, rotY: Math.PI / 2, lenScale: 1.01 });
+    barrierPlacements.push({ x, z: -69.8, rotY: Math.PI / 2, lenScale: 1.01 });
+    barrierPlacements.push({ x, z: 154.5, rotY: Math.PI / 2, lenScale: 1.01 });
+    barrierPlacements.push({ x, z: 175.5, rotY: Math.PI / 2, lenScale: 1.01 });
   }
 
   const bCount = barrierPlacements.length;
-  const topBarGeo = new THREE.BoxGeometry(0.11, 0.1, 5.8);
-  const botBarGeo = new THREE.BoxGeometry(0.09, 0.08, 5.8);
+  const topBarGeo = new THREE.BoxGeometry(0.11, 0.1, 6.0);
+  const botBarGeo = new THREE.BoxGeometry(0.09, 0.08, 6.0);
   const picketGeo = new THREE.BoxGeometry(0.07, 0.72, 0.07);
   const baseBlockGeo = new THREE.BoxGeometry(0.32, 0.18, 0.42);
   const reflectBandGeo = new THREE.BoxGeometry(0.14, 0.16, 0.14);
@@ -67,8 +75,9 @@ export function buildStreetProps(scene) {
   const bPicketInst = new THREE.InstancedMesh(picketGeo, whiteRailMat, bCount * 3);
 
   barrierPlacements.forEach((bp, i) => {
+    const ls = bp.lenScale || 1.01;
     dummy.rotation.set(0, bp.rotY, 0);
-    dummy.scale.set(1, 1, 1);
+    dummy.scale.set(1, 1, ls);
 
     dummy.position.set(bp.x, GROUND_Y + 0.94, bp.z);
     dummy.updateMatrix();
@@ -78,6 +87,7 @@ export function buildStreetProps(scene) {
     dummy.updateMatrix();
     bBotInst.setMatrixAt(i, dummy.matrix);
 
+    dummy.scale.set(1, 1, 1);
     dummy.position.set(bp.x, GROUND_Y + 0.11, bp.z);
     dummy.updateMatrix();
     bBaseInst.setMatrixAt(i, dummy.matrix);
@@ -98,11 +108,19 @@ export function buildStreetProps(scene) {
   group.add(bTopInst, bBotInst, bBaseInst, bReflInst, bPicketInst);
 
   // =========================================================================
-  // 2. INSTANCED CENTRAL MEDIAN GREEN FLOWER PLANTERS (道路中央绿化隔离花坛)
+  // 2. LUXURY INSTANCED CENTRAL MEDIAN PLANTERS (海派高定花岗岩×香槟金灯带绿化花箱!)
   // =========================================================================
-  const planterCurbMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.78 });
-  const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x265c32, roughness: 0.85 });
-  const flowerMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 });
+  const planterCurbMat = new THREE.MeshStandardMaterial({ color: 0x262b34, roughness: 0.48, metalness: 0.25 });
+  const planterGoldMat = new THREE.MeshStandardMaterial({ color: 0xdab86e, roughness: 0.28, metalness: 0.85 });
+  const planterLedMat = new THREE.MeshStandardMaterial({
+    color: 0xffe29a,
+    emissive: 0xffb84d,
+    emissiveIntensity: 1.55,
+    roughness: 0.25
+  });
+  const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x1e4d2b, roughness: 0.84 });
+  const topiaryMat = new THREE.MeshStandardMaterial({ color: 0x2a6638, roughness: 0.78 });
+  const flowerMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62 });
 
   const medianPlacements = [];
   // Century Avenue grand landscaped central green median!
@@ -117,13 +135,17 @@ export function buildStreetProps(scene) {
       len: 14
     });
   }
-  // Zhongshan East 1st Road & Binjiang Avenue central median planters (clear of intersections!)
+  // Zhongshan East 1st Road & Binjiang Avenue central median planters (100% tangent-aligned to river curve!)
   for (let z = -255; z <= 300; z += 18) {
     if (isAtCrosswalkZ(z) || Math.abs(z - 115) < 18) continue;
-    const { west, east } = getRiverBanks(z);
-    medianPlacements.push({ x: west - 32, z, rotY: 0, len: 10 });
+    const bPrev = getRiverBanks(z - 5);
+    const bNow = getRiverBanks(z);
+    const bNext = getRiverBanks(z + 5);
+    const rotW = Math.atan2(bNext.west - bPrev.west, 10);
+    medianPlacements.push({ x: bNow.west - 32, z, rotY: rotW, len: 10 });
     if (z >= -222) {
-      medianPlacements.push({ x: east + 38, z, rotY: 0, len: 10 });
+      const rotE = Math.atan2(bNext.east - bPrev.east, 10);
+      medianPlacements.push({ x: bNow.east + 38, z, rotY: rotE, len: 10 });
     }
   }
   // Yan'an Surface Road under-viaduct landscaped planters
@@ -133,41 +155,80 @@ export function buildStreetProps(scene) {
   }
 
   const mCount = medianPlacements.length;
-  const curbBoxGeo = new THREE.BoxGeometry(1.55, 0.42, 1);
-  const hedgeGeo = new THREE.BoxGeometry(1.25, 0.68, 0.92);
-  const bloomGeo = new THREE.DodecahedronGeometry(0.32, 0);
+  const curbBoxGeo = new THREE.BoxGeometry(1.42, 0.44, 1);
+  const goldTrimGeo = new THREE.BoxGeometry(1.50, 0.075, 1.015);
+  const ledStripGeo = new THREE.BoxGeometry(1.46, 0.045, 0.96);
+  const hedgeGeo = new THREE.BoxGeometry(1.06, 0.46, 0.90);
+  const topiaryGeo = new THREE.SphereGeometry(0.42, 10, 8);
+  const bloomGeo = new THREE.SphereGeometry(0.16, 8, 6);
 
   const mCurbInst = new THREE.InstancedMesh(curbBoxGeo, planterCurbMat, mCount);
+  const mGoldInst = new THREE.InstancedMesh(goldTrimGeo, planterGoldMat, mCount);
+  const mLedInst = new THREE.InstancedMesh(ledStripGeo, planterLedMat, mCount);
   const mHedgeInst = new THREE.InstancedMesh(hedgeGeo, hedgeMat, mCount);
-  const mBloomInst = new THREE.InstancedMesh(bloomGeo, flowerMat, mCount * 4);
-  const bloomColors = [0xe83b5c, 0xffc438, 0xff70a6, 0xffe478];
+  const mTopiaryInst = new THREE.InstancedMesh(topiaryGeo, topiaryMat, mCount * 3);
+  const mBloomInst = new THREE.InstancedMesh(bloomGeo, flowerMat, mCount * 6);
+  // Refined Parisian/Bund seasonal botanical palette (ivory white, blush rose, champagne gold)
+  const bloomColors = [0xfff4e8, 0xf7a8be, 0xf2d18c, 0xffd6e0];
   const bCol = new THREE.Color();
 
   medianPlacements.forEach((mp, i) => {
     dummy.rotation.set(0, mp.rotY, 0);
     dummy.scale.set(1, 1, mp.len);
-    dummy.position.set(mp.x, GROUND_Y + 0.25, mp.z);
+
+    // Dark polished granite planter body
+    dummy.position.set(mp.x, GROUND_Y + 0.28, mp.z);
     dummy.updateMatrix();
     mCurbInst.setMatrixAt(i, dummy.matrix);
 
-    dummy.position.set(mp.x, GROUND_Y + 0.66, mp.z);
+    // Brushed champagne-gold architectural rim coping
+    dummy.position.set(mp.x, GROUND_Y + 0.51, mp.z);
+    dummy.updateMatrix();
+    mGoldInst.setMatrixAt(i, dummy.matrix);
+
+    // Subtle warm-amber recessed LED underglow strip along base
+    dummy.position.set(mp.x, GROUND_Y + 0.14, mp.z);
+    dummy.updateMatrix();
+    mLedInst.setMatrixAt(i, dummy.matrix);
+
+    // Trimmed lush boxwood base hedge
+    dummy.position.set(mp.x, GROUND_Y + 0.72, mp.z);
     dummy.updateMatrix();
     mHedgeInst.setMatrixAt(i, dummy.matrix);
 
     const dx = Math.sin(mp.rotY);
     const dz = Math.cos(mp.rotY);
-    for (let k = 0; k < 4; k++) {
-      const off = ((k / 3) - 0.5) * (mp.len * 0.72);
-      dummy.position.set(mp.x + dx * off, GROUND_Y + 1.02, mp.z + dz * off);
-      dummy.scale.set(1.1, 0.75, 1.1);
+    const rx = Math.cos(mp.rotY);
+    const rz = -Math.sin(mp.rotY);
+
+    // 3 Sculpted ornamental spherical topiary shrubs per planter!
+    for (let t = 0; t < 3; t++) {
+      const off = (t - 1) * (mp.len * 0.30);
+      const sc = t === 1 ? 1.12 : 0.92;
+      dummy.position.set(mp.x + dx * off, GROUND_Y + 1.12 + (t === 1 ? 0.08 : 0), mp.z + dz * off);
+      dummy.scale.set(sc, sc * 0.95, sc);
       dummy.updateMatrix();
-      mBloomInst.setMatrixAt(i * 4 + k, dummy.matrix);
+      mTopiaryInst.setMatrixAt(i * 3 + t, dummy.matrix);
+    }
+
+    // 6 Delicate paired seasonal floral accents tucked organically along the boxwood border!
+    for (let k = 0; k < 6; k++) {
+      const off = ((k / 5) - 0.5) * (mp.len * 0.78);
+      const side = (k % 2 === 0 ? 1 : -1) * 0.28;
+      dummy.position.set(
+        mp.x + dx * off + rx * side,
+        GROUND_Y + 0.96,
+        mp.z + dz * off + rz * side
+      );
+      dummy.scale.set(1.15, 0.65, 1.15);
+      dummy.updateMatrix();
+      mBloomInst.setMatrixAt(i * 6 + k, dummy.matrix);
       bCol.setHex(bloomColors[(i + k) % bloomColors.length]);
-      mBloomInst.setColorAt(i * 4 + k, bCol);
+      mBloomInst.setColorAt(i * 6 + k, bCol);
     }
   });
   mBloomInst.instanceColor.needsUpdate = true;
-  group.add(mCurbInst, mHedgeInst, mBloomInst);
+  group.add(mCurbInst, mGoldInst, mLedInst, mHedgeInst, mTopiaryInst, mBloomInst);
 
   // =========================================================================
   // 3. INSTANCED SHANGHAI CAST-IRON MANHOLE COVERS (城市道路与人行道井盖)

@@ -2744,6 +2744,7 @@ export function buildClubGemini(scene, soundEngine = null) {
 
   let elevTargetY = getClubLevelY(CLUB_ELEVATOR.targetFloor);
   let elevDoorOpen = 1;
+  let lastRuiChatTime = -20;
 
   scene.add(root);
 
@@ -2957,12 +2958,27 @@ export function buildClubGemini(scene, soundEngine = null) {
         ruiChen.scanBeamMat.opacity = 0;
       }
 
-      // Friendly head turn when player walks right up to Rui Chen!
+      // Friendly head turn & iconic sassy voice line when player walks right up to Rui Chen!
       if (playerPos) {
         const dx = playerPos.x - (cx + halfW + 4.4);
         const dz = playerPos.z - (cz + 2.55);
-        if (Math.hypot(dx, dz) < 10) {
+        const dRui = Math.hypot(dx, dz);
+        if (dRui < 10) {
           ruiChen.headGroup.rotation.y = THREE.MathUtils.clamp(Math.atan2(dx, dz) - Math.PI * 0.62, -0.65, 0.65);
+          if (dRui < 7.5 && playerPos.y < GROUND_Y + 4.5 && time - lastRuiChatTime > 10.0) {
+            lastRuiChatTime = time;
+            const ruiLine = '我可是上海最美拉拉，别惹我。';
+            const toastEl = typeof document !== 'undefined' ? document.getElementById('toast') : null;
+            if (toastEl) {
+              toastEl.textContent = `🕶️【Club Gemini 美女保安 Rui】“${ruiLine}”`;
+              toastEl.classList.add('show');
+              clearTimeout(window.__cgRuiTimer);
+              window.__cgRuiTimer = setTimeout(() => toastEl.classList.remove('show'), 4600);
+            }
+            if (!soundEngine || soundEngine.enabled) {
+              playNeuralVoice(soundEngine, 'club_rui_0', ruiLine, { reverb: false, volume: 0.98 });
+            }
+          }
         } else {
           ruiChen.headGroup.rotation.y = Math.sin(time * 0.9) * 0.22;
         }

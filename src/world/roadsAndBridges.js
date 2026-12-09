@@ -97,10 +97,88 @@ export function buildRoadsAndBridges(scene) {
     group.add(mesh);
   }
 
+  // Helper: smooth spline road ribbon for seamless bridge & boulevard connectors
+  function addCurvedSplineRoad(pointsXZ, widthStart, widthEnd = widthStart, steps = 28, y = GROUND_Y + 0.095) {
+    const curve = new THREE.CatmullRomCurve3(
+      pointsXZ.map(([x, z]) => new THREE.Vector3(x, y, z)),
+      false,
+      'centripetal',
+      0.5
+    );
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+    let accLen = 0;
+    let prevP = null;
+
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const p = curve.getPoint(t);
+      const tan = curve.getTangent(t);
+      const tanLen = Math.hypot(tan.x, tan.z) || 1;
+      const tx = tan.x / tanLen;
+      const tz = tan.z / tanLen;
+      // Right-hand perpendicular in XZ plane when moving along (tx, tz)
+      const rx = -tz;
+      const rz = tx;
+      const halfW = THREE.MathUtils.lerp(widthStart, widthEnd, t) * 0.5;
+
+      if (prevP) accLen += Math.hypot(p.x - prevP.x, p.z - prevP.z);
+      prevP = p;
+
+      positions.push(p.x - rx * halfW, y, p.z - rz * halfW);
+      positions.push(p.x + rx * halfW, y, p.z + rz * halfW);
+      uvs.push(0, accLen / 28);
+      uvs.push(1, accLen / 28);
+
+      if (i < steps) {
+        const b = i * 2;
+        indices.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    const mat = makeRoadMaterial(1);
+    roadMaterials.push(mat);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+
   // 1. Major Bund & Puxi Boulevards
-  // Zhongshan East 1st Road (中山东一路)
-  addCurvedBankRoad('west', 32, -310, 620, 22, 80);
-  addCurvedBankRoad('west', 32, -850, -375, 20, 35);
+  // Zhongshan East 1st Road (中山东一路) -> smooth connector into Waibaidu Bridge -> W Shanghai -> North Bund Blvd
+  addCurvedBankRoad('west', 32, -265, 620, 22, 80);
+  addCurvedSplineRoad(
+    [
+      [getRiverBanks(-264).west - 32, -264],
+      [getRiverBanks(-276).west - 32, -276],
+      [-170.5, -289],
+      [WAIBAIDU_BRIDGE.x, WAIBAIDU_BRIDGE.zEnd + 1],
+      [WAIBAIDU_BRIDGE.x, WAIBAIDU_BRIDGE.zEnd - 1.5]
+    ],
+    22,
+    22,
+    22
+  );
+  addCurvedSplineRoad(
+    [
+      [WAIBAIDU_BRIDGE.x, WAIBAIDU_BRIDGE.zStart + 1.5],
+      [WAIBAIDU_BRIDGE.x, WAIBAIDU_BRIDGE.zStart - 3.5],
+      [-159, -395],
+      [-142, -403],
+      [-121, -412],
+      [getRiverBanks(-422).west - 32, -422],
+      [getRiverBanks(-430).west - 32, -430]
+    ],
+    22,
+    20,
+    30
+  );
+  addCurvedBankRoad('west', 32, -850, -422, 20, 35);
   // Binjiang Avenue (陆家嘴滨江大道) — splits cleanly into an Underground Tunnel beneath Lujiazui North Beach (z in [-418..-234])!
   addCurvedBankRoad('east', 38, -820, -418, 22, 36);
   addCurvedBankRoad('east', 38, -234, 740, 22, 65);
@@ -228,7 +306,7 @@ export function buildRoadsAndBridges(scene) {
   addStraightRoad(285, -35, 920, 250, 28, GROUND_Y + 0.1);
   // Lujiazui West & East Roads
   addStraightRoad(285, -35, 175, -35, 20);
-  addStraightRoad(285, -35, 285, 580, 22);
+  addStraightRoad(285, -35, 285, 165, 22);
   addStraightRoad(420, -300, 420, 620, 20);
   addStraightRoad(585, -360, 585, 620, 20);
   addStraightRoad(760, -400, 760, 620, 18);
@@ -391,28 +469,41 @@ export function buildRoadsAndBridges(scene) {
   // =========================================================================
   const railMat = new THREE.MeshStandardMaterial({ color: 0xe6ecf2, roughness: 0.35, metalness: 0.65 });
   const railPostGeo = new THREE.CylinderGeometry(0.08, 0.09, 1.05, 6);
-  const railBarGeo = new THREE.BoxGeometry(0.12, 0.14, 10.5);
+  const railBarGeo = new THREE.BoxGeometry(0.12, 0.14, 11.0);
   const railSegments = [];
   for (let z = -275; z <= 350; z += 11) {
+    const zMid = z + 5.5;
     // Leave clean openings at crosswalk intersections!
-    if (Math.abs(z + 210) < 16 || Math.abs(z + 60) < 16 || Math.abs(z - 40) < 16 || Math.abs(z - 165) < 16 || Math.abs(z - 320) < 16) {
+    if (Math.abs(zMid + 210) < 16 || Math.abs(zMid + 60) < 16 || Math.abs(zMid - 40) < 16 || Math.abs(zMid - 165) < 16 || Math.abs(zMid - 320) < 16) {
       continue;
     }
-    const { west, east } = getRiverBanks(z);
-    // Bund Promenade <-> Zhongshan East 1st Rd east curb & west sidewalk curb
-    railSegments.push({ x: west - 20.6, z });
-    railSegments.push({ x: west - 43.4, z });
-    // Binjiang Promenade <-> Binjiang Ave curb
-    railSegments.push({ x: east + 26.6, z });
+    const b0 = getRiverBanks(z);
+    const b1 = getRiverBanks(z + 11);
+    const wMid = (b0.west + b1.west) * 0.5;
+    const rotW = Math.atan2(b1.west - b0.west, 11);
+    const lenScaleW = (Math.hypot(b1.west - b0.west, 11) + 0.14) / 11.0;
+    // Bund Promenade <-> Zhongshan East 1st Rd east curb & west sidewalk curb (seamless along river curve!)
+    railSegments.push({ x: wMid - 20.6, z: zMid, rotY: rotW, lenScale: lenScaleW });
+    railSegments.push({ x: wMid - 43.4, z: zMid, rotY: rotW, lenScale: lenScaleW });
+    // Binjiang Promenade <-> Binjiang Ave curb (clear of Lujiazui North Beach Underpass Tunnel!)
+    if (z >= -228) {
+      const eMid = (b0.east + b1.east) * 0.5;
+      const rotE = Math.atan2(b1.east - b0.east, 11);
+      const lenScaleE = (Math.hypot(b1.east - b0.east, 11) + 0.14) / 11.0;
+      railSegments.push({ x: eMid + 26.6, z: zMid, rotY: rotE, lenScale: lenScaleE });
+    }
   }
   const railPostInst = new THREE.InstancedMesh(railPostGeo, railMat, railSegments.length);
   const railBarInst = new THREE.InstancedMesh(railBarGeo, railMat, railSegments.length);
   const rDummy = new THREE.Object3D();
   railSegments.forEach((seg, i) => {
+    rDummy.rotation.set(0, seg.rotY, 0);
+    rDummy.scale.set(1, 1, 1);
     rDummy.position.set(seg.x, GROUND_Y + 0.52, seg.z);
-    rDummy.rotation.set(0, 0, 0);
     rDummy.updateMatrix();
     railPostInst.setMatrixAt(i, rDummy.matrix);
+
+    rDummy.scale.set(1, 1, seg.lenScale);
     rDummy.position.set(seg.x, GROUND_Y + 0.92, seg.z);
     rDummy.updateMatrix();
     railBarInst.setMatrixAt(i, rDummy.matrix);
@@ -1177,12 +1268,16 @@ export function buildRoadsAndBridges(scene) {
   // Along The Bund & Binjiang promenades
   for (let z = -290; z <= 520; z += 36) {
     const { west, east } = getRiverBanks(z);
-    lampPositions.push({ x: west - 16, z, warm: true });
+    if (z < -262 || z > 386) {
+      lampPositions.push({ x: west - 16, z, warm: true });
+    }
     if (z < -418 || z > -234) {
       lampPositions.push({ x: east + 18, z, warm: false });
     }
     if (z % 72 === 0) {
-      treePositions.push({ x: west - 20, z: z + 14 });
+      if (z + 14 < -262 || z + 14 > 386) {
+        treePositions.push({ x: west - 20, z: z + 14 });
+      }
       if (z < -418 || z > -234) {
         treePositions.push({ x: east + 24, z: z + 14 });
       }

@@ -44,7 +44,7 @@ const RESERVED_ZONES = [
   { x: -405, z: -104, r: 52 }, // Shanghai New World Daimaru Department Store (大丸百货!)
   { x: -135, z: -468, r: 78 }, // W Shanghai - The Bund & North Bund Park (上海外滩W酒店!)
   { x: -222, z: 374, r: 64 },  // Qu Shui Lan Ting 4F Grand Luxury Thermal Resort (南外滩曲水兰亭!)
-  { x: 300, z: 328, r: 138 },  // Coachella Shanghai Waterfront Music & Arts Festival (陆家嘴南部沿江!)
+  { x: 320, z: 328, r: 118 },  // Coachella Shanghai Waterfront Music & Arts Festival (陆家嘴南部沿江!)
   { x: 195, z: -328, r: 105 }, // Lujiazui North Waterfront Public Naturist Beach & Miami Beach Club!
   { x: 310, z: -336, r: 102 }, // Starlight 85m Ferris Wheel & Miami Wynwood Art District!
   { x: -120, z: -515, r: 52 }, // Möbius Halo Bridge Puxi Approach

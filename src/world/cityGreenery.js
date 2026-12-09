@@ -80,7 +80,17 @@ export function buildCityGreenery(scene) {
 
     // Keep clear of major Puxi & Pudong arterial road carriageways
     if (x < west) {
+      if (z >= -264 && z <= 388 && x >= west - 22.5) return false; // Grand Elevated Bund Terrace & staircases
       if (Math.abs(x - (west - 32)) < 11) return false; // Bund Boulevard
+      // Waibaidu Bridge -> W Shanghai -> North Bund curved connector road
+      if (z >= -424 && z <= -264 && x >= -184 && x <= -100) {
+        if (z >= -304 && Math.abs(x + 172) < 15) return false;
+        if (z <= -376 && x >= -182 && x <= -104 && z <= -376 && z >= -420) {
+          const u = THREE.MathUtils.clamp((-380 - z) / 42, 0, 1);
+          const roadX = THREE.MathUtils.lerp(-168, -107, u);
+          if (Math.abs(x - roadX) < 16) return false;
+        }
+      }
       if (Math.abs(x + 230) < 11 || Math.abs(x + 355) < 11 || Math.abs(x + 490) < 11 || Math.abs(x + 680) < 11) return false;
       if (Math.abs(z - 15) < 14) return false;  // Yan'an Elevated corridor
       if (Math.abs(z + 245) < 13) return false; // Nanjing Road Pedestrian Street
@@ -116,7 +126,7 @@ export function buildCityGreenery(scene) {
   const parkLawns = [
     { x: 375, z: -32, rx: 38, rz: 30 },   // Lujiazui Central Green (陆家嘴中心绿地!)
     { x: -242, z: 422, rx: 46, rz: 46 },  // Nanpu Bridge Spiral Eco-Park (南浦大桥盘旋绿林!)
-    { x: -115, z: -375, rx: 28, rz: 24 }, // North Bund Waterfront Lawn (北外滩滨江草坪!)
+    { x: -124, z: -380, rx: 14, rz: 12 }, // North Bund Waterfront Lawn (east of W Hotel connector road!)
     { x: 185, z: -200, rx: 24, rz: 22 },  // Pudong North Binjiang Park (south buffer of Miami Beach)
     { x: 205, z: 105, rx: 24, rz: 32 },   // Pudong Mid Binjiang Lawn
     { x: 420, z: 270, rx: 24, rz: 22 },   // Shanghai Tower West Pocket Garden

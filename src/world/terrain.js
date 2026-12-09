@@ -10,6 +10,7 @@ import {
   CLUB_GEMINI
 } from './config.js';
 import { createUrbanGroundTexture } from './textures.js';
+import { buildBundPromenade } from './bundPromenade.js';
 
 export function buildTerrainAndRiver(scene, { isMobile = false } = {}) {
   const group = new THREE.Group();
@@ -143,9 +144,13 @@ export function buildTerrainAndRiver(scene, { isMobile = false } = {}) {
     group.add(mkMesh(stripPositions, stripIndices, glowMaterial, true));
   }
 
-  buildBankPromenade('west', -315, 620, 95, 22, edgeGlowMat);
+  buildBankPromenade('west', -315, -260, 12, 22, edgeGlowMat);
+  buildBankPromenade('west', 384, 620, 34, 22, edgeGlowMat);
   buildBankPromenade('west', -850, -370, 40, 18, edgeGlowMat);
   buildBankPromenade('east', -850, 720, 110, 26, cyanGlowMat);
+
+  // 2B. Grand Elevated Shanghai Bund Waterfront Viewing Terrace (外滩高架观景亲水平台!)
+  buildBundPromenade(group);
 
   // 3. Green Parks: Lujiazui Central Green Park & Binjiang Lawn & Huangpu Park
   const parkMat = new THREE.MeshStandardMaterial({
@@ -178,9 +183,9 @@ export function buildTerrainAndRiver(scene, { isMobile = false } = {}) {
   roundaboutPark.receiveShadow = true;
   group.add(roundaboutPark);
 
-  // Huangpu Park (tip where Suzhou Creek meets Huangpu River)
-  const huangpuPark = new THREE.Mesh(new THREE.BoxGeometry(52, 0.35, 68), parkMat);
-  huangpuPark.position.set(-165, GROUND_Y + 0.08, -278);
+  // Huangpu Park (waterfront tip east of Zhongshan East 1st Rd, framing People's Heroes Monument)
+  const huangpuPark = new THREE.Mesh(new THREE.BoxGeometry(18, 0.22, 54), parkMat);
+  huangpuPark.position.set(-150, GROUND_Y + 0.02, -278);
   huangpuPark.receiveShadow = true;
   group.add(huangpuPark);
 
