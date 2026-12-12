@@ -27,6 +27,156 @@ function createJRPlaqueTexture() {
   return tex;
 }
 
+function createGeminiLabelTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(18, 16, 20, 0.78)';
+  ctx.beginPath();
+  ctx.roundRect(8, 8, 240, 48, 24);
+  ctx.fill();
+  ctx.strokeStyle = '#e6c57a';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = '#fff5dc';
+  ctx.font = 'bold 24px "PingFang SC", "Helvetica Neue", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('🐾 Gemini', 128, 33);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Faithful 3D model of Jacky & Ricky's golden-tan & cream-chest pup Gemini!
+function buildGeminiDog() {
+  const dog = new THREE.Group();
+  dog.name = 'GeminiDog';
+
+  const coatGoldMat = new THREE.MeshStandardMaterial({ color: 0xd9a667, roughness: 0.76 });
+  const coatCreamMat = new THREE.MeshStandardMaterial({ color: 0xf4ead8, roughness: 0.8 });
+  const earDarkMat = new THREE.MeshStandardMaterial({ color: 0x9c6e3b, roughness: 0.82 });
+  const earPinkMat = new THREE.MeshStandardMaterial({ color: 0xd99b93, roughness: 0.75 });
+  const muzzleDarkMat = new THREE.MeshStandardMaterial({ color: 0x3b3532, roughness: 0.7 });
+  const noseMat = new THREE.MeshStandardMaterial({ color: 0x111012, roughness: 0.22, metalness: 0.15 });
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0d0b0a, roughness: 0.12, metalness: 0.35 });
+  const collarMat = new THREE.MeshStandardMaterial({ color: 0x6b1426, roughness: 0.55 });
+  const tagGoldMat = new THREE.MeshStandardMaterial({ color: 0xe6c57a, emissive: 0x704e10, emissiveIntensity: 0.35, metalness: 0.9, roughness: 0.2 });
+
+  // Torso (warm golden-tan back + soft creamy chest & belly)
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.21, 0.48, 8, 14), coatGoldMat);
+  body.rotation.x = Math.PI * 0.5;
+  body.position.set(0, 0.44, 0);
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(0.205, 14, 12), coatCreamMat);
+  chest.scale.set(0.95, 1.05, 1.02);
+  chest.position.set(0, 0.43, 0.23);
+  const belly = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.36, 6, 10), coatCreamMat);
+  belly.rotation.x = Math.PI * 0.5;
+  belly.position.set(0, 0.36, -0.02);
+  dog.add(body, chest, belly);
+
+  // Burgundy luxury collar + gold medallion tag
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.028, 8, 18), collarMat);
+  collar.rotation.x = Math.PI * 0.42;
+  collar.position.set(0, 0.56, 0.29);
+  const tag = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.014, 12), tagGoldMat);
+  tag.rotation.x = Math.PI * 0.5;
+  tag.position.set(0, 0.48, 0.41);
+  dog.add(collar, tag);
+
+  // Sculpted Head Group (turns & tilts adorably!)
+  const headGrp = new THREE.Group();
+  headGrp.position.set(0, 0.64, 0.34);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.165, 16, 14), coatGoldMat);
+  skull.scale.set(1.02, 0.96, 1.05);
+  const cheekL = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 10), coatCreamMat);
+  cheekL.position.set(-0.085, -0.035, 0.055);
+  const cheekR = cheekL.clone();
+  cheekR.position.x = 0.085;
+  // Tapered Snout + Dark Charcoal Chin + Glossy Black Nose
+  const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.095, 0.17, 12), coatCreamMat);
+  snout.rotation.x = Math.PI * 0.5;
+  snout.position.set(0, -0.035, 0.16);
+  const chin = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), muzzleDarkMat);
+  chin.scale.set(1.1, 0.72, 1.05);
+  chin.position.set(0, -0.068, 0.21);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 8), noseMat);
+  nose.scale.set(1.18, 0.88, 0.9);
+  nose.position.set(0, -0.016, 0.25);
+
+  // Soulful Round Dark Eyes + Tiny White Catchlights
+  const eyeGeo = new THREE.SphereGeometry(0.024, 10, 8);
+  const glintGeo = new THREE.SphereGeometry(0.007, 6, 6);
+  const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  for (const sx of [-0.072, 0.072]) {
+    const eye = new THREE.Mesh(eyeGeo, eyeMat);
+    eye.position.set(sx, 0.032, 0.132);
+    const glint = new THREE.Mesh(glintGeo, glintMat);
+    glint.position.set(sx * 0.95, 0.04, 0.153);
+    headGrp.add(eye, glint);
+  }
+
+  // Crisp Upright Pointed Fox-Like Ears (tan outer + soft pink inner!)
+  for (const sx of [-1, 1]) {
+    const ear = new THREE.Group();
+    ear.position.set(sx * 0.095, 0.145, -0.01);
+    ear.rotation.z = -sx * 0.18;
+    ear.rotation.x = 0.1;
+    const outer = new THREE.Mesh(new THREE.ConeGeometry(0.058, 0.165, 6), earDarkMat);
+    outer.scale.set(0.95, 1, 0.55);
+    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.115, 5), earPinkMat);
+    inner.scale.set(0.9, 1, 0.4);
+    inner.position.set(0, -0.01, 0.018);
+    ear.add(outer, inner);
+    headGrp.add(ear);
+  }
+  headGrp.add(skull, cheekL, cheekR, snout, chin, nose);
+  dog.add(headGrp);
+
+  // 4 Articulated Legs with Cream Paws
+  const legPivots = [];
+  const legSpecs = [
+    [-0.125, 0.34, 0.22],
+    [0.125, 0.34, 0.22],
+    [-0.13, 0.34, -0.22],
+    [0.13, 0.34, -0.22]
+  ];
+  legSpecs.forEach(([lx, ly, lz]) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(lx, ly, lz);
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.038, 0.28, 8), coatGoldMat);
+    upper.position.y = -0.14;
+    const paw = new THREE.Mesh(new THREE.SphereGeometry(0.046, 8, 6), coatCreamMat);
+    paw.scale.set(0.95, 0.65, 1.25);
+    paw.position.set(0, -0.31, 0.02);
+    pivot.add(upper, paw);
+    dog.add(pivot);
+    legPivots.push(pivot);
+  });
+
+  // Fluffy Curled-Up Wagging Tail!
+  const tailPivot = new THREE.Group();
+  tailPivot.position.set(0, 0.52, -0.32);
+  const tail = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.042, 8, 14, Math.PI * 1.15), coatGoldMat);
+  tail.rotation.y = Math.PI * 0.5;
+  tail.position.set(0, 0.09, -0.06);
+  const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), coatCreamMat);
+  tailTip.position.set(0, 0.19, -0.02);
+  tailPivot.add(tail, tailTip);
+  dog.add(tailPivot);
+
+  // Floating Cute Nametag Sprite ("🐾 Gemini")
+  const labelSprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: createGeminiLabelTexture(), transparent: true, depthTest: false })
+  );
+  labelSprite.scale.set(1.15, 0.29, 1);
+  labelSprite.position.set(0, 1.12, 0.12);
+  dog.add(labelSprite);
+
+  return { group: dog, headGrp, legPivots, tailPivot };
+}
+
 function createRoofJRCrestTexture() {
   const c = document.createElement('canvas');
   c.width = 1024;
@@ -99,6 +249,7 @@ function createRoofJRCrestTexture() {
   return tex;
 }
 
+
 function createSolidHardwoodTexture() {
   const c = document.createElement('canvas');
   c.width = 256;
@@ -170,6 +321,7 @@ function createDanceFloorTexture() {
   return tex;
 }
 
+
 function createBerlinGraffitiTexture() {
   const c = document.createElement('canvas');
   c.width = 256;
@@ -190,6 +342,7 @@ function createBerlinGraffitiTexture() {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
 
 function createWaterfallTexture() {
   const c = document.createElement('canvas');
@@ -1093,6 +1246,51 @@ export function buildJRResidenceBlueprint(parentGroup, worldCx, worldCz, lx, lz,
   registerCollider(wCx, wCz - hD, 14.5, 0.5, 29.0, GROUND_Y + 5.2);
   registerCollider(wCx, wCz - hD, 14.5, 0.5, 5.4, GROUND_Y - 6.0);
 
+  // =========================================================================
+  // GEMINI THE DOG — Autonomous 7-Floor Roaming Pup (can appear on ANY floor B1–ROOF!)
+  // =========================================================================
+  const gemini = buildGeminiDog();
+  // Safe walkable roaming waypoints per floor (in local vg coordinates)
+  const geminiFloorPaths = [
+    // B1: The Underground
+    [[-3.2, 2.5], [3.0, 2.2], [2.4, -2.5], [-4.5, -1.0], [0, 4.8]],
+    // 1F: The Grand Arrival (living, lobby, Gemini lounge, pool doors)
+    [[9.5, 3.4], [3.5, 4.8], [-3.2, 4.2], [-6.8, 1.2], [5.8, -1.2], [0.5, 1.8]],
+    // 2F: The Social Club (East & West wings)
+    [[10.2, 4.2], [11.5, -3.5], [8.6, 1.5], [10.8, 5.2]],
+    // 3F: The Lost Forest (skywalk bridge, tea terrace, garden sofa)
+    [[-6.5, 2.2], [0.2, 1.8], [6.8, 1.8], [8.2, -1.5], [-7.5, -1.2]],
+    // 4F: The Private Retreat (glass overlook corridor & suites lounge)
+    [[-5.2, 4.2], [0.6, 4.2], [6.2, 4.2], [4.5, 1.5], [-4.5, 1.5]],
+    // 5F: The Penthouse (master suite & sunset terrace)
+    [[-3.0, 3.6], [3.5, 3.8], [6.8, 1.8], [-2.5, -1.2], [1.5, 2.5]],
+    // ROOF: Above the Clouds (DJ deck & sunset lounge)
+    [[2.4, 3.2], [-2.2, 1.2], [6.2, 1.8], [1.0, -1.2], [4.8, 3.4]]
+  ];
+  let geminiFloorIdx = Math.floor(Math.random() * levels.length); // Can spawn on ANY floor!
+  let geminiWpIdx = 0;
+  let geminiPauseTimer = 0;
+  let geminiFloorSwitchTimer = 24 + Math.random() * 14;
+  let geminiGreetCooldown = 0;
+  const geminiWorldPos = new THREE.Vector3();
+
+  function placeGeminiOnFloor(flIdx) {
+    geminiFloorIdx = Math.max(0, Math.min(levels.length - 1, flIdx));
+    const pts = geminiFloorPaths[geminiFloorIdx];
+    geminiWpIdx = Math.floor(Math.random() * pts.length);
+    const [gx, gz] = pts[geminiWpIdx];
+    floorGroups[geminiFloorIdx].add(gemini.group);
+    gemini.group.position.set(gx, levels[geminiFloorIdx].y, gz);
+    tagRoom(gemini.group, {
+      name: '🐾 Gemini · 庄园首席小主人',
+      floor: levels[geminiFloorIdx].label,
+      area: '全屋 7 层自由巡逻',
+      desc: 'Jacky & Ricky 最心爱的金黄色立耳小狗 Gemini，喜欢乘观光电梯在 B1 到屋顶的每一层闲逛、晒太阳和摇尾巴迎接你！'
+    });
+  }
+  placeGeminiOnFloor(geminiFloorIdx);
+  interactiveMeshes.push(gemini.group);
+
   // Interactive Mansion Controller State (Exploded View, Floor Cutaway, Modes, Easter Eggs!)
   const state = {
     explodeTarget: 0,
@@ -1112,6 +1310,18 @@ export function buildJRResidenceBlueprint(parentGroup, worldCx, worldCz, lx, lz,
     elevCab: jrElevCab,
     interactiveMeshes,
     state,
+    getGeminiInfo() {
+      gemini.group.getWorldPosition(geminiWorldPos);
+      return {
+        floorIdx: geminiFloorIdx,
+        floorId: levels[geminiFloorIdx].id,
+        floorLabel: levels[geminiFloorIdx].label,
+        worldPos: geminiWorldPos.clone()
+      };
+    },
+    summonGeminiToFloor(flIdx) {
+      placeGeminiOnFloor(flIdx);
+    },
     setExplode(v) {
       state.explodeTarget = Math.max(0, Math.min(1, v));
     },
@@ -1186,12 +1396,83 @@ export function buildJRResidenceBlueprint(parentGroup, worldCx, worldCz, lx, lz,
         warmRibbonLedMat.color.setHex(0xb8f2d0);
       }
     },
-    update(dt, elapsed) {
+    update(dt, elapsed, playerPos = null) {
       // Smooth Exploded View vertical separation!
       state.explodeCurrent += (state.explodeTarget - state.explodeCurrent) * Math.min(1, dt * 5.5);
       floorGroups.forEach((fg, idx) => {
         fg.position.y = (idx - 1) * state.explodeCurrent * 6.2;
       });
+
+      // Autonomous 7-Floor Roaming & Adorable Animation for Gemini!
+      geminiGreetCooldown = Math.max(0, geminiGreetCooldown - dt);
+      geminiFloorSwitchTimer -= dt;
+      gemini.group.getWorldPosition(geminiWorldPos);
+      const distToPlayer = playerPos ? playerPos.distanceTo(geminiWorldPos) : 999;
+
+      // Occasionally hop to another random floor (only when player isn't right next to Gemini!)
+      if (geminiFloorSwitchTimer <= 0 && distToPlayer > 7.0) {
+        let nextFl = Math.floor(Math.random() * levels.length);
+        if (nextFl === geminiFloorIdx) nextFl = (nextFl + 1) % levels.length;
+        placeGeminiOnFloor(nextFl);
+        geminiFloorSwitchTimer = 26 + Math.random() * 18;
+      }
+
+      const pts = geminiFloorPaths[geminiFloorIdx];
+      const [tx, tz] = pts[geminiWpIdx];
+      const dx = tx - gemini.group.position.x;
+      const dz = tz - gemini.group.position.z;
+      const dist = Math.hypot(dx, dz);
+
+      if (distToPlayer < 4.2) {
+        // Player is right next to Gemini -> stop, face player, wag tail enthusiastically & do a happy bounce!
+        const localPlayer = floorGroups[geminiFloorIdx].worldToLocal(playerPos.clone());
+        const targetYaw = Math.atan2(localPlayer.x - gemini.group.position.x, localPlayer.z - gemini.group.position.z);
+        gemini.group.rotation.y += (targetYaw - gemini.group.rotation.y) * Math.min(1, dt * 6);
+        gemini.tailPivot.rotation.z = Math.sin(elapsed * 22) * 0.62;
+        gemini.headGrp.rotation.z = Math.sin(elapsed * 3.5) * 0.16;
+        gemini.group.position.y = levels[geminiFloorIdx].y + Math.abs(Math.sin(elapsed * 8.5)) * 0.14;
+        gemini.legPivots.forEach((p) => { p.rotation.x *= 0.85; });
+
+        if (geminiGreetCooldown <= 0 && typeof document !== 'undefined') {
+          geminiGreetCooldown = 14;
+          const toastEl = document.getElementById('toast');
+          if (toastEl) {
+            toastEl.textContent = `🐾 Gemini 摇着尾巴蹭了蹭你！「汪汪~ 欢迎回到 ${levels[geminiFloorIdx].id}！」`;
+            toastEl.classList.add('show');
+            clearTimeout(window.__geminiToastTimer);
+            window.__geminiToastTimer = setTimeout(() => toastEl.classList.remove('show'), 3600);
+          }
+        }
+      } else if (geminiPauseTimer > 0) {
+        // Cute sniffing & looking around pause
+        geminiPauseTimer -= dt;
+        gemini.group.position.y = levels[geminiFloorIdx].y;
+        gemini.tailPivot.rotation.z = Math.sin(elapsed * 8) * 0.28;
+        gemini.headGrp.rotation.y = Math.sin(elapsed * 2.2) * 0.35;
+        gemini.headGrp.rotation.x = 0.12 + Math.sin(elapsed * 4.0) * 0.08;
+        gemini.legPivots.forEach((p) => { p.rotation.x *= 0.85; });
+      } else if (dist < 0.45) {
+        geminiWpIdx = (geminiWpIdx + 1) % pts.length;
+        geminiPauseTimer = 1.6 + Math.random() * 2.4;
+      } else {
+        // Natural trotting gait along current floor!
+        const speed = 1.65;
+        const step = Math.min(dist, speed * dt);
+        gemini.group.position.x += (dx / dist) * step;
+        gemini.group.position.z += (dz / dist) * step;
+        const moveYaw = Math.atan2(dx, dz);
+        gemini.group.rotation.y = moveYaw;
+        const stride = elapsed * 10.5;
+        gemini.group.position.y = levels[geminiFloorIdx].y + Math.abs(Math.sin(stride)) * 0.045;
+        gemini.legPivots[0].rotation.x = Math.sin(stride) * 0.55;
+        gemini.legPivots[3].rotation.x = Math.sin(stride) * 0.55;
+        gemini.legPivots[1].rotation.x = -Math.sin(stride) * 0.55;
+        gemini.legPivots[2].rotation.x = -Math.sin(stride) * 0.55;
+        gemini.tailPivot.rotation.z = Math.sin(elapsed * 12) * 0.38;
+        gemini.headGrp.rotation.y *= 0.9;
+        gemini.headGrp.rotation.x *= 0.9;
+        gemini.headGrp.rotation.z *= 0.9;
+      }
 
       // Animate Pool Fire-Bowl Flame
       flame.scale.set(1 + Math.sin(elapsed * 9) * 0.12, 1 + Math.cos(elapsed * 11) * 0.18, 1);

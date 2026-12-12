@@ -2377,7 +2377,7 @@ export function buildLakevilleVillas(scene) {
     rideJRElevator,
     update(dt, playerPos, controller, elapsed = 0) {
       if (jrRef && typeof jrRef.update === 'function') {
-        jrRef.update(dt, elapsed);
+        jrRef.update(dt, elapsed, playerPos);
       }
       if (!jrRef || !jrRef.elevCab) return;
       const targetY = JR_RESIDENCE.levels[jrElevFloor].y;

@@ -194,6 +194,7 @@ export function setupJREstateStudio({ camera, renderer, controller, atmosphere, 
       <div class="jr-sec-t">05 · 庄园导览地图 &amp; 快速传送</div>
       <div class="jr-grid" id="jr-teleports"></div>
     </div>
+    <button class="jr-btn active" id="jr-find-gemini" style="width:100%;padding:8px;margin-bottom:6px;">🐾 寻找 Gemini（定位狗狗当前楼层）</button>
     <button class="jr-btn active" id="jr-open-bp" style="width:100%;padding:9px;">📐 查看建筑总平面 / 剖面 / 爆炸图纸</button>
     <div style="font-size:10px;color:#b8ad99;margin-top:8px;text-align:center;">💡 点击庄园内任意楼层或花园区域，可查看空间名称、面积与设计介绍</div>
   `;
@@ -327,6 +328,22 @@ export function setupJREstateStudio({ camera, renderer, controller, atmosphere, 
     b.textContent = p.id;
     b.addEventListener('click', () => renderBP(idx));
     bpTabs.appendChild(b);
+  });
+  panel.querySelector('#jr-find-gemini').addEventListener('click', () => {
+    if (!mansion.getGeminiInfo || !controller) return;
+    const g = mansion.getGeminiInfo();
+    if (typeof controller.setMode === 'function') controller.setMode('walk');
+    controller.position.set(g.worldPos.x, g.worldPos.y, g.worldPos.z + 2.2);
+    controller.yaw = 0;
+    controller.vy = 0;
+    controller.speed = 0;
+    const toastEl = document.getElementById('toast');
+    if (toastEl) {
+      toastEl.textContent = `🐾 找到 Gemini 啦！它正在 ${g.floorId} 闲逛~`;
+      toastEl.classList.add('show');
+      clearTimeout(window.__geminiToastTimer);
+      window.__geminiToastTimer = setTimeout(() => toastEl.classList.remove('show'), 3600);
+    }
   });
   panel.querySelector('#jr-open-bp').addEventListener('click', () => {
     renderBP(0);
