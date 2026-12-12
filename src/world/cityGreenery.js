@@ -7,6 +7,7 @@ import {
   buildingColliders,
   COACHELLA,
   LAKEVILLE,
+  JR_ESTATE_GROUNDS,
   LUJIAZUI_BEACH,
   STARLIGHT_DISTRICT,
   SHANGHAI_TOWER,
@@ -51,6 +52,12 @@ export function buildCityGreenery(scene) {
     if (
       Math.abs(x - LAKEVILLE.cx) < LAKEVILLE.halfW + 8 &&
       Math.abs(z - LAKEVILLE.cz) < LAKEVILLE.halfD + 8
+    ) {
+      return false;
+    }
+    if (
+      Math.abs(x - JR_ESTATE_GROUNDS.cx) < JR_ESTATE_GROUNDS.halfW + 8 &&
+      Math.abs(z - JR_ESTATE_GROUNDS.cz) < JR_ESTATE_GROUNDS.halfD + 8
     ) {
       return false;
     }

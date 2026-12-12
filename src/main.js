@@ -17,6 +17,8 @@ import { buildShanghaiTowerExperience } from './world/shanghaiTower.js';
 import { buildQuShuiLanTing } from './world/qushuiLanting.js';
 import { buildCoachellaFestival } from './world/coachella.js';
 import { buildLakevilleVillas } from './world/lakevilleVillas.js';
+import { buildJREstateGrounds } from './world/jrEstateGrounds.js';
+import { setupJREstateStudio } from './ui/jrEstateStudio.js';
 import { buildLujiazuiBeach } from './world/lujiazuiBeach.js';
 import { buildMobiusBridge } from './world/mobiusBridge.js';
 import { buildStarlightDistrict } from './world/starlightDistrict.js';
@@ -120,6 +122,7 @@ const wHotel = buildWHotel(scene, soundEngine);
 const shanghaiTower = buildShanghaiTowerExperience(scene);
 const coachella = buildCoachellaFestival(scene, soundEngine);
 const lakevilleVillas = buildLakevilleVillas(scene);
+const jrEstateGrounds = buildJREstateGrounds(scene);
 const sightseeingBus = buildSightseeingBusSystem(scene);
 const buildings = buildCityBuildings(scene);
 const traffic = buildCityTraffic(scene);
@@ -144,6 +147,7 @@ const divaSong = new DivaSongEngine();
 const pedestrians = buildPedestrians(scene, soundEngine);
 const controller = new VehicleController(scene, camera, renderer.domElement, soundEngine);
 const hud = setupHUD({ controller, atmosphere, soundEngine, giantDiva, divaSong, pedestrians, qushuiLanting, clubGemini, wHotel, shanghaiTower, sightseeingBus, lujiazuiBeach, xlbCoaster });
+setupJREstateStudio({ camera, renderer, controller, atmosphere, mansion: lakevilleVillas.jrMansion, grounds: jrEstateGrounds });
 
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyE' && controller.active && controller.mode === 'walk') {
@@ -354,7 +358,8 @@ function animate() {
   landmarkLoungeAudio.update(dt, stZone, wZone, giantDiva.isActive(), beachZone);
 
   // Update Coachella Shanghai Waterfront Music & Arts Festival (Southern Lujiazui Polo Grounds + Live Festival Music!)
-  lakevilleVillas.update(dt, controller.position, controller);
+  lakevilleVillas.update(dt, controller.position, controller, elapsed);
+  jrEstateGrounds.update(dt, elapsed);
   coachella.update(dt, elapsed, nightFactor, controller.position);
   const coachellaZone = getCoachellaZone(controller.position.x, controller.position.y, controller.position.z);
   coachellaAudio.update(dt, coachellaZone?.id ?? null, giantDiva.isActive());

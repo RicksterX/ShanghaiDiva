@@ -737,20 +737,27 @@ export const LAKEVILLE = {
   halfD: 55  // z in [334, 444] (cleanly between z=320 & z=460, 110m south of Yan'an Elevated cloverleaf!)
 };
 
-// Jacky & Ricky's Walk-In 7-Level Dream Mansion ("J&R Residence": B1 Berlin Nightclub + 1F–5F + Rooftop DJ Terrace!)
+// Jacky & Ricky's "J&R PRIVATE ESTATE" — 10,000m² Futuristic Organic Luxury Private Estate & 7-Level Walk-In Mansion!
+export const JR_ESTATE_GROUNDS = {
+  cx: -586,
+  cz: 484,
+  halfW: 72, // x in [-658, -514] (144m wide private estate grounds!)
+  halfD: 56  // z in [428, 540] (112m deep private estate park directly connected to J&R Main Mansion!)
+};
+
 export const JR_RESIDENCE = {
   cx: -586,
   cz: 415,
   halfW: 14.5, // 29m wide grand mansion footprint!
   halfD: 10.2, // 20.4m deep grand mansion footprint!
   levels: [
-    { y: -5.2,  label: 'J&R Residence · B1 柏林风地下夜店 & 暗室 🪩' },
-    { y: 1.15,  label: 'J&R Residence · 1F 起居生活层 (实木客厅/餐厅/厨房)' },
-    { y: 6.05,  label: 'J&R Residence · 2F 卧室层 A (卧室①② & 阅读休闲角)' },
-    { y: 10.95, label: 'J&R Residence · 3F 室内森林花园层 🌿' },
-    { y: 15.85, label: 'J&R Residence · 4F 卧室层 B (卧室③④ & 步入式更衣间)' },
-    { y: 20.75, label: 'J&R Residence · 5F 休闲创作层 (影音厅/录音室/轻酒吧) 🎬' },
-    { y: 25.65, label: 'J&R Residence · ROOF 屋顶 DJ 派对露台 ✨🎧' }
+    { id: 'B1',   y: -5.2,  label: 'J&R PRIVATE ESTATE · B1 THE UNDERGROUND (柏林地下夜店 & 暗室) 🪩' },
+    { id: '1F',   y: 1.15,  label: 'J&R PRIVATE ESTATE · 1F THE GRAND ARRIVAL (迎宾大厅/水疗/Gemini休息室) ✨' },
+    { id: '2F',   y: 6.05,  label: 'J&R PRIVATE ESTATE · 2F THE SOCIAL CLUB (16人宴会厅/酒窖/影院/黑胶室) 🍷' },
+    { id: '3F',   y: 10.95, label: 'J&R PRIVATE ESTATE · 3F THE LOST FOREST (室内热带雨林/瀑布/悬空步道) 🌿' },
+    { id: '4F',   y: 15.85, label: 'J&R PRIVATE ESTATE · 4F THE PRIVATE RETREAT (三大主题客卧 & 森林悬廊) 🛏️' },
+    { id: '5F',   y: 20.75, label: 'J&R PRIVATE ESTATE · 5F THE PENTHOUSE (Jacky & Ricky 顶层主人套房) 🥂' },
+    { id: 'ROOF', y: 25.65, label: 'J&R PRIVATE ESTATE · ROOFTOP ABOVE THE CLOUDS (DJ露台/无边戏水池/星空) 🎧' }
   ],
   // Central Panoramic Glass Home Elevator (local x=0, z=-5.8 -> rotated 180° = world x=-586, z=420.8)
   elev: {
@@ -806,9 +813,23 @@ export function getJRResidenceFloorIdx(y) {
 }
 
 export function getLakevilleZone(x, y, z) {
-  if (isInsideJRResidence(x, z, 1.5) && y < GROUND_Y + 32) {
+  if (isInsideJRResidence(x, z, 1.5) && y < GROUND_Y + 38) {
     const fl = getJRResidenceFloorIdx(y);
     return { id: 'jr_residence', label: JR_RESIDENCE.levels[fl].label };
+  }
+  if (
+    Math.abs(x - JR_ESTATE_GROUNDS.cx) <= JR_ESTATE_GROUNDS.halfW + 4 &&
+    Math.abs(z - JR_ESTATE_GROUNDS.cz) <= JR_ESTATE_GROUNDS.halfD + 4 &&
+    y < GROUND_Y + 40
+  ) {
+    const lx = x - JR_ESTATE_GROUNDS.cx;
+    const lz = z - JR_ESTATE_GROUNDS.cz;
+    if (lx < -28 && lz < -8) return { id: 'jr_estate', label: 'J&R PRIVATE ESTATE · The Glasshouse 玻璃植物温室 🌺' };
+    if (lx > 28 && lz < -8) return { id: 'jr_estate', label: 'J&R PRIVATE ESTATE · Gemini’s Kingdom 专属宠物乐园 🐾' };
+    if (lx > 24 && lz >= 14) return { id: 'jr_estate', label: 'J&R PRIVATE ESTATE · The Guest Manor 意式庄园副楼 🏛️' };
+    if (lx < -26 && lz >= 16) return { id: 'jr_estate', label: 'J&R PRIVATE ESTATE · The Secret Garden 秘密迷宫花园 🌿' };
+    if (Math.abs(lx) <= 26 && lz >= 18) return { id: 'jr_estate', label: 'J&R PRIVATE ESTATE · The Festival Lawn & 星空影院 🎬' };
+    return { id: 'jr_estate', label: 'J&R PRIVATE ESTATE · The Grand Garden 意式喷泉雕塑花园 ⛲' };
   }
   if (
     Math.abs(x - LAKEVILLE.cx) <= LAKEVILLE.halfW + 6 &&

@@ -1877,7 +1877,9 @@ export function buildLakevilleVillas(scene) {
     root.add(base, cap, iron);
   };
   addFenceWall(halfW * 2, 0.55, 0, -halfD); // North wall
-  addFenceWall(halfW * 2, 0.55, 0, halfD);  // South wall
+  // South wall open behind J&R Residence (x in [-18, +18]) so the Main Mansion flows seamlessly into the 10,000m² J&R Private Estate Gardens!
+  addFenceWall(halfW - 18, 0.55, -(halfW + 18) * 0.5, halfD);
+  addFenceWall(halfW - 18, 0.55, (halfW + 18) * 0.5, halfD);
   addFenceWall(0.55, halfD * 2, -halfW, 0); // West wall
   // East wall leaving a grand 14m open ceremonial entrance gate!
   addFenceWall(0.55, halfD - 7, halfW, -(halfD + 7) * 0.5);
@@ -2108,93 +2110,240 @@ export function buildLakevilleVillas(scene) {
   });
 
   // =========================================================================
-  // 4. LUSH ESTATE-WIDE GREENERY (法式梧桐、银杏、红枫、玉兰花树 + 雕花绿篱与花坛!)
+  // 4. ULTRA-LUXURY ARCHITECTURAL ESTATE LANDSCAPING (古樟树、造型罗汉松、日本红枫、香槟银杏 + 洞石树池与暖光地灯!)
   // =========================================================================
-  const treeSpots = [];
-  // Central boulevard twin tree-lined promenade
-  for (let tx = -66; tx <= 66; tx += 14.5) {
-    treeSpots.push({ x: tx, z: -8.5, type: Math.abs(Math.round(tx)) % 3 });
-    treeSpots.push({ x: tx, z: 8.5, type: (Math.abs(Math.round(tx)) + 1) % 3 });
+  // Strict exclusion check so ZERO trees, shrubs or bollards EVER spawn in J&R Residence's pool, patio, or any villa!
+  function isBlockedByVillaOrPool(x, z, pad = 0) {
+    // 1) J&R Residence full estate + front mirror pool + poolside deck (lx=0, lz=+26, facing -Z down to z=+4.3!)
+    if (Math.abs(x) < 19.8 + pad && z > 2.6 - pad && z < 39.2 + pad) return true;
+    // 2) Sara & George Marital Villa + curved stair forecourt (lx=0, lz=-26, facing +Z up to z=-11.5!)
+    if (Math.abs(x) < 13.0 + pad && z > -38.5 - pad && z < -10.5 + pad) return true;
+    // 3) Rui & Ding "Curved Sequence" + terrace fountain (lx=-29, lz=-26)
+    if (Math.abs(x + 29) < 13.2 + pad && z > -38.5 - pad && z < -11.5 + pad) return true;
+    // 4) Kevin & Chua Waterfall Villa + slate steps (lx=+29, lz=-26)
+    if (Math.abs(x - 29) < 13.2 + pad && z > -38.5 - pad && z < -11.5 + pad) return true;
+    // 5) All other detached villas & their private front yards
+    for (const v of villaCoords) {
+      if (Math.abs(x - v.lx) < 11.4 + pad && Math.abs(z - v.lz) < 11.4 + pad) return true;
+    }
+    return false;
   }
-  // Lush garden trees filling the generous 15m spacing between EVERY detached villa & perimeter!
+
+  const treeSpots = [];
+  const pushTreeSpot = (x, z, type) => {
+    if (!isBlockedByVillaOrPool(x, z, 1.4)) {
+      treeSpots.push({ x, z, type });
+    }
+  };
+
+  // Central boulevard twin tree-lined promenade (automatically skips J&R Residence mirror pool & Sara & George forecourt!)
+  for (let tx = -66; tx <= 66; tx += 14.5) {
+    pushTreeSpot(tx, -8.8, Math.abs(Math.round(tx)) % 3);
+    pushTreeSpot(tx, 8.8, (Math.abs(Math.round(tx)) + 1) % 3);
+  }
+  // Tasteful framing trees flanking J&R Residence's front pool terrace (strictly OUTSIDE the pool deck!)
+  pushTreeSpot(-21.2, 10.5, 0);
+  pushTreeSpot(21.2, 10.5, 0);
+  pushTreeSpot(-21.6, 22.5, 2);
+  pushTreeSpot(21.6, 22.5, 1);
+
+  // Lush garden trees filling the generous spacing between detached villas & estate perimeter!
   for (const row of [-1, 1]) {
-    for (let i = 0; i < 6; i++) {
-      const gx = -72.5 + i * 29;
-      treeSpots.push({ x: gx, z: row * 24, type: i % 3 });
-      treeSpots.push({ x: gx, z: row * 36, type: (i + 1) % 3 });
-      treeSpots.push({ x: gx, z: row * 48, type: (i + 2) % 3 });
+    const gaps = row > 0 ? [-74, -49, -22.5, 22.5, 49, 74] : [-72.5, -43.5, -14.5, 14.5, 43.5, 72.5];
+    for (let i = 0; i < gaps.length; i++) {
+      const gx = gaps[i];
+      pushTreeSpot(gx, row * 24, i % 3);
+      pushTreeSpot(gx, row * 36, (i + 1) % 3);
+      pushTreeSpot(gx, row * 48, (i + 2) % 3);
     }
     for (let col = 0; col < 5; col++) {
-      const vx = -58 + col * 29;
-      treeSpots.push({ x: vx - 6.5, z: row * 44, type: col % 3 });
-      treeSpots.push({ x: vx + 6.5, z: row * 44, type: (col + 2) % 3 });
+      const vx = (row > 0 ? [-62, -36, 0, 36, 62] : [-58, -29, 0, 29, 58])[col];
+      pushTreeSpot(vx - 7.0, row * 45.5, col % 3);
+      pushTreeSpot(vx + 7.0, row * 45.5, (col + 2) % 3);
     }
   }
 
-  const trunkGeo = new THREE.CylinderGeometry(0.18, 0.3, 4.2, 6);
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x564334, roughness: 0.92 });
-  const canopyGeo = new THREE.DodecahedronGeometry(2.65, 1);
-  const canopyMats = [
-    new THREE.MeshStandardMaterial({ color: 0x2d6e38, roughness: 0.85 }), // Lush Plane Green
-    new THREE.MeshStandardMaterial({ color: 0xd9a438, roughness: 0.82 }), // Golden Ginkgo
-    new THREE.MeshStandardMaterial({ color: 0xd95868, roughness: 0.82 })  // Maple / Magnolia Blossom
+  // Sculptural Multi-Branch Estate Trees (flared dark-bark trunks + 4 splayed limbs + 5 layered cloud canopies + travertine tree pit + warm uplight!)
+  const barkMat = new THREE.MeshStandardMaterial({ color: 0x3b2f26, roughness: 0.92 });
+  const soilMat = new THREE.MeshStandardMaterial({ color: 0x26211c, roughness: 0.96 });
+  const treeUplightMat = new THREE.MeshBasicMaterial({
+    color: 0xffd78c,
+    transparent: true,
+    opacity: 0.28,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  // Quiet-luxury botanical palette: Ancient Camphor Jade, Champagne Autumn Ginkgo, Sculptural Japanese Red Maple
+  const foliageTiers = [
+    [
+      new THREE.MeshStandardMaterial({ color: 0x1b4726, roughness: 0.86 }),
+      new THREE.MeshStandardMaterial({ color: 0x2a5f32, roughness: 0.82 }),
+      new THREE.MeshStandardMaterial({ color: 0x3b723c, roughness: 0.8 })
+    ],
+    [
+      new THREE.MeshStandardMaterial({ color: 0xa67c30, roughness: 0.84 }),
+      new THREE.MeshStandardMaterial({ color: 0xc49840, roughness: 0.8 }),
+      new THREE.MeshStandardMaterial({ color: 0xd9b056, roughness: 0.78 })
+    ],
+    [
+      new THREE.MeshStandardMaterial({ color: 0x6b2226, roughness: 0.84 }),
+      new THREE.MeshStandardMaterial({ color: 0x872d31, roughness: 0.8 }),
+      new THREE.MeshStandardMaterial({ color: 0x9e3b3e, roughness: 0.78 })
+    ]
   ];
 
-  const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, treeSpots.length);
+  const mainTrunkGeo = new THREE.CylinderGeometry(0.14, 0.32, 3.2, 8);
+  const branchGeo = new THREE.CylinderGeometry(0.05, 0.13, 2.2, 6);
+  const cloudGeo = new THREE.IcosahedronGeometry(1.45, 1);
+  const planterRimGeo = new THREE.CylinderGeometry(1.18, 1.28, 0.34, 14);
+  const soilGeo = new THREE.CylinderGeometry(1.06, 1.06, 0.36, 12);
+  const uplightGeo = new THREE.CircleGeometry(1.15, 14);
+  uplightGeo.rotateX(-Math.PI * 0.5);
+
+  const count = treeSpots.length;
+  const trunkInst = new THREE.InstancedMesh(mainTrunkGeo, barkMat, count);
+  const branchInst = new THREE.InstancedMesh(branchGeo, barkMat, count * 4);
+  const planterInst = new THREE.InstancedMesh(planterRimGeo, stoneTrimMat, count);
+  const soilInst = new THREE.InstancedMesh(soilGeo, soilMat, count);
+  const uplightInst = new THREE.InstancedMesh(uplightGeo, treeUplightMat, count);
+
   const dummy = new THREE.Object3D();
-  const byType = [[], [], []];
+  const cloudBuckets = Array.from({ length: 9 }, () => []); // 3 species × 3 tonal layers
+
   treeSpots.forEach((t, i) => {
-    const s = 0.88 + (i % 5) * 0.12;
-    dummy.position.set(t.x, 2.1 * s, t.z);
-    dummy.rotation.set(0, i * 0.9, 0);
+    const s = 0.88 + ((i * 7) % 5) * 0.11;
+    const yaw = i * 1.37;
+    const leanX = Math.sin(yaw) * 0.06;
+    const leanZ = Math.cos(yaw) * 0.06;
+
+    // Carved travertine planter ring + dark volcanic soil + warm recessed architectural uplight
+    dummy.position.set(t.x, 0.24, t.z);
+    dummy.rotation.set(0, yaw, 0);
+    dummy.scale.set(s * 0.92, 1, s * 0.92);
+    dummy.updateMatrix();
+    planterInst.setMatrixAt(i, dummy.matrix);
+    soilInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(t.x, 0.44, t.z);
+    dummy.scale.set(s * 1.15, 1, s * 1.15);
+    dummy.updateMatrix();
+    uplightInst.setMatrixAt(i, dummy.matrix);
+
+    // Sculpted slightly leaning flared trunk
+    dummy.position.set(t.x, 0.3 + 1.6 * s, t.z);
+    dummy.rotation.set(leanX, yaw, leanZ);
     dummy.scale.set(s, s, s);
     dummy.updateMatrix();
     trunkInst.setMatrixAt(i, dummy.matrix);
-    byType[t.type].push({ x: t.x, z: t.z, s, i });
-  });
-  root.add(trunkInst);
 
-  byType.forEach((list, tIdx) => {
-    const cInst = new THREE.InstancedMesh(canopyGeo, canopyMats[tIdx], list.length);
-    list.forEach((t, i) => {
-      dummy.position.set(t.x, 4.6 * t.s, t.z);
-      dummy.rotation.set(0, t.i * 1.1, 0);
-      dummy.scale.set(t.s * 1.15, t.s * 0.88, t.s * 1.15);
+    // 4 Organic Forked Limbs + 4 asymmetric layered cloud-pruned foliage clusters
+    for (let b = 0; b < 4; b++) {
+      const ang = yaw + (b * Math.PI * 0.5) + (b % 2) * 0.22;
+      const tilt = 0.48 + (b % 2) * 0.16;
+      const bLen = 2.2 * s * (0.88 + (b % 2) * 0.18);
+      const startY = 0.3 + (2.25 + (b % 2) * 0.42) * s;
+      const tipX = t.x + Math.cos(ang) * Math.sin(tilt) * bLen;
+      const tipZ = t.z + Math.sin(ang) * Math.sin(tilt) * bLen;
+      const tipY = startY + Math.cos(tilt) * bLen;
+
+      dummy.position.set((t.x + tipX) * 0.5, (startY + tipY) * 0.5, (t.z + tipZ) * 0.5);
+      dummy.rotation.set(Math.sin(ang) * tilt, 0, -Math.cos(ang) * tilt);
+      dummy.scale.set(s, bLen / 2.2, s);
       dummy.updateMatrix();
-      cInst.setMatrixAt(i, dummy.matrix);
+      branchInst.setMatrixAt(i * 4 + b, dummy.matrix);
+
+      // Flattened organic cloud canopy perched on each limb tip
+      const toneIdx = b % 3;
+      cloudBuckets[t.type * 3 + toneIdx].push({
+        x: tipX + Math.cos(ang) * 0.35 * s,
+        y: tipY + 0.18 * s,
+        z: tipZ + Math.sin(ang) * 0.35 * s,
+        sx: s * (1.28 + (b % 2) * 0.24),
+        sy: s * (0.48 + (b % 3) * 0.08),
+        sz: s * (1.16 + ((b + 1) % 2) * 0.22),
+        ry: ang
+      });
+    }
+
+    // Upper central sculptural crown tier + sunlit apex cluster
+    cloudBuckets[t.type * 3 + 1].push({
+      x: t.x + Math.cos(yaw) * 0.25 * s,
+      y: 0.3 + 4.95 * s,
+      z: t.z + Math.sin(yaw) * 0.25 * s,
+      sx: s * 1.52,
+      sy: s * 0.56,
+      sz: s * 1.42,
+      ry: yaw + 0.6
+    });
+    cloudBuckets[t.type * 3 + 2].push({
+      x: t.x - Math.sin(yaw) * 0.3 * s,
+      y: 0.3 + 5.65 * s,
+      z: t.z + Math.cos(yaw) * 0.3 * s,
+      sx: s * 1.05,
+      sy: s * 0.44,
+      sz: s * 0.98,
+      ry: yaw + 1.4
+    });
+  });
+
+  root.add(trunkInst, branchInst, planterInst, soilInst, uplightInst);
+
+  cloudBuckets.forEach((list, bIdx) => {
+    if (!list.length) return;
+    const mat = foliageTiers[Math.floor(bIdx / 3)][bIdx % 3];
+    const cInst = new THREE.InstancedMesh(cloudGeo, mat, list.length);
+    list.forEach((c, idx) => {
+      dummy.position.set(c.x, c.y, c.z);
+      dummy.rotation.set(0, c.ry, 0);
+      dummy.scale.set(c.sx, c.sy, c.sz);
+      dummy.updateMatrix();
+      cInst.setMatrixAt(idx, dummy.matrix);
     });
     root.add(cInst);
   });
 
-  // Manicured Boxwood Hedge Spheres & Warm Garden Bollard Lanterns along the lanes!
-  const shrubGeo = new THREE.DodecahedronGeometry(0.72, 1);
-  const shrubMat = new THREE.MeshStandardMaterial({ color: 0x245a2d, roughness: 0.9 });
-  const bollardGeo = new THREE.CylinderGeometry(0.08, 0.1, 0.95, 6);
-  const bollardTopGeo = new THREE.SphereGeometry(0.14, 6, 6);
+  // Designer Layered Ornamental Shrub Mounds & Sleek Architectural Bronze Garden Bollards (skipping J&R pool & villa forecourts!)
+  const shrubGeo = new THREE.IcosahedronGeometry(0.68, 1);
+  const shrubDarkMat = new THREE.MeshStandardMaterial({ color: 0x1d4724, roughness: 0.9 });
+  const shrubSageMat = new THREE.MeshStandardMaterial({ color: 0x34613b, roughness: 0.88 });
+  const bollardGeo = new THREE.CylinderGeometry(0.075, 0.085, 0.92, 8);
+  const bollardTopGeo = new THREE.CylinderGeometry(0.085, 0.085, 0.14, 8);
   const gardenSpots = [];
   for (let gx = -68; gx <= 68; gx += 8) {
-    gardenSpots.push({ x: gx, z: -5.4 }, { x: gx, z: 5.4 });
+    for (const gz of [-5.5, 5.5]) {
+      if (!isBlockedByVillaOrPool(gx, gz, 0.8) && !isBlockedByVillaOrPool(gx + 1.8, gz, 0.8)) {
+        gardenSpots.push({ x: gx, z: gz });
+      }
+    }
   }
-  const shrubInst = new THREE.InstancedMesh(shrubGeo, shrubMat, gardenSpots.length);
+  const shrubInstA = new THREE.InstancedMesh(shrubGeo, shrubDarkMat, gardenSpots.length);
+  const shrubInstB = new THREE.InstancedMesh(shrubGeo, shrubSageMat, gardenSpots.length);
   const bolInst = new THREE.InstancedMesh(bollardGeo, bronzeMat, gardenSpots.length);
   const bolGlowInst = new THREE.InstancedMesh(bollardTopGeo, lanternMat, gardenSpots.length);
   gardenSpots.forEach((g, i) => {
-    dummy.rotation.set(0, i * 0.5, 0);
-    dummy.scale.set(1.1, 0.78, 1.1);
-    dummy.position.set(g.x + 1.8, 0.55, g.z);
+    dummy.rotation.set(0, i * 0.7, 0);
+    dummy.scale.set(1.45, 0.56, 1.15);
+    dummy.position.set(g.x + 1.8, 0.36, g.z);
     dummy.updateMatrix();
-    shrubInst.setMatrixAt(i, dummy.matrix);
+    shrubInstA.setMatrixAt(i, dummy.matrix);
 
+    dummy.rotation.set(0, i * 1.1 + 0.5, 0);
+    dummy.scale.set(0.95, 0.48, 0.92);
+    dummy.position.set(g.x + 2.55, 0.3, g.z + (g.z > 0 ? 0.35 : -0.35));
+    dummy.updateMatrix();
+    shrubInstB.setMatrixAt(i, dummy.matrix);
+
+    dummy.rotation.set(0, 0, 0);
     dummy.scale.set(1, 1, 1);
-    dummy.position.set(g.x, 0.58, g.z);
+    dummy.position.set(g.x, 0.56, g.z);
     dummy.updateMatrix();
     bolInst.setMatrixAt(i, dummy.matrix);
 
-    dummy.position.set(g.x, 1.12, g.z);
+    dummy.position.set(g.x, 0.96, g.z);
     dummy.updateMatrix();
     bolGlowInst.setMatrixAt(i, dummy.matrix);
   });
-  root.add(shrubInst, bolInst, bolGlowInst);
+  root.add(shrubInstA, shrubInstB, bolInst, bolGlowInst);
 
   scene.add(root);
 
@@ -2224,8 +2373,12 @@ export function buildLakevilleVillas(scene) {
 
   return {
     group: root,
+    jrMansion: jrRef,
     rideJRElevator,
-    update(dt, playerPos, controller) {
+    update(dt, playerPos, controller, elapsed = 0) {
+      if (jrRef && typeof jrRef.update === 'function') {
+        jrRef.update(dt, elapsed);
+      }
       if (!jrRef || !jrRef.elevCab) return;
       const targetY = JR_RESIDENCE.levels[jrElevFloor].y;
       if (Math.abs(targetY - jrElevCurY) > 0.05) {
