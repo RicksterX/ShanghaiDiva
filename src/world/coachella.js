@@ -996,65 +996,106 @@ export function buildCoachellaFestival(scene, soundEngine = null) {
     yFloor.receiveShadow = true;
     tent.add(yFloor);
 
-    // 2) Blackout Warehouse Tent Walls (leaving wide 12m walk-in entrance archway on North side!)
-    const backWall = new THREE.Mesh(new THREE.BoxGeometry(yW, yWallH, 0.45), yumaBlackMat);
-    backWall.position.set(0, yWallH * 0.5, yD * 0.5);
-    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.45, yWallH, yD), yumaBlackMat);
-    leftWall.position.set(-yW * 0.5, yWallH * 0.5, 0);
-    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.45, yWallH, yD), yumaBlackMat);
-    rightWall.position.set(yW * 0.5, yWallH * 0.5, 0);
-    // North Entrance Side Panels flanking 12m open portal
-    const frontWallL = new THREE.Mesh(new THREE.BoxGeometry(12, yWallH, 0.45), yumaBlackMat);
-    frontWallL.position.set(-12, yWallH * 0.5, -yD * 0.5);
-    const frontWallR = new THREE.Mesh(new THREE.BoxGeometry(12, yWallH, 0.45), yumaBlackMat);
-    frontWallR.position.set(12, yWallH * 0.5, -yD * 0.5);
-    const frontHeader = new THREE.Mesh(new THREE.BoxGeometry(12.4, 2.6, 0.55), yumaBlackMat);
-    frontHeader.position.set(0, yWallH - 1.3, -yD * 0.5);
-    tent.add(backWall, leftWall, rightWall, frontWallL, frontWallR, frontHeader);
+    // 2) Authentic White-Exterior / Blackout-Interior Warehouse Tent Walls + Sealed Gable Ends!
+    const yumaOuterWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf3f5f9, roughness: 0.52, metalness: 0.08 });
+    const addDoubleFacedWall = (w, h, d, x, y, z) => {
+      // Crisp white exterior shell + pitch-black blackout interior liner!
+      const outer = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), yumaOuterWhiteMat);
+      outer.position.set(x, y, z);
+      tent.add(outer);
+    };
+    addDoubleFacedWall(yW, yWallH, 0.55, 0, yWallH * 0.5, yD * 0.5);
+    addDoubleFacedWall(0.55, yWallH, yD, -yW * 0.5, yWallH * 0.5, 0);
+    addDoubleFacedWall(0.55, yWallH, yD, yW * 0.5, yWallH * 0.5, 0);
+    // North Entrance Side Panels flanking a sleek 8m walk-in club entrance portal
+    addDoubleFacedWall(14, yWallH, 0.55, -11, yWallH * 0.5, -yD * 0.5);
+    addDoubleFacedWall(14, yWallH, 0.55, 11, yWallH * 0.5, -yD * 0.5);
+    addDoubleFacedWall(8.4, yWallH - 3.8, 0.55, 0, 3.8 + (yWallH - 3.8) * 0.5, -yD * 0.5);
 
-    // Perimeter Wall Colliders (keeping the 12m North entrance 100% open to walk right inside!)
+    // Pitch-black acoustic blackout drapery lining ALL interior walls (no light bleed!)
+    const inBack = new THREE.Mesh(new THREE.PlaneGeometry(yW - 0.6, yWallH - 0.2), yumaBlackMat);
+    inBack.position.set(0, yWallH * 0.5, yD * 0.5 - 0.3);
+    inBack.rotation.y = Math.PI;
+    const inLeft = new THREE.Mesh(new THREE.PlaneGeometry(yD - 0.6, yWallH - 0.2), yumaBlackMat);
+    inLeft.position.set(-yW * 0.5 + 0.3, yWallH * 0.5, 0);
+    inLeft.rotation.y = Math.PI * 0.5;
+    const inRight = new THREE.Mesh(new THREE.PlaneGeometry(yD - 0.6, yWallH - 0.2), yumaBlackMat);
+    inRight.position.set(yW * 0.5 - 0.3, yWallH * 0.5, 0);
+    inRight.rotation.y = -Math.PI * 0.5;
+    const inFrontL = new THREE.Mesh(new THREE.PlaneGeometry(13.8, yWallH - 0.2), yumaBlackMat);
+    inFrontL.position.set(-11, yWallH * 0.5, -yD * 0.5 + 0.3);
+    const inFrontR = new THREE.Mesh(new THREE.PlaneGeometry(13.8, yWallH - 0.2), yumaBlackMat);
+    inFrontR.position.set(11, yWallH * 0.5, -yD * 0.5 + 0.3);
+    tent.add(inBack, inLeft, inRight, inFrontL, inFrontR);
+
+    // Covered Dark-Club Walk-In Entrance Vestibule on North Portal (blocks light leak & feels like real Yuma entry!)
+    const vestRoof = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.35, 3.6), yumaOuterWhiteMat);
+    vestRoof.position.set(0, 3.95, -yD * 0.5 - 1.7);
+    const vestSideL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.85, 3.6), yumaOuterWhiteMat);
+    vestSideL.position.set(-4.05, 1.92, -yD * 0.5 - 1.7);
+    const vestSideR = vestSideL.clone();
+    vestSideR.position.x = 4.05;
+    tent.add(vestRoof, vestSideL, vestSideR);
+
+    // Perimeter Wall Colliders (keeping the 8m North walk-in entrance 100% open!)
     registerCollider(cx + yCx, cz + yCz + yD * 0.5, yW * 0.5, 0.5, yWallH, GROUND_Y);
     registerCollider(cx + yCx - yW * 0.5, cz + yCz, 0.5, yD * 0.5, yWallH, GROUND_Y);
     registerCollider(cx + yCx + yW * 0.5, cz + yCz, 0.5, yD * 0.5, yWallH, GROUND_Y);
-    registerCollider(cx + yCx - 12, cz + yCz - yD * 0.5, 6, 0.5, yWallH, GROUND_Y);
-    registerCollider(cx + yCx + 12, cz + yCz - yD * 0.5, 6, 0.5, yWallH, GROUND_Y);
+    registerCollider(cx + yCx - 11, cz + yCz - yD * 0.5, 7, 0.5, yWallH, GROUND_Y);
+    registerCollider(cx + yCx + 11, cz + yCz - yD * 0.5, 7, 0.5, yWallH, GROUND_Y);
 
-    // 3) Pitched Starfield-Sparkle Tent Roof + Overhead Steel Truss Rafters & Linear LED Tubes
+    // 3) Airtight Pitched White Tent Roof + Closed Triangular Gable End-Walls + Starry Interior Ceiling!
     const slopeRun = yW * 0.5;
     const slopeRise = yRidgeH - yWallH;
-    const slopeLen = Math.hypot(slopeRun, slopeRise) + 0.6;
+    const slopeLen = Math.hypot(slopeRun, slopeRise) + 0.5;
     const slopeAng = Math.atan2(slopeRise, slopeRun);
     for (const side of [-1, 1]) {
-      const roofPanel = new THREE.Mesh(new THREE.PlaneGeometry(slopeLen, yD + 0.6), yumaStarMat);
-      roofPanel.position.set(side * slopeRun * 0.5, yWallH + slopeRise * 0.5, 0);
-      roofPanel.rotation.x = Math.PI * 0.5;
-      roofPanel.rotation.y = side * slopeAng;
-      tent.add(roofPanel);
-
-      // Exterior white-silver Coachella tent top membrane (just above starry inner liner)
-      const outerRoof = new THREE.Mesh(new THREE.PlaneGeometry(slopeLen, yD + 0.6), tentCanvasMat);
+      // Solid opaque white exterior pitched roof slab (using BoxGeometry rotated cleanly around Z!)
+      const outerRoof = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, 0.28, yD + 0.6), yumaOuterWhiteMat);
       outerRoof.position.set(side * slopeRun * 0.5, yWallH + slopeRise * 0.5 + 0.14, 0);
-      outerRoof.rotation.x = -Math.PI * 0.5;
-      outerRoof.rotation.y = -side * slopeAng;
+      outerRoof.rotation.z = -side * slopeAng;
       tent.add(outerRoof);
 
-      // Crisp cyan-white LED light bars running along the sloped roof trusses (just like the reference photo!)
-      for (const lz of [-9, -3, 3, 9]) {
-        const tube = new THREE.Mesh(new THREE.BoxGeometry(slopeLen * 0.72, 0.12, 0.12), yumaCyanTubeMat);
-        tube.position.set(side * slopeRun * 0.52, yWallH + slopeRise * 0.48 - 0.16, lz);
+      // Starry dark-indigo interior ceiling liner right underneath the roof slab
+      const innerCeil = new THREE.Mesh(new THREE.BoxGeometry(slopeLen - 0.3, 0.08, yD - 0.3), yumaStarMat);
+      innerCeil.position.set(side * slopeRun * 0.5, yWallH + slopeRise * 0.5 - 0.06, 0);
+      innerCeil.rotation.z = -side * slopeAng;
+      tent.add(innerCeil);
+
+      // Crisp cyan-white LED light bars tucked cleanly along interior sloped roof trusses!
+      for (const lz of [-8, -2.5, 3, 8.5]) {
+        const tube = new THREE.Mesh(new THREE.BoxGeometry(slopeLen * 0.62, 0.1, 0.1), yumaCyanTubeMat);
+        tube.position.set(side * slopeRun * 0.48, yWallH + slopeRise * 0.5 - 0.22, lz);
         tube.rotation.z = -side * slopeAng;
         tent.add(tube);
       }
     }
 
-    // Glowing "YUMA · DISCO SHARK" Entrance Marquee on North Facade
+    // Sealed Triangular Gable End-Walls (North & South) so the tent roof is 100% airtight!
+    const gableShape = new THREE.Shape();
+    gableShape.moveTo(-slopeRun, 0);
+    gableShape.lineTo(slopeRun, 0);
+    gableShape.lineTo(0, slopeRise);
+    gableShape.closePath();
+    const gableGeo = new THREE.ShapeGeometry(gableShape);
+    for (const gz of [-yD * 0.5, yD * 0.5]) {
+      const outerGable = new THREE.Mesh(gableGeo, yumaOuterWhiteMat);
+      outerGable.position.set(0, yWallH, gz + (gz > 0 ? 0.28 : -0.28));
+      if (gz < 0) outerGable.rotation.y = Math.PI;
+      const innerGable = new THREE.Mesh(gableGeo, yumaBlackMat);
+      innerGable.position.set(0, yWallH, gz + (gz > 0 ? -0.28 : 0.28));
+      if (gz > 0) innerGable.rotation.y = Math.PI;
+      tent.add(outerGable, innerGable);
+    }
+
+    // Glowing "YUMA TENT" Entrance Marquee mounted cleanly above the North Walk-In Vestibule!
     const yumaSign = new THREE.Mesh(
-      new THREE.PlaneGeometry(13.5, 2.3),
+      new THREE.PlaneGeometry(11.5, 2.0),
       new THREE.MeshBasicMaterial({
         map: createFestivalBannerTexture('YUMA TENT', 'UNDERGROUND HOUSE · DISCO SHARK', ['#00d4ff', '#a855f7', '#ff2e97'])
       })
     );
-    yumaSign.position.set(0, yWallH - 1.25, -yD * 0.5 - 0.32);
+    yumaSign.position.set(0, 5.55, -yD * 0.5 - 0.34);
     yumaSign.rotation.y = Math.PI;
     tent.add(yumaSign);
 
@@ -1112,37 +1153,37 @@ export function buildCoachellaFestival(scene, soundEngine = null) {
     tent.add(shark);
     yumaDiscoShark = shark;
 
-    // Twin Dramatic Cyan-White Volumetric Spotlights bathing the Disco Shark from both sides (just like the photo!)
-    const sharkSpotGeo = new THREE.ConeGeometry(4.4, 16.5, 14, 1, true);
+    // Twin Dramatic Cyan-White Volumetric Spotlights bathing the Disco Shark strictly INSIDE the tent!
+    const sharkSpotGeo = new THREE.ConeGeometry(2.5, 9.2, 14, 1, true);
     const sharkSpotMat = new THREE.MeshBasicMaterial({
       color: 0xaef6ff,
       transparent: true,
-      opacity: 0.24,
+      opacity: 0.22,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       side: THREE.DoubleSide
     });
     for (const side of [-1, 1]) {
       const sp = new THREE.Mesh(sharkSpotGeo, sharkSpotMat);
-      sp.position.set(side * 8.2, 8.6, -1.2);
-      sp.rotation.z = side * Math.PI * 0.46;
+      sp.position.set(side * 5.2, 7.9, -1.2);
+      sp.rotation.z = side * Math.PI * 0.44;
       tent.add(sp);
     }
 
-    // 5) Giant Spinning Center Mirrorball + Radial Starburst Light Beams (behind the shark!)
-    const mBall = new THREE.Mesh(new THREE.SphereGeometry(1.15, 18, 14), discoMirrorMat);
-    mBall.position.set(0, 7.6, -7.8);
+    // 5) Giant Spinning Center Mirrorball + Contained Interior Starburst Light Beams!
+    const mBall = new THREE.Mesh(new THREE.SphereGeometry(1.1, 18, 14), discoMirrorMat);
+    mBall.position.set(0, 7.2, -5.6);
     tent.add(mBall);
     yumaMirrorball = mBall;
 
     const rayFan = new THREE.Group();
-    rayFan.position.set(0, 7.6, -7.8);
-    const rayGeo = new THREE.CylinderGeometry(0.04, 0.45, 13.5, 5, 1, true);
-    rayGeo.translate(0, -6.75, 0);
+    rayFan.position.set(0, 7.2, -5.6);
+    const rayGeo = new THREE.CylinderGeometry(0.035, 0.26, 6.4, 5, 1, true);
+    rayGeo.translate(0, -3.2, 0);
     const rayMat = new THREE.MeshBasicMaterial({
       color: 0xd8f8ff,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.18,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       side: THREE.DoubleSide
@@ -1150,8 +1191,8 @@ export function buildCoachellaFestival(scene, soundEngine = null) {
     for (let r = 0; r < 10; r++) {
       const a = (r / 10) * Math.PI * 2;
       const ray = new THREE.Mesh(rayGeo, rayMat);
-      ray.rotation.z = Math.cos(a) * 1.15;
-      ray.rotation.x = Math.sin(a) * 1.15;
+      ray.rotation.z = Math.cos(a) * 0.78;
+      ray.rotation.x = Math.sin(a) * 0.78;
       rayFan.add(ray);
     }
     tent.add(rayFan);
@@ -2000,8 +2041,8 @@ export function buildCoachellaFestival(scene, soundEngine = null) {
     addStageLaserFan(36, 15.4, -52, 0, 8, [0xffd166, 0xff6b52, 0x38e8ff, 0xff4da6], 30, 0.85, 0.58, 20, 0.85);
     // 3) SAHARA TENT — Sleek cyan/magenta rave lasers sweeping across the Sahara dancefloor!
     addStageLaserFan(58, 12.6, 12, -Math.PI * 0.5, 8, [0x00f5ff, 0xff1e8e, 0x39ff14, 0xffe600], 22, 0.74, 0.44, 16, 1.35);
-    // 4) YUMA TENT — Subtle underground cyan/violet lasers inside Yuma Tent!
-    addStageLaserFan(2, 9.2, 63, Math.PI, 6, [0x00f0ff, 0xa855f7, 0xff2e97, 0xd8f8ff], 15, 0.68, 0.36, 12, 1.15);
+    // 4) YUMA TENT — Strictly contained interior cyan/violet lasers inside Yuma Tent (zero light leak!)
+    addStageLaserFan(2, 7.6, 62, Math.PI, 6, [0x00f0ff, 0xa855f7, 0xff2e97, 0xd8f8ff], 9.8, 0.55, 0.22, 8, 1.15);
   }
 
   // ── 13. STAGE PYROTECHNIC FLAME JETS (舞台前排节奏火焰喷射器!) ──

@@ -19,6 +19,7 @@ import {
   isInsideShanghaiTowerLobby,
   isInsideShanghaiTower118F,
   isInsideHongqiaoTerminal,
+  isInsideJRResidence,
   isInsideWalkableBuilding,
   getRiverBanks,
   isOverWater,
@@ -963,9 +964,10 @@ export class VehicleController {
       (isInsideShanghaiTowerLobby(this.position.x, this.position.z, 0.5) ||
         isInsideShanghaiTower118F(this.position.x, this.position.y, this.position.z, 0.5));
     const inHQ = this.mode === 'walk' && isInsideHongqiaoTerminal(this.position.x, this.position.z, 0.5);
-    const indoors = inClub || inMall || inQuShui || inWHotel || inST || inHQ;
-    const dist = (inClub || inQuShui ? 4.0 : inMall || inWHotel || inST || inHQ ? 4.5 : meta.camDist) * this.camDistScale;
-    const height = (inClub || inQuShui ? 2.05 : inMall || inWHotel || inST || inHQ ? 2.3 : meta.camHeight) * this.camDistScale;
+    const inJR = this.mode === 'walk' && isInsideJRResidence(this.position.x, this.position.z, 0.5) && this.position.y < GROUND_Y + 25.0;
+    const indoors = inClub || inMall || inQuShui || inWHotel || inST || inHQ || inJR;
+    const dist = (inClub || inQuShui || inJR ? 4.0 : inMall || inWHotel || inST || inHQ ? 4.5 : meta.camDist) * this.camDistScale;
+    const height = (inClub || inQuShui || inJR ? 2.05 : inMall || inWHotel || inST || inHQ ? 2.3 : meta.camHeight) * this.camDistScale;
     const minCamY = inClub || inQuShui ? this.position.y + 0.75 : WATER_Y + 1.4;
     let camY = Math.max(minCamY, this.position.y + height + Math.sin(this.camPitch) * dist * (indoors ? 0.36 : 0.85));
     if (inClub) {

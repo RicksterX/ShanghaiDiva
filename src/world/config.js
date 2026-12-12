@@ -729,6 +729,97 @@ export function getCoachellaZone(x, y, z) {
   return { id: 'chill', label: '科切拉音乐节 · SPECTRA 彩虹塔草坪 🌴' };
 }
 
+// Lakeville Heritage Villas (翠湖天地风貌别墅区 — Xintiandi Puxi, 10 Detached Heritage Villas: 4F Above + 2F Underground!)
+export const LAKEVILLE = {
+  cx: -586,
+  cz: 389,
+  halfW: 80, // x in [-666, -506] (cleanly between x=-680 & x=-490 avenues, 100% clear of North-South Elevated!)
+  halfD: 55  // z in [334, 444] (cleanly between z=320 & z=460, 110m south of Yan'an Elevated cloverleaf!)
+};
+
+// Jacky & Ricky's Walk-In 7-Level Dream Mansion ("J&R Residence": B1 Berlin Nightclub + 1F–5F + Rooftop DJ Terrace!)
+export const JR_RESIDENCE = {
+  cx: -586,
+  cz: 415,
+  halfW: 14.5, // 29m wide grand mansion footprint!
+  halfD: 10.2, // 20.4m deep grand mansion footprint!
+  levels: [
+    { y: -5.2,  label: 'J&R Residence · B1 柏林风地下夜店 & 暗室 🪩' },
+    { y: 1.15,  label: 'J&R Residence · 1F 起居生活层 (实木客厅/餐厅/厨房)' },
+    { y: 6.05,  label: 'J&R Residence · 2F 卧室层 A (卧室①② & 阅读休闲角)' },
+    { y: 10.95, label: 'J&R Residence · 3F 室内森林花园层 🌿' },
+    { y: 15.85, label: 'J&R Residence · 4F 卧室层 B (卧室③④ & 步入式更衣间)' },
+    { y: 20.75, label: 'J&R Residence · 5F 休闲创作层 (影音厅/录音室/轻酒吧) 🎬' },
+    { y: 25.65, label: 'J&R Residence · ROOF 屋顶 DJ 派对露台 ✨🎧' }
+  ],
+  // Central Panoramic Glass Home Elevator (local x=0, z=-5.8 -> rotated 180° = world x=-586, z=420.8)
+  elev: {
+    wx: -586,
+    wz: 420.8,
+    halfW: 2.2,
+    halfD: 2.2
+  }
+};
+
+export function isInsideJRResidence(x, z, margin = 0) {
+  return (
+    Math.abs(x - JR_RESIDENCE.cx) <= JR_RESIDENCE.halfW + margin &&
+    Math.abs(z - JR_RESIDENCE.cz) <= JR_RESIDENCE.halfD + margin
+  );
+}
+
+export function getJRResidenceHeight(x, z, currentY = GROUND_Y) {
+  const { cx, cz, levels } = JR_RESIDENCE;
+  // Front wide granite entry staircase climbing from poolside patio (z=403.8) up to 1F plinth (z=406.5)
+  if (z >= 403.5 && z <= 406.8 && Math.abs(x - cx) <= 4.2) {
+    const u = Math.max(0, Math.min(1, (z - 403.8) / 2.6));
+    return GROUND_Y + 0.16 + u * (levels[1].y - 0.16);
+  }
+  if (!isInsideJRResidence(x, z, 0.25)) return null;
+
+  const relY = currentY - GROUND_Y;
+  // Default to 1F when walking in from outside ground level (not B1!)
+  let bestY = levels[1].y;
+  let bestDiff = Infinity;
+  for (let i = 0; i < levels.length; i++) {
+    const d = Math.abs(levels[i].y - relY);
+    if (d < bestDiff) {
+      bestDiff = d;
+      bestY = levels[i].y;
+    }
+  }
+  return GROUND_Y + bestY;
+}
+
+export function getJRResidenceFloorIdx(y) {
+  const relY = y - GROUND_Y;
+  let best = 0;
+  let bestDiff = Infinity;
+  for (let i = 0; i < JR_RESIDENCE.levels.length; i++) {
+    const d = Math.abs(JR_RESIDENCE.levels[i].y - relY);
+    if (d < bestDiff) {
+      bestDiff = d;
+      best = i;
+    }
+  }
+  return best;
+}
+
+export function getLakevilleZone(x, y, z) {
+  if (isInsideJRResidence(x, z, 1.5) && y < GROUND_Y + 32) {
+    const fl = getJRResidenceFloorIdx(y);
+    return { id: 'jr_residence', label: JR_RESIDENCE.levels[fl].label };
+  }
+  if (
+    Math.abs(x - LAKEVILLE.cx) <= LAKEVILLE.halfW + 6 &&
+    Math.abs(z - LAKEVILLE.cz) <= LAKEVILLE.halfD + 6 &&
+    y < GROUND_Y + 35
+  ) {
+    return { id: 'lakeville', label: '新天地 · 翠湖天地风貌别墅区 (10栋独栋 4F+B2)' };
+  }
+  return null;
+}
+
 // Qu Shui Lan Ting (曲水兰亭 — South Bund Secret B1 + 4F Grand Luxury Thermal Resort, 80m × 68m!)
 export const QUSHUI = {
   cx: -222,
@@ -810,6 +901,7 @@ export function isInsideWalkableBuilding(x, y, z, margin = 0) {
   ) {
     return true;
   }
+  if (isInsideJRResidence(x, z, margin) && y >= GROUND_Y - 7.0 && y < GROUND_Y + 34) return true;
   return false;
 }
 
@@ -1067,6 +1159,10 @@ export function getSupportHeight(x, z, currentY = GROUND_Y) {
     const west = getRiverBanks(z).west;
     if (x >= west - 2 && x <= west + 13) return { y: GROUND_Y + 0.38, surface: 'pier' };
   }
+
+  // Jacky & Ricky's Walk-In 5-Level J&R Residence (1F–5F + Front Entry Stairs + Curved Balconies!)
+  const jrY = getJRResidenceHeight(x, z, currentY);
+  if (jrY !== null) return { y: jrY, surface: 'indoor' };
 
   // Spectra Walk-In Rainbow Spiral Observation Tower (walkable 6-turn spiral ramp + 360° rooftop deck!)
   const spectraY = getSpectraHeight(x, z, currentY);
@@ -1338,6 +1434,61 @@ export const LANDMARKS = [
     district: '北外滩 · 上海W酒店顶楼停机坪'
   },
   {
+    id: 'lakeville',
+    name: '翠湖天地风貌别墅区 (新天地)',
+    en: 'Lakeville Heritage Villas',
+    x: -501,
+    z: 389,
+    y: GROUND_Y + 0.12,
+    yaw: -Math.PI * 0.5,
+    preferredVehicle: 'walk',
+    district: '新天地 · 翠湖天地风貌别墅区'
+  },
+  {
+    id: 'sara_george_villa',
+    name: 'Sara & George 婚房 (翠湖天地1号)',
+    en: "Sara & George's Villa",
+    x: -586,
+    z: 381,
+    y: GROUND_Y + 0.14,
+    yaw: Math.PI,
+    preferredVehicle: 'walk',
+    district: '新天地 · Sara & George 婚房'
+  },
+  {
+    id: 'jr_residence',
+    name: 'J&R Residence (Jacky & Ricky 别墅)',
+    en: 'J&R Residence',
+    x: -586,
+    z: 392,
+    y: GROUND_Y + 0.14,
+    yaw: 0,
+    preferredVehicle: 'walk',
+    district: '新天地 · J&R Residence (Jacky & Ricky)'
+  },
+  {
+    id: 'kevin_chua_villa',
+    name: 'Kevin & Chua 别墅 (翠湖天地2号)',
+    en: "Kevin & Chua's Villa",
+    x: -557,
+    z: 381,
+    y: GROUND_Y + 0.14,
+    yaw: Math.PI,
+    preferredVehicle: 'walk',
+    district: '新天地 · Kevin & Chua 别墅'
+  },
+  {
+    id: 'rui_ding_villa',
+    name: 'Rui & Ding 别墅 (翠湖天地3号)',
+    en: "Rui & Ding's Curved Sequence",
+    x: -615,
+    z: 381,
+    y: GROUND_Y + 0.14,
+    yaw: Math.PI,
+    preferredVehicle: 'walk',
+    district: '新天地 · Rui & Ding 别墅'
+  },
+  {
     id: 'coachella',
     name: '科切拉音乐节 (浦东滨江)',
     en: 'Coachella Shanghai',
@@ -1409,6 +1560,11 @@ export const NAMED_POIS = [
   { name: '滨江星光摩天轮 & 迈阿密潮流艺术街区', x: 306, z: -336 },
   { name: '莫比乌斯星环大桥 (浦东↔浦西)', x: 130, z: -515 },
   { name: '陆家嘴北滨江 · 公共天体沙滩 & Beach Club', x: 158, z: -328 },
+  { name: 'Rui & Ding 别墅 (翠湖天地3号)', x: -615, z: 363 },
+  { name: 'Kevin & Chua 别墅 (翠湖天地2号)', x: -557, z: 363 },
+  { name: 'J&R Residence (Jacky & Ricky)', x: -586, z: 415 },
+  { name: 'Sara & George 婚房 (翠湖天地1号)', x: -586, z: 363 },
+  { name: '翠湖天地风貌别墅区 (新天地)', x: -586, z: 389 },
   { name: '科切拉音乐节 (浦东滨江)', x: 320, z: 328 },
   { name: '曲水兰亭 (南外滩4F汤泉)', x: -222, z: 374 },
   { name: '上海外滩W酒店 (北外滩)', x: -135, z: -468 },
@@ -1488,6 +1644,15 @@ export function getDistrictAndNearestPOI(x, y, z) {
     return {
       district: hqTermZone.label,
       nearestName: '上海虹桥国际机场 T2 航站楼',
+      nearestDist: 0
+    };
+  }
+
+  const lakevilleZone = getLakevilleZone(x, y, z);
+  if (lakevilleZone) {
+    return {
+      district: lakevilleZone.label,
+      nearestName: '翠湖天地风貌别墅区 (新天地)',
       nearestDist: 0
     };
   }

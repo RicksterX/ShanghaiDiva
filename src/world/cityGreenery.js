@@ -6,13 +6,15 @@ import {
   isInSuzhouCreek,
   buildingColliders,
   COACHELLA,
+  LAKEVILLE,
   LUJIAZUI_BEACH,
   STARLIGHT_DISTRICT,
   SHANGHAI_TOWER,
   W_HOTEL,
   QUSHUI,
   CLUB_GEMINI,
-  DAIMARU
+  DAIMARU,
+  HONGQIAO_AIRPORT
 } from './config.js';
 
 /**
@@ -45,6 +47,14 @@ export function buildCityGreenery(scene) {
     // Keep clear of Hongqiao Airport runways, apron & T2 terminal forecourt
     if (x < -1000 && z > -290 && z < 720) return false;
 
+    // Keep clear of Lakeville Heritage Villas (has its own manicured estate trees & gardens!)
+    if (
+      Math.abs(x - LAKEVILLE.cx) < LAKEVILLE.halfW + 8 &&
+      Math.abs(z - LAKEVILLE.cz) < LAKEVILLE.halfD + 8
+    ) {
+      return false;
+    }
+
     // Keep clear of Coachella Festival Polo Grounds (already has its own palm layout!)
     if (
       Math.abs(x - COACHELLA.cx) < COACHELLA.halfW + 10 &&
@@ -72,6 +82,21 @@ export function buildCityGreenery(scene) {
     ) {
       return false;
     }
+    // Keep clear of ALL walk-in indoor building footprints (which have hollow interiors without solid center colliders!)
+    if (Math.abs(x - CLUB_GEMINI.cx) < CLUB_GEMINI.halfW + pad + 1.5 && Math.abs(z - CLUB_GEMINI.cz) < CLUB_GEMINI.halfD + pad + 1.5) return false;
+    if (Math.abs(x - DAIMARU.cx) < DAIMARU.halfW + pad + 1.5 && Math.abs(z - DAIMARU.cz) < DAIMARU.halfD + pad + 1.5) return false;
+    if (Math.abs(x - QUSHUI.cx) < QUSHUI.halfW + pad + 2.0 && Math.abs(z - QUSHUI.cz) < QUSHUI.halfD + pad + 2.0) return false;
+    if (Math.abs(x - W_HOTEL.lobby.cx) < W_HOTEL.lobby.halfW + pad + 2.0 && Math.abs(z - W_HOTEL.lobby.cz) < W_HOTEL.lobby.halfD + pad + 2.0) return false;
+    if (Math.hypot(x - W_HOTEL.cx, z - W_HOTEL.cz) < 26 + pad) return false;
+    if (Math.abs(x - SHANGHAI_TOWER.lobby.cx) < SHANGHAI_TOWER.lobby.halfW + pad + 2.0 && Math.abs(z - SHANGHAI_TOWER.lobby.cz) < SHANGHAI_TOWER.lobby.halfD + pad + 2.0) return false;
+    if (Math.hypot(x - SHANGHAI_TOWER.cx, z - SHANGHAI_TOWER.cz) < 38 + pad) return false;
+    if (
+      x >= HONGQIAO_AIRPORT.terminal.minX - pad - 2 &&
+      x <= HONGQIAO_AIRPORT.terminal.maxX + pad + 2 &&
+      z >= HONGQIAO_AIRPORT.terminal.minZ - pad - 2 &&
+      z <= HONGQIAO_AIRPORT.terminal.maxZ + pad + 2
+    ) return false;
+
     if (Math.hypot(x - SHANGHAI_TOWER.lobby.cx, z - (SHANGHAI_TOWER.lobby.cz + 18)) < 26) return false;
     if (Math.hypot(x - W_HOTEL.lobby.cx, z - (W_HOTEL.lobby.cz + 18)) < 24) return false;
     if (Math.hypot(x - (QUSHUI.cx + QUSHUI.halfW + 10), z - QUSHUI.cz) < 22) return false;
@@ -108,10 +133,11 @@ export function buildCityGreenery(scene) {
     }
 
     // Check against EVERY registered building collider across the entire metropolis!
+    // (Note: buildingColliders stores { minX, maxX, minZ, maxZ, minY, height }!)
     for (let i = 0; i < buildingColliders.length; i++) {
       const c = buildingColliders[i];
       if (c.minY > GROUND_Y + 6) continue; // Ignore elevated bridge decks / upper floors
-      if (Math.abs(x - c.x) < c.hx + pad && Math.abs(z - c.z) < c.hz + pad) {
+      if (x >= c.minX - pad && x <= c.maxX + pad && z >= c.minZ - pad && z <= c.maxZ + pad) {
         return false;
       }
     }

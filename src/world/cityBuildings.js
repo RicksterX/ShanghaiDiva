@@ -51,7 +51,8 @@ const RESERVED_ZONES = [
   { x: 365, z: -515, r: 58 },  // Möbius Halo Bridge Pudong Approach
   { x: -355, z: 118, r: 44 }, // Bund Center Golden Lotus Tower (外滩中心)
   { x: -325, z: 460, r: 94 }, // Nanpu Bridge Puxi Spiral Approach
-  { x: -490, z: 165, r: 68 }  // Yan'an x North-South Dragon Pillar Interchange
+  { x: -490, z: 165, r: 68 }, // Yan'an x North-South Dragon Pillar Interchange
+  { x: -586, z: 389, r: 96 }  // Lakeville Heritage Villas (新天地翠湖天地风貌别墅区!)
 ];
 
 function isBlockedSpot(x, z, halfW, halfD) {
